@@ -274,74 +274,233 @@ def generate(bank, pal, icon):
         0x1D000000, 0x4000, 0x04000000, 0x15010000, ball, 0x05000000, 0x03000000
     )
     bank[0x6400 : 0x6400 + len(spin)] = spin
-    # Flux: a compact flight robot with brass thrusters and an emissive visor.
+    # SuperGuy. Build the short fade, angular face and split cape as
+    # colored Fast3D facets, using the existing flight skeleton.
     assert start + len(data) <= 0x36000
-    navy, teal, amber = (25, 31, 56), (19, 177, 157), (249, 139, 32)
-    light, glass = (132, 255, 248), (18, 21, 34)
+    navy, blue, cyan = (21, 33, 76), (22, 83, 205), (50, 211, 247)
+    gold, scarlet, ruby = (255, 195, 43), (243, 43, 57), (154, 19, 53)
+    skin, cheek, shade = (198, 110, 69), (235, 148, 90), (143, 66, 45)
+    ink, hair, edge = (15, 14, 25), (27, 27, 42), (57, 64, 86)
+    white, light = (255, 249, 230), (132, 255, 248)
+
+    def facets(panels):
+        # Batch small triangle fans within the sixteen-vertex cache.
+        raw = bytearray()
+        tris = []
+        dl = bytearray(
+            words(0xE7000000, 0, 0xB6000000, 0x23000, 0xFCFFFFFF, 0xFFFE793C)
+        )
+
+        def flush():
+            if raw:
+                dl.extend(
+                    words(
+                        0x04000000 | ((len(raw) // 16 - 1) << 20) | len(raw), store(raw)
+                    )
+                )
+                for a, b, c in tris:
+                    dl.extend(words(0xBF000000, 10 * a << 16 | 10 * b << 8 | 10 * c))
+                raw.clear()
+                tris.clear()
+
+        for color, points in panels:
+            if len(raw) + 16 * len(points) > 256:
+                flush()
+            i = len(raw) // 16
+            for x, y, z in points:
+                raw.extend(struct.pack(">hhhHhhBBBB", y, z, x, 0, 0, 0, *color, 255))
+            for j in range(1, len(points) - 1):
+                tris.append((i, i + j, i + j + 1))
+        flush()
+        dl.extend(words(0xB7000000, 0x22000, 0xB8000000, 0))
+        return store(dl)
+
+    def combine(*lists):
+        return store(
+            b"".join(words(0x06000000, addr) for addr in lists) + words(0xB8000000, 0)
+        )
+
     begin()
-    oval(navy, 0, 49, 0, 76, 108, 62)
     lathe(
-        teal,
+        blue,
         [
-            (0, 146, 0, 55, 43, 1.1),
-            (0, 106, 0, 90, 66, 1),
-            (0, 42, 0, 67, 53, 0.81),
-            (0, 36, 0, 0, 0, 0.7),
+            (0, 163, 0, 0, 0, 1.1),
+            (0, 139, 0, 98, 57, 1.16),
+            (0, 101, 2, 94, 66, 1),
+            (0, 32, 0, 61, 44, 0.92),
+            (0, -17, 0, 62, 47, 0.78),
+            (0, -33, 0, 0, 0, 0.7),
         ],
         8,
     )
-    oval(amber, 0, 96, 59, 32, 31, 12, 6)
-    for side in (-1, 1):
-        lathe(
-            amber,
+    lathe(gold, [(0, 36, 0, 66, 50, 1.1), (0, 17, 0, 65, 49, 0.92)], 8)
+    oval(navy, 0, 152, 0, 56, 28, 48, 8)
+    oval(skin, 0, 171, 0, 36, 37, 35, 7)
+    panels = [
+        (gold, [(-15, 144, 72), (34, 144, 72), (1, 105, 73), (-38, 99, 72)]),
+        (gold, [(-38, 99, 72), (32, 111, 72), (-22, 53, 71), (-6, 96, 72)]),
+    ]
+    for s in (-1, 1):
+        panels.extend(
             [
-                (side * 49, 141, -56, 0, 0, 1.2),
-                (side * 49, 124, -56, 30, 27, 1),
-                (side * 49, 36, -56, 31, 30, 0.81),
-                (side * 49, 23, -56, 17, 17, 0.7),
-            ],
-            6,
+                (
+                    cyan,
+                    [
+                        (s * 96, 142, 24),
+                        (s * 81, 110, 45),
+                        (s * 16, 71, 55),
+                        (s * 41, 104, 64),
+                    ],
+                ),
+                (
+                    scarlet,
+                    [
+                        (s * 85, 144, -51),
+                        (0, 148, -72),
+                        (s * 9, 32, -96),
+                        (s * 81, 48, -92),
+                    ],
+                ),
+                (
+                    ruby,
+                    [
+                        (s * 85, 144, -51),
+                        (s * 81, 48, -92),
+                        (s * 114, -73, -113),
+                        (s * 110, 9, -77),
+                    ],
+                ),
+                (
+                    scarlet,
+                    [
+                        (s * 81, 48, -92),
+                        (s * 9, 32, -96),
+                        (s * 35, -102, -138),
+                        (s * 114, -73, -113),
+                    ],
+                ),
+                (ruby, [(s * 9, 32, -96), (s * 35, -102, -138), (s * 17, -49, -101)]),
+                (
+                    gold,
+                    [
+                        (s * 114, -73, -113),
+                        (s * 35, -102, -138),
+                        (s * 33, -90, -135),
+                        (s * 112, -62, -110),
+                    ],
+                ),
+            ]
         )
-        oval(light, side * 49, 21, -56, 15, 12, 15, 5)
-    hull = end()
+    panels.extend(
+        [
+            (ruby, [(-85, 144, -51), (0, 148, -72), (0, 153, -25), (-78, 147, -19)]),
+            (ruby, [(85, 144, -51), (0, 148, -72), (0, 153, -25), (78, 147, -19)]),
+            (scarlet, [(0, 148, -72), (-9, 32, -96), (0, -4, -111), (9, 32, -96)]),
+        ]
+    )
+    hull = combine(end(), facets(panels))
     begin()
-    oval(teal, 0, 64, 0, 106, 100, 86, 8)
-    oval(glass, 0, 71, 48, 98, 63, 54, 8)
-    for side in (-1, 1):
-        oval(amber, side * 97, 58, 0, 24, 44, 40, 6)
-        oval(light, side * 34, 74, 96, 17, 27, 9, 6)
-    oval(navy, 0, 1, 39, 50, 21, 35, 6)
-    helm = end()
+    # Broad lower cheeks with a flat, projecting chin.
+    lathe(
+        skin,
+        [
+            (0, 144, 0, 0, 0, 1),
+            (0, 114, 0, 80, 74, 1.08),
+            (0, 55, 1, 86, 76, 1),
+            (0, 6, 9, 77, 69, 0.96),
+            (0, -16, 26, 52, 54, 0.88),
+            (0, -19, 25, 0, 0, 0.7),
+        ],
+        8,
+    )
+    for s in (-1, 1):
+        oval(skin, s * 79, 49, 1, 16, 24, 16, 5)
+    lathe(
+        edge,
+        [
+            (0, 125, -6, 86, 79, 1),
+            (0, 78, -14, 86, 68, 0.79),
+            (0, 55, -32, 68, 46, 0.7),
+        ],
+        8,
+    )
+    lathe(
+        ink,
+        [
+            (-15, 161, -6, 0, 0, 1),
+            (-9, 146, -9, 71, 71, 1),
+            (0, 119, -6, 91, 84, 1),
+            (0, 98, -8, 87, 79, 0.94),
+        ],
+        8,
+    )
+    panels = [
+        (cheek, [(-50, 25, 59), (-35, -11, 75), (35, -11, 75), (50, 25, 59)]),
+        (shade, [(-34, -11, 75), (34, -11, 75), (23, -19, 70), (-23, -19, 70)]),
+        (cheek, [(0, 68, 79), (-12, 39, 80), (1, 36, 94)]),
+        (shade, [(0, 68, 79), (1, 36, 94), (13, 39, 80)]),
+        (shade, [(-12, 39, 80), (1, 36, 94), (13, 39, 80), (0, 32, 82)]),
+        (ink, [(-24, 20, 81), (29, 25, 81), (17, 16, 82), (-17, 15, 82)]),
+        (white, [(-16, 20, 83), (22, 23, 83), (12, 19, 83)]),
+    ]
+    for s in (-1, 1):
+
+        def side(c, *points):
+            panels.append((c, [(s * x, y, z) for x, y, z in points]))
+
+        side(skin, (34, -11, 75), (67, 9, 47), (72, 45, 38), (46, 33, 62))
+        side(white, (12, 65, 77), (59, 73, 55), (50, 48, 59), (16, 47, 76))
+        side(ink, (23, 67, 75), (42, 70, 66), (41, 47, 66), (23, 47, 75))
+        side(white, (25, 64, 76), (32, 65, 74), (32, 59, 74), (25, 59, 76))
+        side(ink, (8, 73, 81), (54, 95, 61), (67, 83, 50), (11, 61, 80))
+        side(hair, (53, 113, 68), (85, 126, 18), (83, 71, 17), (72, 95, 43))
+    # Three swept ridges above close-cut sides, with an off-center part.
+    for j in range(3):
+        x = -75 + j * 45
+        panels.extend(
+            [
+                (
+                    hair,
+                    [
+                        (x, 103, 63),
+                        (x + 40, 103, 79),
+                        (x + 58, 158 - j * 8, 39),
+                        (x + 12, 143 - j * 6, 67),
+                    ],
+                ),
+                (
+                    edge,
+                    [
+                        (x + 12, 143 - j * 6, 67),
+                        (x + 58, 158 - j * 8, 39),
+                        (x + 34, 168 - j * 8, 10),
+                    ],
+                ),
+                (ink, [(x, 103, 63), (x + 12, 143 - j * 6, 67), (x - 7, 124, 39)]),
+            ]
+        )
+    helm = combine(end(), facets(panels))
     begin()
-    oval(navy, 0, -38, 0, 30, 68, 31, 6, "arm")
-    oval(teal, 0, -9, 0, 52, 43, 44, 6, "arm")
+    oval(blue, 0, -38, 0, 38, 64, 39, 6, "arm")
+    oval(cyan, 0, -6, 0, 47, 36, 45, 6, "arm")
     upper = end()
     begin()
-    lathe(
-        amber,
-        [
-            (0, 10, 0, 0, 0, 1),
-            (0, -2, 0, 35, 35, 1),
-            (0, -74, 0, 46, 46, 0.86),
-            (0, -80, 0, 0, 0, 0.7),
-        ],
-        6,
-        "arm",
-    )
+    oval(navy, 0, -37, 0, 38, 57, 40, 6, "arm")
+    lathe(gold, [(0, -47, 0, 42, 42, 1.12), (0, -65, 0, 37, 37, 0.9)], 6, "arm")
     fore = end()
     begin()
-    oval(navy, 0, -29, 0, 48, 49, 48, 6, "arm")
-    oval(light, 0, -72, 0, 21, 9, 21, 6, "arm")
+    oval(skin, 0, -22, 0, 40, 45, 39, 6, "arm")
+    oval(cheek, 0, -17, 28, 21, 24, 17, 5, "arm")
     hand = end()
     begin()
     oval(navy, 0, -43, 0, 36, 67, 33, 6, "limb")
     thigh = end()
     begin()
-    oval(teal, 0, -32, 0, 41, 60, 41, 6, "limb")
+    oval(scarlet, 0, -32, 0, 41, 60, 41, 6, "limb")
     calf = end()
     begin()
-    oval(amber, 0, 0, 32, 56, 48, 90, 7, "foot")
-    oval(navy, 0, -28, 32, 57, 29, 91, 7, "foot")
+    oval(scarlet, 0, 0, 32, 56, 48, 90, 7, "foot")
+    oval(ruby, 0, -28, 32, 57, 29, 91, 7, "foot")
     boot = end()
     geo = bytearray(words(0x1D000000, 0x4000, 0x04000000))
     node()
@@ -375,24 +534,33 @@ def generate(bank, pal, icon):
     addr = 0x805A6800
     bank[0x6800:0x6818] = words(0x001B0101, addr, addr, 0, 0, beam)
     # Transparent 16x16 HUD tile, with no matte or outer frame.
-    colors = {"t": teal, "n": navy, "o": amber, "c": light, "g": glass}
+    colors = {
+        "h": ink,
+        "g": edge,
+        "s": skin,
+        "c": cheek,
+        "d": shade,
+        "w": white,
+        "b": blue,
+        "r": scarlet,
+    }
     art = [
-        "     tttttt     ",
-        "   tttttttttt   ",
-        "  tttttttttttt  ",
-        "  tttttttttttt  ",
-        " ottggggggggtto ",
-        "ootggggggggggtoo",
-        "ootggccggccggtoo",
-        "ootggccggccggtoo",
-        "ootggccggccggtoo",
-        "ootggggggggggtoo",
-        " ottggggggggtto ",
-        "  tttttttttttt  ",
-        "   tttnnnnttt   ",
-        "    tnnnnnnt    ",
-        "     nnnnnn     ",
-        "                ",
+        "      gghhhg    ",
+        "    hhghhhghhh  ",
+        "   hhhhhhghhhh  ",
+        "  ghhhhhhhhhhgg ",
+        "  ghccccccccshg ",
+        "  ghhhhccchhhhg ",
+        "  ggwwhhchhwwgg ",
+        "  sswwhhchhwwss ",
+        "  dscscsccscssd ",
+        "   scccsddcccs  ",
+        "   scccccchhcs  ",
+        "   dschhhhccsd  ",
+        "   dsscccccssd  ",
+        "   rrdsssssdrr  ",
+        "  rrbbdddddbbrr ",
+        "  bbbbbbbbbbbbb ",
     ]
     face = {
         (x, y): tuple(v >> 3 for v in colors[c])

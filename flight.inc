@@ -1,4 +1,4 @@
-// One Flux per party. Each recipient handles knockback on its own turn
+// One SuperGuy per party. Each recipient handles knockback on its own turn
 // because the engine swaps other player banks while it runs an action.
 #define FLY __attribute__((section(".flight"), noinline))
 #define FALL 0x0100088c
