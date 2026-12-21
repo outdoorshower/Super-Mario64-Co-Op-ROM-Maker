@@ -22,3 +22,6 @@
 !/glide.py
 !/hoop.c
 !/court.py
+
+!/flight.inc
+!/test_flight.py

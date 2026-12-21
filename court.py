@@ -161,9 +161,9 @@ def install_court(d, bank, genesis):
     if genesis:
         assert len(geo) < 512 and not any(bank[0x6600:0x6800])
         bank[0x6600 : 0x6600 + len(geo)] = geo
-        bank[0x6020:0x6030] = words(0x02010000, 0x5A6600, 0x05000000, 0x03000000)
+        bank[0x6020:0x6038] = words(0x02010000, 0x5A6600, 0x02010000, 0x5A6C00, 0x05000000, 0x03000000)
         for i in range(2):
-            struct.pack_into(">I", d, 0x1299B0 + 108 * i, 0x0E000008)
+            struct.pack_into(">I", d, 0x1299B0 + 108 * i, 0x0E000009)
         bank[0x44C0:0x4500] = bank[0x4400:0x4440]
         # A small hand-drawn HUD portrait.
         pix = [

@@ -179,6 +179,9 @@ def install(d, k, art, fn, party, genesis=None):
     code = Path("bros.bin").read_bytes()
     assert len(code) < 0x4000
     bank[: len(code)] = code
+    extra = Path("flight.bin").read_bytes()
+    assert 0 < len(extra) <= 0x3F00
+    bank[0xC100 : 0xC100 + len(extra)] = extra
     mp = party_data(party)
     sound(d, bank, k, mp)
     for j in range(2):

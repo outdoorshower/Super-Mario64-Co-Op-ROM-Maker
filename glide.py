@@ -74,7 +74,7 @@ def words(*v):
     return struct.pack(">" + str(len(v)) + "I", *v)
 
 
-def generate(bank, pal):
+def generate(bank, pal, icon):
     # Short rings let Fast3D draw each band from its 16-vertex cache.
     start = 0x2C000
     assert not any(bank[start:])
@@ -274,6 +274,134 @@ def generate(bank, pal):
         0x1D000000, 0x4000, 0x04000000, 0x15010000, ball, 0x05000000, 0x03000000
     )
     bank[0x6400 : 0x6400 + len(spin)] = spin
+    # Flux: a compact flight robot with brass thrusters and an emissive visor.
+    assert start + len(data) <= 0x36000
+    navy, teal, amber = (25, 31, 56), (19, 177, 157), (249, 139, 32)
+    light, glass = (132, 255, 248), (18, 21, 34)
+    begin()
+    oval(navy, 0, 49, 0, 76, 108, 62)
+    lathe(
+        teal,
+        [
+            (0, 146, 0, 55, 43, 1.1),
+            (0, 106, 0, 90, 66, 1),
+            (0, 42, 0, 67, 53, 0.81),
+            (0, 36, 0, 0, 0, 0.7),
+        ],
+        8,
+    )
+    oval(amber, 0, 96, 59, 32, 31, 12, 6)
+    for side in (-1, 1):
+        lathe(
+            amber,
+            [
+                (side * 49, 141, -56, 0, 0, 1.2),
+                (side * 49, 124, -56, 30, 27, 1),
+                (side * 49, 36, -56, 31, 30, 0.81),
+                (side * 49, 23, -56, 17, 17, 0.7),
+            ],
+            6,
+        )
+        oval(light, side * 49, 21, -56, 15, 12, 15, 5)
+    hull = end()
+    begin()
+    oval(teal, 0, 64, 0, 106, 100, 86, 8)
+    oval(glass, 0, 71, 48, 98, 63, 54, 8)
+    for side in (-1, 1):
+        oval(amber, side * 97, 58, 0, 24, 44, 40, 6)
+        oval(light, side * 34, 74, 96, 17, 27, 9, 6)
+    oval(navy, 0, 1, 39, 50, 21, 35, 6)
+    helm = end()
+    begin()
+    oval(navy, 0, -38, 0, 30, 68, 31, 6, "arm")
+    oval(teal, 0, -9, 0, 52, 43, 44, 6, "arm")
+    upper = end()
+    begin()
+    lathe(
+        amber,
+        [
+            (0, 10, 0, 0, 0, 1),
+            (0, -2, 0, 35, 35, 1),
+            (0, -74, 0, 46, 46, 0.86),
+            (0, -80, 0, 0, 0, 0.7),
+        ],
+        6,
+        "arm",
+    )
+    fore = end()
+    begin()
+    oval(navy, 0, -29, 0, 48, 49, 48, 6, "arm")
+    oval(light, 0, -72, 0, 21, 9, 21, 6, "arm")
+    hand = end()
+    begin()
+    oval(navy, 0, -43, 0, 36, 67, 33, 6, "limb")
+    thigh = end()
+    begin()
+    oval(teal, 0, -32, 0, 41, 60, 41, 6, "limb")
+    calf = end()
+    begin()
+    oval(amber, 0, 0, 32, 56, 48, 90, 7, "foot")
+    oval(navy, 0, -28, 32, 57, 29, 91, 7, "foot")
+    boot = end()
+    geo = bytearray(words(0x1D000000, 0x4000, 0x04000000))
+    node()
+    node(0, 20, 0, hull)
+    node(70)
+    node(110, 6, 0, helm, False)
+    for sign in (1, -1):
+        node(58, 0, sign * 89)
+        node(0, 0, 0, upper)
+        node(85, 0, 0, fore)
+        node(75, 0, 0, hand, False)
+        close(3)
+    close(1)
+    for sign in (1, -1):
+        node(2, 0, sign * 41)
+        node(0, 0, 0, thigh)
+        node(83, 0, 0, calf)
+        node(64, 0, 0, boot, False)
+        close(3)
+    close(3)
+    geo.extend(words(0x03000000))
+    assert len(geo) <= 512
+    bank[0x6C00 : 0x6C00 + len(geo)] = geo
+    # Twin beam tubes share one object and one collision range.
+    begin()
+    for side in (-1, 1):
+        lathe(
+            light, [(side * 9, 8, 0, 4, 4, 1), (side * 9, 800, 0, 3, 3, 0.86)], 6, "ray"
+        )
+    beam = end()
+    addr = 0x805A6800
+    bank[0x6800:0x6818] = words(0x001B0101, addr, addr, 0, 0, beam)
+    # Transparent 16x16 HUD tile, with no matte or outer frame.
+    colors = {"t": teal, "n": navy, "o": amber, "c": light, "g": glass}
+    art = [
+        "     tttttt     ",
+        "   tttttttttt   ",
+        "  tttttttttttt  ",
+        "  tttttttttttt  ",
+        " ottggggggggtto ",
+        "ootggggggggggtoo",
+        "ootggccggccggtoo",
+        "ootggccggccggtoo",
+        "ootggccggccggtoo",
+        "ootggggggggggtoo",
+        " ottggggggggtto ",
+        "  tttttttttttt  ",
+        "   tttnnnnttt   ",
+        "    tnnnnnnt    ",
+        "     nnnnnn     ",
+        "                ",
+    ]
+    face = {
+        (x, y): tuple(v >> 3 for v in colors[c])
+        for y, row in enumerate(art)
+        for x, c in enumerate(row)
+        if c in colors
+    }
+    bank[0x6A00:0x6C00] = icon(face, 16, 16)
+    bank[0x4500:0x4540] = bytes(15 if e == 15 else 58 for e in bank[0x4480:0x44C0])
     tail = words(
         0x02010000,
         0x5A5440,
@@ -352,12 +480,12 @@ def add_glider(d, bank, genesis, icon):
     pal, face = cartridge(genesis)
     bank[0x4600:0x4800] = icon(face, 16, 13)
     jump_sound(d, bank)
-    generate(bank, pal)
+    generate(bank, pal, icon)
     for i in range(2):
         geo = 0x1299B0 + 108 * i
         d[geo : geo + 4] = words(0x0E000007)
         d[geo + 84 : geo + 92] = words(0x02000000, 0x005A6000)
-    bank[0x4500] = 1
+    bank[0x45FF] = 1
 
 
 def primitives(store):
@@ -385,6 +513,7 @@ def primitives(store):
                     "arm": (-v, -u, -w),
                     "foot": (w, -v, u),
                     "ball": (u, v, w),
+                    "ray": (u, w, v),
                 }[axis]
                 shade = light * (0.92 + 0.10 * b - 0.08 * a)
                 ring.extend(

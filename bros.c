@@ -15,12 +15,12 @@ typedef unsigned char u8;
 
 u32 icon(u8 id) {
   static const u32 icons[] = {0x02007000, 0x02007200, 0x02018a10, 0x807e7200,
-                              0x805a4000, 0x805a4200, 0x805a4600, 0x805a4800};
-  return icons[id < 8 ? id : 0];
+                              0x805a4000, 0x805a4200, 0x805a4600, 0x805a4800, 0x805a6a00};
+  return icons[id < 9 ? id : 0];
 }
 static int model(u32 graph, int i) {
   u8 id = B(AV + i);
-  H(graph + 30) = id == 7   ? 7
+  H(graph + 30) = id >= 7   ? id
                   : id == 6 ? 5 + B(META(i) + 44)
                   : id >= 3 ? id - 1
                             : id;
@@ -189,15 +189,20 @@ static void glidePose(u32 a, u32 obj) {
   }
 }
 
+static void flightInput(u32 a, u32 ctrl, int id);
+static void flightPose(u32 a, u32 obj);
+static void flightTick(void);
 void moves(int i, u32 ctrl) {
   u32 a = META(i);
   int id = B(AV + i);
   if (CHAR != id || W(a) != W(P + 136)) {
     BALL = CHARGE = DASH = PHASE = LAST = 0;
+    H(a + 46) = H(a + 48) = 0; // Flight, lunge, landing and beam charge
     CHAR = id;
   }
   if (!(ACT & 0x800))
     USED = 0;
+  flightInput(a, ctrl, id);
   if (id == 6) glider(a, ctrl);
   if (id == 5 && !USED && jump(ACT) && (H(ctrl + 18) & 0x8000)) {
     USED = 1;
@@ -370,6 +375,7 @@ void extras(u32 obj, int i) {
     ROT(arm, 1) += power * (arm == 9 ? -220 : 220);
     return;
   }
+  if (id == 8) flightPose(a, obj);
   if (id >= 4) {
     jumpPhysics(id, a);
   }
@@ -407,6 +413,7 @@ void impactEnemies(int pound) {
 #define RING 0x805ac000u
 #define STAMP 0x57415249u
 void starRing(void) {
+  flightTick();
   int t = W(RING);
   if (!t)
     return;
@@ -527,3 +534,4 @@ __asm__(".set noreorder\n"
         "ori $8,$8,0xb288\n"
         "jr $8\n"
         "move $2,$zero\n.set reorder\n");
+#include "flight.inc"

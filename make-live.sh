@@ -9,3 +9,4 @@ mips-linux-gnu-nm live.elf | awk '$2=="T"{print $3,$1}' > offsets.txt
 mips-linux-gnu-objcopy -j .attack -O binary live.elf attack.bin
 mips-linux-gnu-objcopy -j .bros -O binary live.elf bros.bin
 mips-linux-gnu-objcopy -j .hoop -O binary live.elf hoop.bin
+mips-linux-gnu-objcopy -j .flight -O binary live.elf flight.bin

@@ -2,7 +2,9 @@ SECTIONS {
  . = 0x80590000;
  .attack : { attack.o(.text* .rodata*) }
  . = 0x805a0000;
- .bros : { bros.o(.text* .rodata*) attack.o(.mounted) }
+ .bros : { bros.o(.text* .rodata*) }
+ . = 0x805ac100;
+ .flight : { attack.o(.mounted) bros.o(.flight) }
  . = 0x805e0000;
  .hoop : { hoop.o(.text* .rodata*) }
  . = 0x807e4000;

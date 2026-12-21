@@ -13,7 +13,7 @@ Use one to four wired GameCube controllers. The game reads the ports in numerica
 
   ![Four-player HUD with the portraits and counters at the screen edges](screenshots/corners.png)
 
-Leave at least one pad attached at boot. Plug another in during play to join. The remaining players move up when a pad leaves. Unplugging the last pad leaves the lead on screen. Play continues. The gray D-pad cycles through available characters. The cycle is Peach, Luigi, Mario, Yoshi, Wario, Waluigi, then Knuckles and the basketball player when enabled. It skips anyone another player is using. In the eight-character roster, tap left three times from solo Peach for Waluigi or four times for Wario.
+Leave at least one pad attached at boot. Plug another in during play to join. The remaining players move up when a pad leaves. Unplugging the last pad leaves the lead on screen. Play continues. The gray D-pad cycles through available characters. The cycle is Peach, Luigi, Mario, Yoshi, Wario, Waluigi, then Knuckles, the basketball player and Flux when enabled. It skips anyone another player is using. In the nine-character roster, tap left four times from solo Peach for Waluigi or five times for Wario.
 
 Peach floats, Luigi jumps higher, Mario uses standard movement and Yoshi gets one flutter per jump. Stand still to see Yoshi look around with both boots planted. Tap A for a jump. Hold A as Yoshi starts descending to kick upwards. His legs run at double speed during the flutter, then settle back into a landing pose. The game caches Yoshi’s model and animations from the castle grounds. The builder reads the portrait and voice sample from the supplied Kart image.
 
@@ -23,15 +23,25 @@ All four slots participate in the native player collision pass. Each active body
 
 The extra bodies join the player list during collision detection only. The game then restores the original list before updating objects. The punch handler follows the body that was hit, including the lead player whose state is temporarily stored while an extra player moves. The engine still limits each body to four simultaneous contacts.
 
+### Flux (experimental)
+
+Flux is an original teal flight robot in the expanded roster. Tap **D-pad left** once from solo Peach to select Flux.
+
+- Jump and press **B** for a short forward dive. Release the controls to hover. The small bob is visual only.
+- Steer with the stick at a fixed height. Hold **B** to fly forward and use up or down for altitude. Left and right turn during powered flight.
+- Press **Z** in flight for a ground pound with a radial impact. On the ground, tap **B** to punch or hold it for 12 ticks to fire twin visor beams. Turn with the stick. Both attacks push other players and target the same ordinary enemies as the other special attacks.
+
+Run `python3 test_flight.py` after building with Unicorn installed and MIPS binutils on PATH. The test runs the compiled routines with simulated engine calls. Full emulator and Wii testing are still required.
+
 ### Basketball player
 
-Tap **D-pad left** once from solo Peach. Look for the red jersey with a horned crest. Press and release **B** to shoot in the direction you face, on foot or on Yoshi. The usual close-range grab still works. When carrying something, throw it first. Normal basketball shots have an 18-tick cooldown and a limit of three in play. A blocked shot is not queued.
+Tap **D-pad left** twice from solo Peach. Look for the red jersey with a horned crest. Press and release **B** to shoot in the direction you face, on foot or on Yoshi. The usual close-range grab still works. When carrying something, throw it first. Normal basketball shots have an 18-tick cooldown and a limit of three in play. A blocked shot is not queued.
 
 Jump and press **Z** in the air to slam. Six basketballs spread out on landing, separately from the three normal shots. A second slam replaces the first burst. The balls push teammates without dealing direct damage. Watch for ledges.
 
 ### Knuckles
 
-Tap **D-pad left** twice from solo Peach to select Knuckles if he is free. The first jump uses the standard jump height. Each player has independent steering and charge state.
+Tap **D-pad left** three times from solo Peach to select Knuckles if he is free. The first jump uses the standard jump height. Each player has independent steering and charge state.
 
 | Input | Move |
 | --- | --- |
