@@ -11,3 +11,6 @@
 !/install.py
 !/check.py
 !/make-live.sh
+
+!/link.ld
+!/ROADMAP.md

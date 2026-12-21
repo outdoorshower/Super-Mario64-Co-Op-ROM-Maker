@@ -1,6 +1,17 @@
 # Experimental wired controller support
 
-Use any two wired GameCube ports. The lowest numbered connected port takes the left HUD slot. Additional pads beyond the first two are ignored. Start with at least one pad attached. A second pad can join without pressing Start. Unplug either pad to go solo. The survivor keeps their character and becomes the lead. Plug the other pad back in to join nearby. The shared star count remains above the left health counter. The face counters show health.
+Use one to four wired GameCube controllers. The game reads the ports in numerical order and assigns the corners in this order.
+
+| Player | Health portrait |
+| --- | --- |
+| 1 | Upper left with the shared star total above |
+| 2 | Upper right |
+| 3 | Lower left |
+| 4 | Lower right |
+
+Leave at least one pad attached at boot. Plug another in during play to join. The remaining players move up when a pad leaves. Unplugging the last pad leaves the lead on screen. Play continues. The gray D-pad cycles through available characters. All four characters are taken in a full session.
+
+Peach floats, Luigi jumps higher, Mario uses standard movement and Yoshi gets one flutter per jump. Hold A as Yoshi starts descending to kick upwards. The game caches Yoshi’s model and animations from the castle grounds. The builder reads the portrait and voice sample from the supplied Kart image. Tongue attacks remain on the [roadmap](ROADMAP.md).
 
 ## File A
 
@@ -8,26 +19,34 @@ This experimental build applies a completed 120-star unlock profile to File A in
 
 ## Local build
 
-Build the standard co-op image with build.py first. Use a fresh directory with this repository’s sources and an unmodified boot.dol from [Not64 20200605](https://github.com/extremscorner/not64/releases/tag/20200605). On Linux install Clang with MIPS and PowerPC targets, GNU binutils for mips-linux-gnu, Python 3, pyelftools and unicorn. Use an environment with assertions enabled.
+Build the standard co-op image with build.py first. Use the same US Mario Kart 64 input as the standard build for kart.z64. Use a fresh directory with this repository’s sources and an unmodified boot.dol from [Not64 20200605](https://github.com/extremscorner/not64/releases/tag/20200605). On Linux install Clang with MIPS and PowerPC targets, GNU binutils for mips-linux-gnu, Python 3, pyelftools and unicorn. Use an environment with assertions enabled.
 
 ```sh
 sh make-live.sh
-python3 install.py standard.z64 live.z64
+python3 install.py standard.z64 live.z64 kart.z64
 python3 adapter.py boot.dol join.dol
 python3 check.py
 ```
 
 Keep a copy of the stock launcher. Run live.z64 with join.dol as the launcher and 8 MiB of emulated RDRAM. The adapter only reports wired ports to an image carrying the matching request word. Without that signal the game defaults to two players. Use a fresh boot for each build. Loading an older emulator state can restore older code.
 
-## How to test
+## Test sequence
 
-1. Start with each port separately. Check that the top left shows 120 stars. Leave the pad idle and verify the character stays visible.
-2. On open level ground connect the other pad. Check movement, jumps and switching independently.
-3. Disconnect the original pad. Check that the survivor keeps their location and takes the left HUD slot. Reconnect and repeat in reverse.
-4. Record the location, controller order and last action for any problem.
+1. Start with a single pad on port 3. Check that Peach appears with 120 stars. Add port 1 and verify that it takes the left slot.
+2. Walk apart, unplug the second player, reconnect and walk apart again. Both players should stay in view.
+3. Plug in all four. Remove a middle controller and check the portraits and characters. Take the other pads out until only port 4 remains.
+4. Try character changes and hold A after a jump. Report the level, controller order and last action for any problem.
 
-The Wii adapter reads physical presence separately from button input. The game waits for three equal reports before changing mode. The inactive actor stays initialized but hidden. Promotion copies movement and position into the lead state and resets the action to freefall so the game can resolve ground contact. A newcomer spawns 165 world units along the X axis. Narrow ledges, water, carrying objects, cutscenes, doors and level transitions need further testing. Disconnecting both pads does not pause the game. There are no third or fourth slots.
+![Reconnected players moving apart](screenshots/rejoin.png)
 
-## Evidence
+## Test results and limits
 
-Mupen64Plus-Next with simulated reports exercised solo starts, joins, handoffs and reconnects on the castle grounds. The PowerPC test runs the compiled input routine with simulated hardware calls. It compares 16,384 cases against the stock mapping and checks four input words and the connection bits. A Wii player confirmed hot-plug on the earlier two-port build and reported a camera lock after reconnect. The new build always requests a shared camera in co-op. The revised adapter and camera still need a Wii test. Please include the emulator revision in reports.
+Mupen64Plus-Next with simulated reports passed 46 controller configurations in sequence, covering all 16 connection masks. The checks compared physical port order, uniqueness of active characters, presence of the extra players and the shared star counter. Additional tests checked switching, the camera after rejoining and a four-pad start. A forced level transition loaded all four characters in Bob-omb Battlefield. The screenshots are emulator captures.
+
+![Four characters after loading Bob-omb Battlefield](screenshots/battlefield.png)
+
+The separate PowerPC test compares 16,384 simulated calls with the stock input mapping. Physical Wii testing confirmed hot-plug on the earlier two-player build and revealed a camera issue on reconnect. This version removes the single-target lock in co-op and adds framing margin.
+
+Wii performance, audio quality, normal door transitions, interactions with enemies, water and campaign completion still need testing. Players three and four use additional actor states and a shared level progression system. Their health displays assume the assisted eight-health setting. Lead changes can reset the current action. A new player spawns near the lead, which can be awkward beside a ledge. Start on open ground.
+
+The earlier two-port test source is preserved in [the first hot-plug revision](https://github.com/outdoorshower/Super-Mario64-Co-Op-ROM-Maker/tree/e3b18c4). The [two-player revision with the shared camera](https://github.com/outdoorshower/Super-Mario64-Co-Op-ROM-Maker/tree/e8d6043) uses the same four-port adapter as this build.

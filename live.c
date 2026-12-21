@@ -65,7 +65,190 @@ static void sync_body(u32 who) {
   for (int i = 0; i < 12; i += 4)
     W(body + 0x20 + i) = W(body + 0xa0 + i) = W(who + 0x3c + i);
 }
+#define SLOTS 0x80580000u
+#define YG 0x80570000u
+#define YS 0x80540000u
+#define YOK W(0x80570ffcu)
+#define VALID 0x594f5348u
+#define F(a) (*(volatile float *)(a))
+static void copy(u32 dst, u32 src, int count) {
+  for (int i = 0; i < count; i += 4)
+    W(dst + i) = W(src + i);
+}
+static u32 state(int i) {
+  return i == 0 ? P : i == 1 ? Q : i == 2 ? 0x80500000 : 0x80520000;
+}
+// Cache the castle actor on first arrival. Relocate graphics and animation
+// references so the next area's segment 5 can be loaded independently.
+static void getYoshi(void) {
+  if (YOK == VALID)
+    return;
+  u32 src = W(0x80344428 + 20), seg = W(0x8033b414);
+  if (seg >= 0x300000)
+    return;
+  if (src < 0x80080000 || src >= 0x80300000 || (src & 3) ||
+      W(src + 0x68) != 0x050226f0) {
+    src = 0;
+    for (u32 obj = 0x8033d488; obj <= 0x8034bae8; obj += 0x260) {
+      u32 node = W(obj + 20);
+      if (node >= 0x80080000 && node < 0x80300000 && !(node & 3) &&
+          W(node + 0x68) == 0x050226f0) {
+        src = node;
+        break;
+      }
+    }
+    if (!src)
+      return;
+  }
+  seg |= 0x80000000;
+  if (W(seg + 0x241e8) != 0x0502348c)
+    return;
+  for (int i = 0x18000; i < 0x24200; i += 4) {
+    u32 w = W(seg + i);
+    if (w >= 0x05018000 && w < 0x05024200)
+      w = (w & 0xffffff) + 0x540000;
+    W(YS + i) = w;
+  }
+  for (int i = 0; i < 0x600; i += 4) {
+    u32 w = W(src + i);
+    if (w >= src && w < src + 0x600)
+      w = YG + (w - src);
+    if (w >= 0x05018000 && w < 0x05024200)
+      w = (w & 0xffffff) + 0x540000;
+    W(YG + i) = w;
+  }
+  YOK = VALID;
+}
+// Snapshot every outgoing player before moving survivors to lower HUD slots.
+static void layout(u8 mask) {
+  u8 bits[4], ids[4], used = 0, rest = mask;
+  for (int i = 0; i < 4; i++) {
+    bits[i] = first(rest);
+    rest ^= bits[i];
+    ids[i] = 255;
+    if (i == 0 && !B(SLOTS))
+      B(SLOTS + 4) = B(AV);
+    if (W(P + 0x88))
+      copy(SLOTS + 0x100 + i * 256, state(i), 0x88);
+  }
+  for (int i = 0; i < 4; i++) {
+    if (!bits[i] && i)
+      continue;
+    for (int j = 0; j < 4; j++)
+      if ((bits[i] && B(SLOTS + j) == bits[i]) ||
+          (!i && (!mask || !B(SLOTS)) && !j)) {
+        ids[i] = B(SLOTS + 4 + j);
+        used |= 1 << ids[i];
+        if (i != j && W(P + 0x88) && W(state(i) + 0x88)) {
+          follow(state(i), SLOTS + 0x100 + j * 256);
+          sync_body(state(i));
+        }
+        break;
+      }
+  }
+  for (int i = 0; i < 4; i++) {
+    if (ids[i] == 255) {
+      int id = 0;
+      while (used & (1 << id))
+        id++;
+      used |= 1 << id;
+      ids[i] = id;
+      if (bits[i] && W(P + 0x88) && W(state(i) + 0x88)) {
+        if (i)
+          follow(state(i), P);
+        F(state(i) + 0x3c) += i == 0   ? -165
+                              : i == 1 ? 165
+                              : i == 2 ? -165
+                                       : 330;
+        sync_body(state(i));
+      }
+    }
+    B(SLOTS + i) = bits[i];
+    B(SLOTS + i + 4) = ids[i];
+  }
+  B(AV) = ids[0];
+  B(AV + 1) = ids[1];
+  OWNER = bits[0];
+  PARTNER = bits[1];
+  DUAL = bits[1] != 0;
+}
+static void choose(int i, u32 buttons) {
+  if (!(buttons & 0x300))
+    return;
+  int id = B(SLOTS + 4 + i), n = YOK == VALID ? 4 : 3;
+  for (int k = 0; k < n; k++) {
+    id += buttons & 0x100 ? 1 : -1;
+    if (id == n)
+      id = 0;
+    if (id < 0)
+      id = n - 1;
+    int ok = 1;
+    for (int j = 0; j < 4; j++)
+      if (j != i && (j == 0 || B(SLOTS + j)) && B(SLOTS + 4 + j) == id)
+        ok = 0;
+    if (ok) {
+      B(SLOTS + 4 + i) = id;
+      if (i < 2)
+        B(AV + i) = id;
+      break;
+    }
+  }
+}
+static void before(u32 obj, int i) {
+  u32 info = SLOTS + 0x600 + 64 * i;
+  if (W(info) == obj && W(obj + 20) == YG) {
+    W(obj + 20) = W(info + 4);
+    copy(obj + 0x38, info + 8, 24);
+  }
+  W(info) = 0;
+}
+static void after(u32 obj, int i, u32 ctrl) {
+  if (i >= 2 && B(SLOTS + i + 4) == 0) {
+    if (!(W(P + 12) & 0x800))
+      B(SLOTS + 0x800 + i) = 0;
+    if ((W(P + 12) & 0x800) && (H(ctrl + 16) & 0x8000) && F(P + 0x4c) < -2 &&
+        B(SLOTS + 0x800 + i) < 48) {
+      B(SLOTS + 0x800 + i)++;
+      F(P + 0x4c) = -2;
+    }
+  }
+  if (B(SLOTS + i + 4) != 3 || YOK != VALID)
+    return;
+  u32 info = SLOTS + 0x600 + 64 * i;
+  W(info) = obj;
+  W(info + 4) = W(obj + 20);
+  copy(info + 8, obj + 0x38, 24);
+  W(obj + 20) = YG;
+  int moving = (H(ctrl) | H(ctrl + 2)) != 0, air = W(P + 12) & 0x800;
+  if (!air)
+    B(info + 32) = 0;
+  if (air && F(P + 0x4c) < 0 && H(ctrl + 16) & 0x8000 && B(info + 32) < 14) {
+    B(info + 32)++;
+    F(P + 0x4c) = B(info + 32) < 4 ? -2 : 8;
+  }
+  int a = moving || air ? 1 : 0;
+  u32 anim = 0x80000000u | W(YS + 0x241e8 + a * 4);
+  W(obj + 0x38) = 0;
+  W(obj + 0x3c) = anim;
+  u16 t = H(info + 34) + (air ? 2 : 1);
+  if (t >= H(anim + 8))
+    t = 0;
+  H(info + 34) = t;
+  H(obj + 0x40) = t;
+  W(obj + 0x44) = t << 16;
+  W(obj + 0x48) = 0;
+}
+
 void poll(void) {
+  // Expansion memory is not guaranteed to be cleared on a soft reset.
+  if (!B(0x802ac597u)) {
+    for (u32 a = SLOTS; a < SLOTS + 0x810; a += 4)
+      W(a) = 0;
+    W(state(2) + 0x88) = W(state(3) + 0x88) = 0;
+    W(0x8050f000) = W(0x8052f000) = 0;
+    YOK = 0;
+    B(0x802ac597u) = 1;
+  }
   unlock();
   u32 report = W(BOX + 4);
   if (report >> 16 == 0xa504) {
@@ -78,43 +261,186 @@ void poll(void) {
       COUNT++;
     if (COUNT == 3) {
       COUNT = 4;
-      u8 lead = first(mask), other = first(mask ^ lead);
-      if (lead != OWNER || other != PARTNER) {
-        int promote = lead && PARTNER && lead == PARTNER;
-        int demote = other && other == OWNER;
-        if (promote || demote) {
-          u8 temp = B(AV);
-          B(AV) = B(AV + 1);
-          B(AV + 1) = temp;
-        }
-        CHANGE = promote ? (other ? 4 : 2) : demote ? 3 : other ? 1 : 0;
-        OWNER = lead;
-        PARTNER = other;
-        DUAL = other != 0;
-      }
-    }
-    if (CHANGE && W(P + 0x9c) == PAD && W(Q + 0x88) && W(P + 0x88)) {
-      if (CHANGE == 2 || CHANGE == 4) {
-        follow(P, Q);
-        sync_body(P);
-      }
-      if (CHANGE == 3) {
-        follow(Q, P);
-        *(volatile float *)(P + 0x3c) -= 165.0f;
-        sync_body(P);
-        sync_body(Q);
-      } else if (CHANGE != 2) {
-        follow(Q, P);
-        *(volatile float *)(Q + 0x3c) += 165.0f;
-        sync_body(Q);
-      }
-      CHANGE = 0;
+      layout(mask);
     }
     route(0, keys(OWNER));
     route(1, keys(PARTNER));
   }
   ((void (*)(void))0x80248498)();
 }
+// Multiplayer action hooks can overwrite registers preserved by the C ABI.
+__asm__(".set noreorder\n"
+        ".globl safeAction\n"
+        "safeAction:\n"
+        "addiu $sp,$sp,-56\n"
+        "sw $ra,52($sp)\n"
+        "sw $16,16($sp)\nsw $17,20($sp)\nsw $18,24($sp)\nsw $19,28($sp)\n"
+        "sw $20,32($sp)\nsw $21,36($sp)\nsw $22,40($sp)\nsw $23,44($sp)\nsw "
+        "$30,48($sp)\n"
+        "lui $25,0x8025\nori $25,$25,0x4830\njalr $25\nnop\n"
+        "lw $16,16($sp)\nlw $17,20($sp)\nlw $18,24($sp)\nlw $19,28($sp)\n"
+        "lw $20,32($sp)\nlw $21,36($sp)\nlw $22,40($sp)\nlw $23,44($sp)\nlw "
+        "$30,48($sp)\n"
+        "lw $ra,52($sp)\njr $ra\naddiu $sp,$sp,56\n.set reorder\n");
+extern int safeAction(void);
+#define X bank
+#define ACTIVE B(X + 0xf000)
+#define BODY (X + 0x200)
+#define CTRL (X + 0x500)
+#define GRAPH (X + 0x600)
+#define TEMP (X + 0x800)
+int select3(int run, u32 graph) {
+  H(graph + 30) = B((graph & 0xffff0000u) + 0x700) % 3;
+  return 0;
+}
+static void init3(u32 obj, u32 bank, u32 anchor) {
+  copy(X, P, 0xc0);
+  copy(BODY, obj, 0x260);
+  W(BODY + 0x3c) = 0;
+  W(BODY + 0x38) = 0xffff00bd;
+  W(BODY + 0x50) = 0;
+  W(BODY + 0x68) = BODY;
+  W(BODY + 0x9c) = 0xffffffff;
+  H(BODY + 0x74) = 0;
+  W(BODY + 0x78) = 0;
+  W(X + 0x88) = BODY;
+  W(X + 0x9c) = CTRL;
+  W(X + 0x98) = X + 0x540;
+  W(X + 0x90) = W(P + 0x90);
+  W(X + 0x94) = X + 0x580;
+  copy(X + 0x580, W(P + 0x94), 64);
+  copy(X + 0x540, W(P + 0x98), 32);
+  for (int i = 0; i < 28; i += 4)
+    W(CTRL + i) = 0;
+  u32 geo = W(obj + 20);
+  if (geo == YG)
+    geo = W(SLOTS + 0x604);
+  copy(GRAPH, geo, 0x74);
+  for (int i = 0; i < 0x74; i += 4) {
+    u32 w = W(GRAPH + i);
+    if (w >= geo && w < geo + 0x74)
+      W(GRAPH + i) = GRAPH + (w - geo);
+  }
+  W(GRAPH + 0x54 + 20) = (u32)select3;
+  W(BODY + 20) = GRAPH;
+  B(X + 0x700) = 2;
+  W(X + 0x704) = 0;
+  W(X + 0x708) = obj;
+  follow(X, P);
+  F(X + 0x3c) += bank == 0x80500000u ? -165 : 330;
+  sync_body(X);
+  u32 next = W(anchor + 8);
+  W(BODY + 4) = anchor;
+  W(BODY + 8) = next;
+  W(next + 4) = BODY;
+  W(anchor + 8) = BODY;
+  ACTIVE = 1;
+}
+static void __attribute__((noinline)) simulate(u32 obj, u32 bank, u32 anchor,
+                                               int fourth) {
+  int yvalid = YOK == VALID;
+  u8 third = B(SLOTS + 2) | B(SLOTS + 3);
+  if (fourth)
+    third ^= first(third);
+  if ((fourth && !yvalid) || !third || !DUAL || W(BOX + 4) >> 16 != 0xa504) {
+    if (ACTIVE && W(anchor + 8) == BODY) {
+      W(anchor + 8) = W(BODY + 8);
+      W(W(BODY + 8) + 4) = anchor;
+    }
+    ACTIVE = 0;
+    return;
+  }
+  if (!ACTIVE || W(anchor + 8) != BODY) {
+    W(SLOTS + 0x600 + (fourth ? 192 : 128)) = 0;
+    init3(obj, bank, anchor);
+  }
+  int slot = fourth ? 3 : 2;
+  before(BODY, slot);
+  u32 input = keys(first(third));
+  H(CTRL) = ((input >> 8) & 255) << 8;
+  H(CTRL + 2) = (input & 255) << 8;
+  H(CTRL + 18) = (input >> 16) & ~H(CTRL + 16);
+  H(CTRL + 16) = input >> 16;
+  ((void (*)(u32))0x80248304)(CTRL);
+  choose(slot, H(CTRL + 18));
+  B(X + 0x700) = B(SLOTS + 4 + slot);
+  copy(TEMP, P, 0xc0);
+  copy(P, X, 0xc0);
+  u32 anim = W(0x8033b088), id = W(0x8033b084), player = W(0x80361158);
+  u8 main = B(AV);
+  B(AV) = B(X + 0x700);
+  W(0x8033b084) = W(X + 0x704);
+  W(0x8033b088) = X + 0x10000;
+  W(0x80361160) = W(0x80361158) = BODY;
+  H(P + 0xae) = 0x880;
+  safeAction();
+  sync_body(P);
+  after(BODY, slot, CTRL);
+  W(X + 0x704) = W(0x8033b084);
+  W(0x8033b084) = id;
+  W(0x8033b088) = anim;
+  W(0x80361158) = player;
+  W(0x80361160) = obj;
+  B(AV) = main;
+  copy(X, P, 0xc0);
+  copy(P, TEMP, 0xc0);
+  if (fourth) {
+    for (int i = 0; i < 12; i += 4)
+      F(0x8033c524u + i) = (3 * F(0x8033c524u + i) + F(X + 0x3c + i)) * 0.25f;
+  } else
+    for (int i = 0; i < 12; i += 4)
+      F(0x8033c524u + i) =
+          (F(P + 0x3c + i) + F(Q + 0x3c + i) + F(X + 0x3c + i)) / 3.0f;
+  float reach = F(0x8032df4c);
+  for (int i = 0; i < 12; i += 4) {
+    float delta = F(X + 0x3c + i) - F(0x8033c524u + i);
+    if (delta < 0)
+      delta = -delta;
+    if (delta * 2 + 800 > reach)
+      reach = delta * 2 + 800;
+  }
+  F(0x8032df4c) = reach;
+}
+static void extra(u32 obj) {
+  if (!(LAST & ~(OWNER | PARTNER)) && B(0x8052f000)) {
+    simulate(obj, 0x80520000, 0x80500200, 1);
+  }
+  simulate(obj, 0x80500000, obj, 0);
+  if (B(0x8050f000))
+    simulate(obj, 0x80520000, 0x80500200, 1);
+}
+#undef X
+#define X 0x80500000u
+static u32 icon(u8 id) {
+  return id == 3   ? 0x807e7200
+         : id == 0 ? 0x02007000
+         : id == 1 ? 0x02007200
+                   : 0x02018a10;
+}
+void faces(int x, int y) {
+  void (*draw)(int, int, u32) = (void *)0x802e2cf0;
+  draw(x, y, icon(B(AV)));
+  if (ACTIVE)
+    draw(22, 192, icon(B(X + 0x700)));
+  if (B(0x8052f000))
+    draw(242, 192, icon(B(SLOTS + 7)));
+}
+void health(int x, int y, u32 str, int value) {
+  void (*num)(int, int, u32, int) = (void *)0x802d62d8;
+  num(x, y, str, value);
+  if (ACTIVE) {
+    ((void (*)(int, int, u32))0x802d6554)(38, 32, 0x80338384);
+    num(54, 32, str, 8);
+    if (B(0x8052f000)) {
+      ((void (*)(int, int, u32))0x802d6554)(258, 32, 0x80338384);
+      num(274, 32, str, 8);
+    }
+  }
+}
+void right(int x, int y) {
+  ((void (*)(int, int, u32))0x802e2cf0)(242, 33, icon(B(AV + 1)));
+}
+
 int step(void) {
   u32 obj = W(0x80361160);
   int second = W(P + 0x9c) == PAD + 28;
@@ -135,5 +461,16 @@ int step(void) {
     W(obj + 0x9c) = 3;
     H(obj + 2) &= ~0x10;
   }
-  return ((int (*)(void))0x80254830)();
+  getYoshi();
+  before(obj, second);
+  choose(second, H(W(P + 0x9c) + 18));
+  int r = safeAction();
+  after(obj, second, W(P + 0x9c));
+  if (!second) {
+    // Add framing margin before the normal camera applies its base distance.
+    if (DUAL)
+      F(0x8032df4c) *= 1.30f;
+    extra(obj);
+  }
+  return r;
 }

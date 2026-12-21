@@ -10,7 +10,11 @@ This unofficial **Nintendo 64 mod builder** produces a single 16 MiB image for l
 
 ## Experimental drop-in co-op
 
-[Build and test the wired controller version](HOTPLUG.md). Start solo as Peach, plug in a second GameCube pad to join, or unplug either pad to let the other player take over. This version displays one shared star total. Simulated controller changes passed on the castle grounds. The original hot-plug build worked on Wii, with a reported camera issue on reconnect. The revised build supports any two ports and includes a 120-star File A profile. Back up saves before testing.
+[Build the experimental one-to-four player version](HOTPLUG.md). Start solo as Peach or plug in up to four wired GameCube controllers. The lowest port leads. The other players move up when someone leaves. The shared star total sits above the first portrait. Back up saves before testing because this build applies 120 stars to File A.
+
+![Four players and four HUD corners in the N64 emulator](screenshots/four.png)
+
+The earlier two-player version was played on Wii. The four-player build has been tested with simulated controller changes in Mupen64Plus-Next. [See the playtest checklist and character plans](ROADMAP.md).
 
 ## Playing together in the standard build
 
