@@ -336,6 +336,7 @@ extern int rideAction(u32 ctrl, u32 body, int slot);
 extern int select3(int run, u32 graph);
 static void init3(u32 obj, u32 bank, u32 anchor) {
   copy(X, P, 0xc0);
+  H(X + 0xa8) = 0;
   copy(BODY, obj, 0x260);
   W(BODY + 0x3c) = 0;
   W(BODY + 0x38) = 0xffff00bd;
@@ -377,6 +378,7 @@ static void init3(u32 obj, u32 bank, u32 anchor) {
   W(anchor + 8) = BODY;
   ACTIVE = 1;
 }
+extern void extraCoins(void);
 static void __attribute__((noinline)) simulate(u32 obj, u32 bank, u32 anchor,
                                                int fourth) {
   int yvalid = YOK == VALID;
@@ -407,6 +409,7 @@ static void __attribute__((noinline)) simulate(u32 obj, u32 bank, u32 anchor,
   B(X + 0x700) = B(SLOTS + 4 + slot);
   copy(TEMP, P, 0xc0);
   copy(P, X, 0xc0);
+  H(P + 0xa8) = H(TEMP + 0xa8); // Coins belong to the level.
   u32 anim = W(0x8033b088), id = W(0x8033b084), player = W(0x80361158);
   u8 main = B(AV);
   B(AV) = B(X + 0x700);
@@ -416,6 +419,7 @@ static void __attribute__((noinline)) simulate(u32 obj, u32 bank, u32 anchor,
   H(P + 0xae) = 0x880;
   yoshiInput(CTRL, BODY, slot);
   rideAction(CTRL, BODY, slot);
+  extraCoins();
   sync_body(P);
   after(BODY, slot, CTRL);
   W(X + 0x704) = W(0x8033b084);
@@ -425,6 +429,8 @@ static void __attribute__((noinline)) simulate(u32 obj, u32 bank, u32 anchor,
   W(0x80361160) = obj;
   B(AV) = main;
   copy(X, P, 0xc0);
+  H(X + 0xa8) = 0;
+  H(TEMP + 0xa8) = H(P + 0xa8);
   copy(P, TEMP, 0xc0);
   if (fourth) {
     for (int i = 0; i < 12; i += 4)
@@ -462,9 +468,11 @@ void faces(int x, int y) {
   if (B(0x8052f000))
     draw(242, 210, icon(B(SLOTS + 7)));
 }
+extern void showCount(void);
 void health(int x, int y, u32 str, int value) {
   void (*num)(int, int, u32, int) = (void *)0x802d62d8;
   num(x, y, str, value);
+  showCount();
   if (ACTIVE) {
     ((void (*)(int, int, u32))0x802d6554)(38, 14, 0x80338384);
     num(54, 14, str, 8);

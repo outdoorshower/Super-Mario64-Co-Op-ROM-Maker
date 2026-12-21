@@ -17,6 +17,14 @@ Leave at least one pad attached at boot. Plug another in during play to join. Th
 
 Peach floats, Luigi jumps higher, Mario uses standard movement and Yoshi gets one flutter per jump. Hold A as Yoshi starts descending to kick upwards. The game caches Yoshi’s model and animations from the castle grounds. The builder reads the portrait and voice sample from the supplied Kart image.
 
+### Shared coins
+
+Every player adds to one course total under the top-left life portrait. Blue coins contribute five and red coins contribute two. The total stays in place when the lead changes or all pads disconnect. The normal level reset still applies. Red coin progress and short puzzle counts appear below the total for about two seconds.
+
+![Player four collected a red coin](screenshots/team-coins.png)
+
+[The last player keeps the team total](screenshots/solo-coins.png). In the emulator test, the harness positioned pickups near each player and assigned a five-coin value to one pickup. Disconnecting all four controllers and reconnecting them preserved the ten coins collected.
+
 Life portraits use transparent backgrounds. The builder removes the Kart frames and black backdrops before resizing the faces to 16×16. New portraits should also use the full space with clear corners.
 
 ![Yoshi, Peach, Wario and Waluigi life portraits over gameplay](screenshots/lives.png)

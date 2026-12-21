@@ -276,3 +276,39 @@ static void burst(void) {
     }
   }
 }
+
+// Extra bodies are outside the object pool. Let their overlapping coins go
+// through the same interaction as native players, once per coin. The coin's
+// behavior owns its sound, red-star progress, sparkles and removal.
+void extraCoins(void) {
+  if (ACT & 0x1000)
+    return;
+  for (u32 o = POOL; o < END; o += 0x260) {
+    if (!(H(o + 0x74) & 1) || W(o + 0x130) != 0x10 || W(o + 0x9c) ||
+        W(o + 0x134) || !W(o + 0x180))
+      continue;
+    float dx = F(o + 160) - F(P + 60), dz = F(o + 168) - F(P + 68);
+    float dy = F(o + 164) - F(o + 0x208) - F(P + 64);
+    float r = F(o + 0x1f8) + 37;
+    if (dx * dx + dz * dz < r * r && dy + F(o + 0x1fc) >= 0 &&
+        dy <= (ACT & 0x8000 ? 100 : 160))
+      ((int (*)(u32, u32, u32))0x8024db2c)(P, 16, o);
+  }
+}
+
+// A single, short-lived line below the shared coin count.
+#define NOTICE 0x805ac040u
+static void notice(int n, int red) {
+  W(NOTICE) = W(0x8032d5d4);
+  W(NOTICE + 4) = n;
+  W(NOTICE + 8) = red;
+  W(NOTICE + 12) = H(0x8033b4ba);
+}
+void redCount(int n) { notice(n, 1); }
+void puzzleCount(int n) { notice(n, 0); }
+void showCount(void) {
+  if (W(NOTICE + 4) && W(0x8032d5d4) - W(NOTICE) < 60 &&
+      H(0x8033b4ba) == W(NOTICE + 12))
+    ((void (*)(int, int, const char *, int))0x802d62d8)(
+        22, 155, W(NOTICE + 8) ? "RED %d" : "%d", W(NOTICE + 4));
+}

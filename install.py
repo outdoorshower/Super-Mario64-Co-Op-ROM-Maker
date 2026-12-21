@@ -59,6 +59,19 @@ put(
     0x264BF100,
 )
 # Move the native star display above the left health counter.
+# Keep numCoins and the animated HUD count in the primary state across the
+# native two-player swap. Course entry still resets both fields normally.
+assert d[0x676B8:0x676C0] == bytes.fromhex("8609b218864af1a8")
+put(0x676B8, *([0] * 8))
+put(0x6210, 0x10000016, 0)  # Skip partner coin animation and sound.
+put(0x8BA4, 0)  # 100-coin star checks the shared balance once.
+put(0x8D84, 0)  # Save the same balance at course completion.
+put(0x67714, 0x24040036, 0x10000003, 0)  # Always draw the total on the left.
+put(0x67734, 0x10000011, 0)  # Return before the second coin row.
+# Redirect native floating progress numbers to the shared HUD.
+for site in (0xA7344, 0xADFAC, 0xAE234, 0xB2C00):
+    assert d[site:site+4] == bytes.fromhex("0c0b971b")
+    put(site, jal(fn["redCount" if site == 0xADFAC else "puzzleCount"]))
 put(0x9E86C, 0x24040016)
 put(0x9E890, 0x24040026)
 put(0x9E8B8, 0x24840026)
