@@ -111,7 +111,7 @@ def sound(d, bank, k, mp):
     )
 
 
-from party import model
+from party import model, waluigi_face
 
 
 def portrait(art, slot):
@@ -119,7 +119,6 @@ def portrait(art, slot):
     pal, tile, left, side = {
         "yoshi": (0x1ACD8, 0x1C6D8, 4, 23),
         "wario": (0x1B0D8, 0x1CED8, 3, 25),
-        "waluigi": (0x1A6D8, 0x1BAD8, 3, 22),
     }[slot]
     colors = struct.unpack_from(">256H", art, pal)
     # The outer three pixels are a frame. Some of its colors also occur
@@ -129,8 +128,6 @@ def portrait(art, slot):
         for x in range(side):
             c = colors[art[tile + (y + 3) * 32 + left + x]]
             r, g, b = c >> 11, (c >> 6) & 31, (c >> 1) & 31
-            if slot == "waluigi" and g > max(r, b):
-                r, g, b = g * 3 // 5, g // 4, g
             pixels[x, y] = (r, g, b)
 
     # Strip the connected black matte while keeping dark facial details.
@@ -148,25 +145,26 @@ def portrait(art, slot):
             for x in range(side):
                 if not lo <= x <= hi:
                     pixels.pop((x, y), None)
-    if slot == "waluigi":
-        for x in range(side):
-            pixels.pop((x, side - 1), None)
     if slot == "yoshi":
         for y in range(21, side):
             for x in range(y - 17):
                 pixels.pop((x, y), None)
+    return life_icon(pixels, side, side)
+
+
+def life_icon(pixels, width, height):
     # Area filter in sixteenths of a source pixel. Transparent pixels count
     # toward coverage only, so the outer edge never blends with black.
     out = []
     for y in range(16):
         for x in range(16):
             samples = [
-                pixels.get(((x * side + i) // 16, (y * side + j) // 16))
-                for i in range(side)
-                for j in range(side)
+                pixels.get(((x * width + i) // 16, (y * height + j) // 16))
+                for i in range(width)
+                for j in range(height)
             ]
             rgb = [s for s in samples if s is not None]
-            if len(rgb) * 2 < side * side:
+            if len(rgb) * 2 < width * height:
                 out.append(0)
             else:
                 r, g, b = (round(sum(ch) / len(rgb)) for ch in zip(*rgb))
@@ -201,6 +199,8 @@ def install(d, k, art, fn, party):
             0x03000000,
         )
         off = 0x4000 + 512 * j
-        bank[off : off + 512] = portrait(art, ("wario", "waluigi")[j])
+        bank[off : off + 512] = (
+            life_icon(waluigi_face(mp), 24, 30) if j else portrait(art, "wario")
+        )
     d[0x977200:0x977400] = portrait(art, "yoshi")
     d[0xA10000:0xA50000] = bank

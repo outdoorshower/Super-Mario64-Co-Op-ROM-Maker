@@ -316,3 +316,111 @@ def convert(bank, c, tall):
         0x05000000,
         0x03000000,
     )
+
+
+# MainFS type 1 uses a 1 KiB sliding window (PartyPlanner64 compression.ts).
+def unpack_sprite(mp, b):
+    size, kind = read("II", mp, b)
+    assert kind == 1
+    data = bytearray(1024)
+    pos = b + 8
+    while len(data) - 1024 < size:
+        bits = mp[pos]
+        pos += 1
+        for i in range(8):
+            if len(data) - 1024 >= size:
+                break
+            if bits & (1 << i):
+                data.append(mp[pos])
+                pos += 1
+            else:
+                lo, hi = mp[pos : pos + 2]
+                pos += 2
+                distance = (len(data) + 0x3BE - lo - ((hi & 192) << 2) - 1) % 1024 + 1
+                for _ in range((hi & 63) + 3):
+                    data.append(data[-distance])
+    return data[1024:]
+
+
+def waluigi_face(mp):
+    # US Party 3 portrait set, directory 19, entry 60.
+    fs = 0x557E20
+    directory = fs + word(mp, fs + 4 + 4 * 19)
+    d = unpack_sprite(mp, directory + word(mp, directory + 4 + 4 * 60))
+    start, w, h = read("IHH", d, word(d))
+    assert (w, h, d[25]) == (32, 32, 8)
+    palette = word(d, 12)
+    pixels = {}
+    # Keep black pixels inside the face, including the upturned mustache.
+    # Trace the jaw past the collar down to the chin in the final row.
+    left = [
+        16,
+        14,
+        13,
+        12,
+        11,
+        10,
+        10,
+        9,
+        8,
+        8,
+        4,
+        4,
+        5,
+        5,
+        5,
+        6,
+        7,
+        7,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        12,
+        15,
+        16,
+        17,
+        18,
+        18,
+    ]
+    right = [
+        20,
+        21,
+        22,
+        23,
+        23,
+        23,
+        23,
+        23,
+        24,
+        23,
+        23,
+        25,
+        25,
+        25,
+        23,
+        23,
+        24,
+        24,
+        24,
+        24,
+        23,
+        22,
+        22,
+        22,
+        22,
+        22,
+        22,
+        21,
+        21,
+        21,
+    ]
+    for y, (lo, hi) in enumerate(zip(left, right)):
+        for x in range(lo, hi + 1):
+            if y == 10 and 6 <= x <= 7:
+                continue
+            c = short(d, palette + 2 * d[start + y * w + x])
+            pixels[x - 3, y] = (c >> 11, (c >> 6) & 31, (c >> 1) & 31)
+    return pixels
