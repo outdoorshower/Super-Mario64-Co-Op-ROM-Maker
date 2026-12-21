@@ -67,13 +67,14 @@ put(0x9E744, 0x03E00008, 0)
 put(0x9E69C, 0x3C08802B, 0x9108C590, 0x1100000C, 0x3C068034)
 # Render right multiply sign and number via a trampoline.
 put(0x9E6AC, 0x080AB166, 0x24C68384)
-put(0x67598, 0x24040102, jal(0x802D6554), 0x240500BF, 0x080B8DAD, 0x3C068034)
+put(0x67598, 0x24040102, jal(0x802D6554), 0x240500D1, 0x080B8DAD, 0x3C068034)
+put(0x9E6D8, 0x240500D1)  # Match the star row for the right life count.
 # Right portrait
 
 put(0x9EBC0, jal(fn["faces"]))
 put(0x9E694, jal(fn["health"]))
 put(0x9EC24, 0x3C08802B, 0x9108C590, 0x1100000D, 0x240400F2)
-put(0x9EC34, jal(fn["right"]), 0x24050021)
+put(0x9EC34, jal(fn["right"]), 0x2405000F)
 from build import unpack, INPUTS
 import zipfile
 

@@ -430,24 +430,24 @@ void faces(int x, int y) {
   void (*draw)(int, int, u32) = (void *)0x802e2cf0;
   draw(x, y, icon(B(AV)));
   if (ACTIVE)
-    draw(22, 192, icon(B(X + 0x700)));
+    draw(22, 210, icon(B(X + 0x700)));
   if (B(0x8052f000))
-    draw(242, 192, icon(B(SLOTS + 7)));
+    draw(242, 210, icon(B(SLOTS + 7)));
 }
 void health(int x, int y, u32 str, int value) {
   void (*num)(int, int, u32, int) = (void *)0x802d62d8;
   num(x, y, str, value);
   if (ACTIVE) {
-    ((void (*)(int, int, u32))0x802d6554)(38, 32, 0x80338384);
-    num(54, 32, str, 8);
+    ((void (*)(int, int, u32))0x802d6554)(38, 14, 0x80338384);
+    num(54, 14, str, 8);
     if (B(0x8052f000)) {
-      ((void (*)(int, int, u32))0x802d6554)(258, 32, 0x80338384);
-      num(274, 32, str, 8);
+      ((void (*)(int, int, u32))0x802d6554)(258, 14, 0x80338384);
+      num(274, 14, str, 8);
     }
   }
 }
 void right(int x, int y) {
-  ((void (*)(int, int, u32))0x802e2cf0)(242, 33, icon(B(AV + 1)));
+  ((void (*)(int, int, u32))0x802e2cf0)(242, y, icon(B(AV + 1)));
 }
 
 int step(void) {

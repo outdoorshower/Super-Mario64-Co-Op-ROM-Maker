@@ -9,6 +9,10 @@ Use one to four wired GameCube controllers. The game reads the ports in numerica
 | 3 | Lower left |
 | 4 | Lower right |
 
+  Player two lines up with the shared stars. Players three and four use the bottom row.
+
+  ![Four-player HUD with the portraits and counters at the screen edges](screenshots/corners.png)
+
 Leave at least one pad attached at boot. Plug another in during play to join. The remaining players move up when a pad leaves. Unplugging the last pad leaves the lead on screen. Play continues. The gray D-pad cycles through available characters. All four characters are taken in a full session.
 
 Peach floats, Luigi jumps higher, Mario uses standard movement and Yoshi gets one flutter per jump. Hold A as Yoshi starts descending to kick upwards. The game caches Yoshi’s model and animations from the castle grounds. The builder reads the portrait and voice sample from the supplied Kart image.
