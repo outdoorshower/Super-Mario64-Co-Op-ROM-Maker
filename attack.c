@@ -218,6 +218,7 @@ static RIDING void receive(void) {
   C.punch = 0;
   handPose();
 }
+extern int volley(float, float, float, float, float);
 static RIDING void flight(void) {
   if (C.owner && (!S.valid || !S.passenger || S.riderBody != C.owner ||
                   S.area != W(P + 0x90) || B(AVATARS + S.mount) != 3))
@@ -228,6 +229,13 @@ static RIDING void flight(void) {
   u32 b = q->obj;
   if (!mine(b) || C.area != W(P + 0x90) || --q->ticks <= 0)
     goto end;
+  if (volley(q->x, q->y, q->z, q->dx, q->dz)) {
+    q->dx = -q->dx * 1.2f;
+    q->dz = -q->dz * 1.2f;
+    C.vy = 9;
+    if (q->ticks < 18)
+      q->ticks = 18;
+  }
   q->x += q->dx;
   q->z += q->dz;
   q->y += C.vy;
@@ -530,6 +538,11 @@ void tickShots(void) {
       retire(b);
       s->obj = 0;
       continue;
+    }
+    if (volley(s->x, s->y, s->z, s->dx, s->dz)) {
+      s->dx = -s->dx * 1.24f;
+      s->dz = -s->dz * 1.24f;
+      s->ticks = 23;
     }
     s->x += s->dx * 57;
     s->z += s->dz * 57;

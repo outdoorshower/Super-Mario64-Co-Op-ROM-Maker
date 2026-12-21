@@ -161,7 +161,9 @@ def install_court(d, bank, genesis):
     if genesis:
         assert len(geo) < 512 and not any(bank[0x6600:0x6800])
         bank[0x6600 : 0x6600 + len(geo)] = geo
-        bank[0x6020:0x6038] = words(0x02010000, 0x5A6600, 0x02010000, 0x5A6C00, 0x05000000, 0x03000000)
+        bank[0x6020:0x6038] = words(
+            0x02010000, 0x5A6600, 0x02010000, 0x5A6C00, 0x05000000, 0x03000000
+        )
         for i in range(2):
             struct.pack_into(">I", d, 0x1299B0 + 108 * i, 0x0E000009)
         bank[0x44C0:0x4500] = bank[0x4400:0x4440]
@@ -239,4 +241,84 @@ def install_court(d, bank, genesis):
         for side in (-1, 1):
             oval((255, 242, 155), 0, -9, side * 24, 16, 20, 11, 6, "ball")
         graph(i)
+    racket(buf)
     d[start : start + len(buf)] = buf
+
+
+def racket(buf):
+    """Double-sided string bed, grip and faceted hoop in forearm coordinates."""
+    base = 0x805F8000
+    assert not any(buf[0x18000:])
+    mesh = bytearray()
+    dl = bytearray(words(0xE7000000, 0, 0xB6000000, 0x23000, 0xFCFFFFFF, 0xFFFE793C))
+
+    def quad(pts, color):
+        at = base + 0x1800 + len(mesh)
+        for x, y, z in pts:
+            mesh.extend(
+                struct.pack(
+                    ">hhhHhhBBBB", round(x), round(y), round(z), 0, 0, 0, *color, 255
+                )
+            )
+        dl.extend(words(0x04300040, at, 0xBF000000, 0x000A14, 0xBF000000, 0x00141E))
+
+    def tube(a, b, width, color):
+        x, y = a
+        u, v = b
+        l = math.hypot(u - x, v - y)
+        nx, ny = (y - v) / l, (u - x) / l
+
+        def ring(x, y):
+            return [
+                (x + nx * i * width, y + ny * i * width, j * width)
+                for i, j in [(1, 0), (0, 1), (-1, 0), (0, -1)]
+            ]
+
+        a, b = ring(x, y), ring(u, v)
+        for i, k in enumerate([1, 0.76, 0.58, 1.14]):
+            quad(
+                [a[i - 1], a[i], b[i], b[i - 1]],
+                tuple(min(255, round(c * k)) for c in color),
+            )
+
+    lime = (196, 249, 50)
+    violet = (153, 55, 248)
+    tube((76, 0), (224, 0), 17, (49, 24, 71))
+    for x in [80, 190, 212]:
+        tube((x, 0), (x + 10, 0), 19, lime)
+    for sign in (-1, 1):
+        tube((220, 0), (283, sign * 51), 12, violet)
+    cx, rx, ry = 376, 112, 89
+    for i in range(20):
+
+        def rim(j):
+            angle = math.pi * j / 10
+            return cx + rx * math.cos(angle), ry * math.sin(angle)
+
+        tube(
+            rim(i),
+            rim(i + 1),
+            14,
+            lime if i in (0, 1, 8, 9, 10, 11, 18, 19) else violet,
+        )
+    for k in range(-3, 4):
+        t = k / 4
+        a, b = rx * math.sqrt(1 - t * t), ry * t
+        quad(
+            [
+                (cx - a, b - 3, 0),
+                (cx + a, b - 3, 0),
+                (cx + a, b + 3, 0),
+                (cx - a, b + 3, 0),
+            ],
+            (255, 239, 170),
+        )
+        a, b = ry * math.sqrt(1 - t * t), cx + rx * t
+        quad(
+            [(b - 3, -a, 0), (b + 3, -a, 0), (b + 3, a, 0), (b - 3, a, 0)],
+            (254, 201, 87),
+        )
+    dl.extend(words(0xB7000000, 0x22000, 0xB8000000, 0))
+    assert len(dl) <= 0x1800 and len(mesh) <= 0x6800
+    buf[0x18000 : 0x18000 + len(dl)] = dl
+    buf[0x19800 : 0x19800 + len(mesh)] = mesh

@@ -344,6 +344,7 @@ static void style(u32 obj, u32 a, int id) {
     H(obj + 26) = 4100;
   }
 }
+extern int racketPose(int i);
 extern int hoopPose(int i);
 extern int riderPose(u32 body);
 void extras(u32 obj, int i) {
@@ -352,6 +353,31 @@ void extras(u32 obj, int i) {
   int id = B(AV + i);
   PHASE++;
   int pose = riderPose(obj);
+  int swing = id == 5 ? racketPose(i) : 0;
+  if (id == 5 && pose != 25 && (swing || !W(P + 124))) {
+    u32 v = frame(obj, a);
+    if (!v)
+      return;
+    static const short sweep[] = {0,      4500,   8600, 12000, 13500,
+                                  10800,  6800,   2500, -2400, -7600,
+                                  -11100, -12700, -7100};
+    ROT(9, 0) = 0;
+    ROT(9, 1) = swing ? sweep[swing] : 7900;
+    ROT(9, 2) = swing ? -5500 : 20100;
+    ROT(10, 0) = swing ? 10000 : 4100;
+    ROT(10, 1) = 0;
+    ROT(10, 2) = swing ? 3100 : -7700;
+    ROT(2, 0) += sweep[swing] / 4;
+    if (!swing && ACT == WALK) {
+      ROT(5, 1) += 3900;
+      ROT(6, 2) -= 3900;
+      ROT(13, 1) += 2400;
+      ROT(17, 1) -= 2400;
+      ROT(14, 2) += 2100;
+      ROT(18, 2) += 2100;
+    }
+    return;
+  }
   int lift = hoopPose(i);
   if (lift) {
     u32 v = frame(obj, a);

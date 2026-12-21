@@ -198,6 +198,89 @@ static u16 direction(volatile Orb *q) {
 static int near(float x, float y, float z, float r) {
   return x * x + z * z < r * r && y < 103 && y > -103;
 }
+#define TENNIS 5
+#define R (*(volatile Swing *)0x805e4800u)
+typedef struct {
+  u32 body, area, slot, timer, tick, yaw, returns, smashes, hit[8];
+  float x, y, z;
+} Swing;
+_Static_assert(sizeof(World) <= 0x800, "swing state must not overlap shots");
+extern int wall(float, float, float);
+static int arc(float x, float y, float z) {
+  float dx = x - R.x, dz = z - R.z, dy = y - R.y;
+  float reach = dx * sn(R.yaw) + dz * cs(R.yaw);
+  return dy > -120 && dy < 120 && reach >= -30 &&
+         dx * dx + dz * dz < 235 * 235 &&
+         !wall(R.x + dx * .5f, R.y, R.z + dz * .5f);
+}
+int racketPose(int i) {
+  return R.body == BODY && R.slot == i && R.area == AREA && B(AV + i) == TENNIS
+             ? R.timer
+             : 0;
+}
+static void swing(int i, u32 ctrl, int ready) {
+  if (R.body != BODY || R.slot != i || R.area != AREA || !ready ||
+      W(0x8032d5d4u) - R.tick > 2)
+    R.timer = 0;
+  R.body = BODY;
+  R.slot = i;
+  R.area = AREA;
+  R.tick = W(0x8032d5d4u);
+  R.x = F(P + 60);
+  R.y = F(P + 64) + 92;
+  R.z = F(P + 68);
+  R.yaw = H(P + 46);
+  if (R.timer)
+    R.timer--;
+  if (ready && R.timer <= 3 && (H(ctrl + 18) & 0x4000)) {
+    R.timer = 12;
+    for (int k = 0; k < 8; k++)
+      R.hit[k] = 0;
+    sound(0x306e2080, BODY);
+  }
+  if (R.timer < 5 || R.timer > 11)
+    return;
+  for (u32 m = POOL; m < END; m += 0x260) {
+    if (!target(m) || W(m + 0x134) ||
+        !arc(F(m + 160), F(m + 164) + 60, F(m + 168)))
+      continue;
+    int j = 0;
+    while (j < 8 && R.hit[j] && R.hit[j] != m)
+      j++;
+    if (j == 8 || R.hit[j])
+      continue;
+    R.hit[j] = m;
+    // Keep native damage, death and coin handling. Give the victim an
+    // extra shove now, before behaviors can replace the launch velocity.
+    float vx = sn(R.yaw), vz = cs(R.yaw);
+    for (int k = 0; k < 3; k++) {
+      float x = F(m + 160) + vx * 32, z = F(m + 168) + vz * 32;
+      if (wall(x, F(m + 164) + 55, z))
+        break;
+      F(m + 160) = x;
+      F(m + 168) = z;
+    }
+    W(m + 0xc8) = R.yaw;
+    F(m + 0xb8) = 62;
+    F(m + 0xb0) = 25;
+    F(m + 0xac) = vx * 62;
+    F(m + 0xb4) = vz * 62;
+    W(m + 0x134) = 0xc001;
+    R.smashes++;
+    sound(0x502c8080, BODY);
+  }
+}
+// Reject outbound shots, including a return still inside the string bed.
+int volley(float x, float y, float z, float dx, float dz) {
+  if (R.timer < 5 || R.timer > 11 || W(0x8032d5d4u) - R.tick > 1 ||
+      R.area != AREA || B(AV + R.slot) != TENNIS || !arc(x, y, z) ||
+      dx * sn(R.yaw) + dz * cs(R.yaw) >= 0)
+    return 0;
+  sound(0x502c8080, R.body);
+  R.returns++;
+  return 1;
+}
+
 void tickHoops(void) {
   int tint = 0;
   for (int i = 0; i < 4; i++) {
@@ -227,6 +310,14 @@ void tickHoops(void) {
       scale(o, 0.5f + q->life * .35f);
       H(o + 28) += 0x2000;
       continue;
+    }
+    if (q->owner != R.slot && volley(q->x, q->y, q->z, q->dx, q->dz)) {
+      q->owner = R.slot;
+      G.touched[j]=0;
+      q->dx=-q->dx*1.35f;
+      q->dz=-q->dz*1.35f;
+      q->dy=8;
+      if (q->life<36) q->life=36;
     }
     q->x += q->dx;
     q->z += q->dz;
@@ -337,6 +428,10 @@ void playHoop(int i, u32 ctrl, int seat, int occupied) {
       p->lock = 20;
     }
   }
+  if (id == TENNIS)
+    swing(i, ctrl,
+          valid && !occupied && ACT != GP && ACT != LAND &&
+              (seat || !(ACT & 0x800) || (ACT & 0x1ff) <= 0x8c));
   if (id == 3 || id == 6 || (!seat && id != BALL))
     return;
   if (p->cool)

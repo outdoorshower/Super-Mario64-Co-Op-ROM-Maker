@@ -288,6 +288,10 @@ def convert(bank, c, tall):
         joint(mesh=upper, axis="arm", children=True)
         joint((19 if tall else 29, 0, 0), lower, "arm", True)
         joint((22, 0, 0))
+        if tall and sign < 0:
+            # The glove is baked into the forearm, independent of wrist rotation.
+            cmd(0x15010000)
+            cmd(0x805F8000)
         end()
         end()
         end()
