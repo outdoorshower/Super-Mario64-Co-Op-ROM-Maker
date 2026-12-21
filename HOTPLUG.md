@@ -17,6 +17,12 @@ Leave at least one pad attached at boot. Plug another in during play to join. Th
 
 Peach floats, Luigi jumps higher, Mario uses standard movement and Yoshi gets one flutter per jump. Hold A as Yoshi starts descending to kick upwards. The game caches Yoshi’s model and animations from the castle grounds. The builder reads the portrait and voice sample from the supplied Kart image.
 
+## Luigi’s backflip
+
+Crouch with N64 Z and press **A**. As soon as Luigi reaches the top of his backflip, he automatically twirls down. Steer with the stick. You can release A or hold it for a slower descent. Ordinary jumps stay the same.
+
+![Luigi twirling above Bob-omb Battlefield](screenshots/luigi-twirl.png)
+
 ## Crouch, crawl and flip
 
 These controls use the N64 button names. On a GameCube pad, use the trigger assigned to N64 Z.

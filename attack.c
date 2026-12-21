@@ -474,7 +474,21 @@ static int pickup(void) {
   S.oldBody = S.riderBody;
   return 1;
 }
+// Switch before the first descending air step. The native twirl handles
+// stick input, wall contacts, spin sounds, landing and returning to idle.
+static void luigiTwirl(int slot) {
+  if (B(AVATARS + slot) != 1 || W(P + 12) != 0x01000883 ||
+      F(P + 0x4c) > 0)
+    return;
+  // Start directly in the looping pose, at full spin speed.
+  ((int (*)(u32, u32, u32))0x80252cf4)(P, 0x108008a4, 1);
+  H(P + 0x3a) = 0;
+  H(P + 0x34) = 0x2000;
+  F(P + 0x4c) = -1;
+}
+
 int rideAction(u32 ctrl, u32 body, int slot) {
+  luigiTwirl(slot);
   if (B(AVATARS + slot) == 3) {
     int result = safeAction();
     snapshot(body, slot);
