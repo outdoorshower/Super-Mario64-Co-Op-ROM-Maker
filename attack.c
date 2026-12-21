@@ -351,3 +351,116 @@ void tickShots(void) {
     }
   }
 }
+
+// Slots 2-4 borrow the main player state during their turn. Keep a snapshot
+// instead of reading another player's bank while it may be swapped out.
+extern int safeAction(void);
+typedef struct {
+  u32 valid, mount, passenger, area, obj, age, delay;
+  float x, y, z;
+  u32 yaw, riderBody, floor;
+  float ground;
+} Saddle;
+#define S (*(volatile Saddle *)0x80594100u)
+#define FREEFALL 0x0100088c
+#define JUMP 0x03000880
+static int eligible(void) {
+  return W(P + 12) && (W(P + 12) & 0x1c0) < 0xc0 &&
+         !W(P + 0x7c) && !W(P + 0x84) && H(P + 0xae) >= 0x100;
+}
+static void seat(u32 body) {
+  position(body, S.x, S.y, S.z);
+  H(body + 0x1a) = H(body + 0x1e) = 0;
+  H(body + 0x1c) = S.yaw;
+  W(body + 0xd4) = W(body + 0xc8) = S.yaw;
+}
+static void snapshot(u32 body, int slot) {
+  if (!eligible() || W(0x80570ffc) != 0x594f5348 ||
+      F(P + 0x6c) - F(P + 0x40) < 275) {
+    S.valid = 0;
+    return;
+  }
+  if (!S.valid || S.obj != body || S.area != W(P + 0x90) || S.mount != slot) {
+    S.passenger = 0;
+    S.delay = 0;
+  }
+  S.valid = 1;
+  S.age = 0;
+  S.mount = slot;
+  S.obj = body;
+  S.area = W(P + 0x90);
+  S.yaw = H(P + 0x2e);
+  S.x = F(P + 60) - 36 * F(0x80386000u + (S.yaw >> 4) * 4);
+  S.y = F(P + 64) + 115;
+  S.z = F(P + 68) - 36 * F(0x80387000u + (S.yaw >> 4) * 4);
+  S.floor = W(P + 0x68);
+  S.ground = F(P + 0x70);
+  if (S.delay)
+    S.delay--;
+  // The passenger may already have run this frame. Move the render object
+  // immediately so the saddle stays aligned even when Yoshi moves last.
+  if (S.passenger)
+    seat(S.riderBody);
+}
+int rideAction(u32 ctrl, u32 body, int slot) {
+  if (B(AVATARS + slot) == 3) {
+    int result = safeAction();
+    snapshot(body, slot);
+    return result;
+  }
+  if (!S.valid)
+    return safeAction();
+  if (++S.age > 6 || B(AVATARS + S.mount) != 3 || S.area != W(P + 0x90)) {
+    S.valid = 0;
+    return safeAction();
+  }
+  int aboard = S.passenger == slot + 1;
+  if (!eligible() || (aboard && (S.riderBody != body || W(P + 12) != FREEFALL))) {
+    if (aboard)
+      S.passenger = 0;
+    return safeAction();
+  }
+  float dx = F(P + 60) - S.x, dy = F(P + 64) - S.y, dz = F(P + 68) - S.z;
+  if (!aboard) {
+    u32 act = W(P + 12) & 0x1ff;
+    if (S.passenger || S.delay || !((act >= 0x80 && act <= 0x88) || act == 0x8c) ||
+        F(P + 76) >= 0 || dy < -52 || dy > 82 || dx * dx + dz * dz > 124 * 124)
+      return safeAction();
+    S.passenger = slot + 1;
+    S.riderBody = body;
+  } else if (dx * dx + dy * dy + dz * dz > 400 * 400) {
+    S.valid = 0;
+    return safeAction();
+  }
+  W(P + 12) = FREEFALL;
+  W(P + 0x18) = W(P + 0x1c) = 0;
+  H(P + 0x2c) = H(P + 0x30) = 0;
+  H(P + 0x2e) = S.yaw;
+  F(P + 60) = S.x;
+  F(P + 64) = S.y;
+  F(P + 68) = S.z;
+  W(P + 0x68) = S.floor;
+  F(P + 0x70) = S.ground;
+  for (int i = 0x48; i < 0x60; i += 4)
+    W(P + i) = 0;
+  W(body + 0x134) = 0;
+  if (aboard && (H(ctrl + 18) & 0x8000)) {
+    S.passenger = 0;
+    S.delay = 24;
+    W(P + 12) = JUMP;
+    F(P + 76) = 48;
+    F(P + 84) = 16;
+    return safeAction();
+  }
+  W(body + 0x9c) = 2; // Renew only while seated to avoid a native stomp.
+  seat(body);
+  u32 camera = W(P + 0x94);
+  if (camera) {
+    W(camera) = FREEFALL;
+    for (int i = 0; i < 12; i += 4)
+      W(camera + 4 + i) = W(P + 60 + i);
+    H(camera + 0x12) = S.yaw;
+  }
+  ((int (*)(u32, int))0x802509b8)(P, 0x8e); // seated slide pose
+  return 0;
+}

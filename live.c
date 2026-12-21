@@ -121,6 +121,7 @@ static void getYoshi(void) {
 }
 // Snapshot every outgoing player before moving survivors to lower HUD slots.
 static void layout(u8 mask) {
+  W(0x80594100) = 0; // Drop the passenger before controller slots move.
   u8 bits[4], ids[4], used = 0, rest = mask;
   for (int i = 0; i < 4; i++) {
     bits[i] = first(rest);
@@ -173,6 +174,8 @@ static void layout(u8 mask) {
   DUAL = bits[1] != 0;
 }
 static void choose(int i, u32 buttons) {
+  if (W(0x80594100) && W(0x80594108) == i + 1)
+    return; // A dismounts before a passenger can change character.
   if (!(buttons & 0x300))
     return;
   int id = B(SLOTS + 4 + i), n = YOK == VALID ? 4 : 3;
@@ -249,7 +252,7 @@ void poll(void) {
     W(state(2) + 0x88) = W(state(3) + 0x88) = 0;
     W(0x8050f000) = W(0x8052f000) = 0;
     YOK = 0;
-    for (u32 a = 0x80594000; a < 0x80594100; a += 4)
+    for (u32 a = 0x80594000; a < 0x80594200; a += 4)
       W(a) = 0;
     ((void (*)(u32, u32, u32))0x80278504)(0x80590000, 0xa00000, 0xa04000);
     B(0x802ac597u) = 1;
@@ -287,7 +290,7 @@ __asm__(".set noreorder\n"
         "lw $20,32($sp)\nlw $21,36($sp)\nlw $22,40($sp)\nlw $23,44($sp)\nlw "
         "$30,48($sp)\n"
         "lw $ra,52($sp)\njr $ra\naddiu $sp,$sp,56\n.set reorder\n");
-extern int safeAction(void);
+extern int rideAction(u32 ctrl, u32 body, int slot);
 #define X bank
 #define ACTIVE B(X + 0xf000)
 #define BODY (X + 0x200)
@@ -379,7 +382,7 @@ static void __attribute__((noinline)) simulate(u32 obj, u32 bank, u32 anchor,
   W(0x80361160) = W(0x80361158) = BODY;
   H(P + 0xae) = 0x880;
   yoshiInput(CTRL, BODY, slot);
-  safeAction();
+  rideAction(CTRL, BODY, slot);
   sync_body(P);
   after(BODY, slot, CTRL);
   W(X + 0x704) = W(0x8033b084);
@@ -471,7 +474,7 @@ int step(void) {
   before(obj, second);
   choose(second, H(W(P + 0x9c) + 18));
   yoshiInput(W(P + 0x9c), obj, second);
-  int r = safeAction();
+  int r = rideAction(W(P + 0x9c), obj, second);
   after(obj, second, W(P + 0x9c));
   if (!second) {
     // Add framing margin before the normal camera applies its base distance.

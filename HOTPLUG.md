@@ -13,6 +13,14 @@ Leave at least one pad attached at boot. Plug another in during play to join. Th
 
 Peach floats, Luigi jumps higher, Mario uses standard movement and Yoshi gets one flutter per jump. Hold A as Yoshi starts descending to kick upwards. The game caches Yoshi’s model and animations from the castle grounds. The builder reads the portrait and voice sample from the supplied Kart image.
 
+## Riding Yoshi
+
+Jump onto Yoshi’s back on the way down. One teammate can ride at a time. Yoshi’s player keeps control of walking, jumping, fluttering and the tongue attack. The passenger stays seated even if they hold A during landing. Release A and press it again to jump forward off Yoshi. There is a brief delay before the same saddle can be used again.
+
+Start on open ground. A controller roster change clears the seat, as do area changes, low ceilings and entering swimming or scripted actions. Dismount before going through doors. Use a fresh boot for this build.
+
+![Luigi riding Yoshi during a jump in Bob-omb Battlefield](screenshots/riding.png)
+
 ## Yoshi’s B attack
 
 1. Face a nearby enemy and tap **B**. A pink tongue reaches forward. If it catches an enemy, the enemy shrinks into Yoshi’s mouth and his cheeks puff out.
