@@ -88,9 +88,6 @@ else:
     k = kart.read_bytes()
 assert hashlib.sha256(k).hexdigest() == INPUTS["kart"]
 art = unpack(k[0x132B50:])
-for i in range(256):
-    j = 0x1ACD8 + 2 * art[0x1C6D8 + 64 * (i // 16) + 2 * (i % 16)]
-    d[0x977200 + 2 * i : 0x977202 + 2 * i] = art[j : j + 2]
 put(0x16504, 0x1000000C, 0)
 
 

@@ -114,6 +114,67 @@ def sound(d, bank, k, mp):
 from party import model
 
 
+def portrait(art, slot):
+    """Convert a framed Kart tile to a 16x16 RGBA5551 life counter."""
+    pal, tile, left, side = {
+        "yoshi": (0x1ACD8, 0x1C6D8, 4, 23),
+        "wario": (0x1B0D8, 0x1CED8, 3, 25),
+        "waluigi": (0x1A6D8, 0x1BAD8, 3, 22),
+    }[slot]
+    colors = struct.unpack_from(">256H", art, pal)
+    # The outer three pixels are a frame. Some of its colors also occur
+    # inside the cap, so keying them out globally would punch holes in it.
+    pixels = {}
+    for y in range(side):
+        for x in range(side):
+            c = colors[art[tile + (y + 3) * 32 + left + x]]
+            r, g, b = c >> 11, (c >> 6) & 31, (c >> 1) & 31
+            if slot == "waluigi" and g > max(r, b):
+                r, g, b = g * 3 // 5, g // 4, g
+            pixels[x, y] = (r, g, b)
+
+    # Strip the connected black matte while keeping dark facial details.
+    pending = [(x, y) for x, y in pixels if x in (0, side - 1) or y in (0, side - 1)]
+    while pending:
+        x, y = pending.pop()
+        if (x, y) in pixels and max(pixels[x, y]) <= 3:
+            del pixels[x, y]
+            pending.extend(((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)))
+    # Trim shoulders below the jaw.
+    if slot == "wario":
+        for y, (lo, hi) in enumerate(
+            [(4, 21), (4, 21), (5, 21), (5, 21), (7, 21), (9, 20), (11, 19)], 18
+        ):
+            for x in range(side):
+                if not lo <= x <= hi:
+                    pixels.pop((x, y), None)
+    if slot == "waluigi":
+        for x in range(side):
+            pixels.pop((x, side - 1), None)
+    if slot == "yoshi":
+        for y in range(21, side):
+            for x in range(y - 17):
+                pixels.pop((x, y), None)
+    # Area filter in sixteenths of a source pixel. Transparent pixels count
+    # toward coverage only, so the outer edge never blends with black.
+    out = []
+    for y in range(16):
+        for x in range(16):
+            samples = [
+                pixels.get(((x * side + i) // 16, (y * side + j) // 16))
+                for i in range(side)
+                for j in range(side)
+            ]
+            rgb = [s for s in samples if s is not None]
+            if len(rgb) * 2 < side * side:
+                out.append(0)
+            else:
+                r, g, b = (round(sum(ch) / len(rgb)) for ch in zip(*rgb))
+                out.append((r << 11) | (g << 6) | (b << 1) | 1)
+    assert all(out[i] == 0 for i in (0, 15, 240, 255))
+    return struct.pack(">256H", *out)
+
+
 def install(d, k, art, fn, party):
     assert not any(d[0xA10000:0xA70000])
     bank = bytearray(0x40000)
@@ -139,14 +200,7 @@ def install(d, k, art, fn, party):
             0x05000000,
             0x03000000,
         )
-        pal, tex = [(0x1B0D8, 0x1CED8), (0x1A6D8, 0x1BAD8)][j]
-        for i in range(256):
-            p = pal + 2 * art[tex + 64 * (i // 16) + 2 * (i % 16)]
-            c = int.from_bytes(art[p : p + 2], "big")
-            if j and ((c >> 6) & 31) > max(c >> 11, (c >> 1) & 31):
-                green = (c >> 6) & 31
-                c = (green * 3 // 5 << 11) | (green // 4 << 6) | (green << 1) | (c & 1)
-            if c in (0x5019, 0x38D9):
-                c = 0
-            struct.pack_into(">H", bank, 0x4000 + 512 * j + 2 * i, c)
+        off = 0x4000 + 512 * j
+        bank[off : off + 512] = portrait(art, ("wario", "waluigi")[j])
+    d[0x977200:0x977400] = portrait(art, "yoshi")
     d[0xA10000:0xA50000] = bank

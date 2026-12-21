@@ -17,6 +17,10 @@ Leave at least one pad attached at boot. Plug another in during play to join. Th
 
 Peach floats, Luigi jumps higher, Mario uses standard movement and Yoshi gets one flutter per jump. Hold A as Yoshi starts descending to kick upwards. The game caches Yoshi’s model and animations from the castle grounds. The builder reads the portrait and voice sample from the supplied Kart image.
 
+Life portraits use transparent backgrounds. The builder removes the Kart frames and black backdrops before resizing the faces to 16×16. New portraits should also use the full space with clear corners.
+
+![Yoshi, Peach, Wario and Waluigi life portraits over gameplay](screenshots/lives.png)
+
 ## Wario and Waluigi
 
 | Character | Controls |
