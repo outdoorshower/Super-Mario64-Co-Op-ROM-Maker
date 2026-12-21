@@ -33,12 +33,19 @@ copy("live", 0x974000, 0x2E00)
 put(0x975000, 0x4A324750, 0, 0, 0)
 copy("attack", 0xA00000, 0x3000)
 copy("bros", 0xA10000, 0x4000)
+pack = Path("hero.bin").read_bytes()
+assert 0x5800 <= len(pack) <= 0xB000 and pack[:4] == bytes.fromhex("1d000000")
+d[0xA16C00:0xA16E00] = pack[:512]
+d[0xA16A00:0xA16C00] = pack[512:1024]
+data = pack[1024:]
+d[0xA45400:0xA4A400] = data[:0x5000]
+d[0xA4A800 : 0xA45400 + len(data)] = data[0x5400:]
 put(0xA16C04, 0x3AC0)
 copy("flight", 0xA1C100, 0x3F00)
 copy("hoop", 0xA80000, 0x4000)
 for i in range(2):
-    put(0x1299B0 + 108 * i, 0x0E00000B, fn["select" + str(i + 1)])
-put(0xA16030, 0x02010000, 0x571000, 0x02010000, 0x571020, 0x05000000, 0x03000000)
+    put(0x1299B0 + 108 * i, 0x0E00000A, fn["select" + str(i + 1)])
+put(0xA16030, 0x02010000, 0x571100, 0x05000000, 0x03000000)
 for site, name in [
     (0x3674, "poll"),
     (0x57A7C, "step"),

@@ -34,3 +34,4 @@
 !/ice.inc
 !/robot_mesh.py
 !/install_robot.py
+!/test_motion.py

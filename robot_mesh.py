@@ -70,7 +70,7 @@ def quad(pts, col):
 def model():
     body = []
     arms = []
-    punch = []
+    helmet, base = [], []
     for color, budgets in [
         ("white", [200, 140, 170, 75]),
         ("black", [125, 145, 120, 70]),
@@ -158,8 +158,12 @@ def model():
                 return mesh(7.5 * np.stack([X, Z, -Y], axis=1), f, col)
 
             if k == 3:
-                arms.extend([display(x, y, z), display(-x, y, z)])
-                punch.extend([display(x, z - 56, 56 - y), display(-x, y, z)])
+                # The two arms rotate around their respective shoulder pins.
+                arms.extend([display(x - 11, y, z - 56), display(11 - x, y, z - 56)])
+            elif k == 0:
+                helmet.append(display(x, y, z - 62))
+            elif k == 1:
+                base.append(display(x, y, z))
             else:
                 body.append(display(x, y, z))
     # Preserve the raised chest badge separately through simplification.
@@ -185,17 +189,24 @@ def model():
                         (5, 9, 16),
                     )
                 )
-    for i, parts in enumerate([arms, punch]):
-        geo = words(
-            0x1D000000,
-            0x4000,
-            0x04000000,
-            0x15010000,
-            group(*body, *parts),
-            0x05000000,
-            0x03000000,
-        )
-        bank[i * 32 : i * 32 + len(geo)] = geo
+    # Pivot the flip about the center. The body sways above a level wheelbase.
+    geo = bytearray(words(0x1D000000, 0x4000, 0x04000000))
+
+    def joint(x, y, dl=0, child=True):
+        geo.extend(struct.pack(">BBhhhI", 19, 1, x, y, 0, dl))
+        if child:
+            geo.extend(words(0x04000000))
+
+    joint(0, 288)  # 0 flip
+    joint(0, -288, group(*base))  # 1 wheels
+    joint(0, 157)  # 2 waist
+    joint(0, -157, group(*body))  # 3 chassis
+    joint(0, 465, group(*helmet), False)
+    joint(83, 420, group(*arms[::2]), False)
+    joint(-83, 420, group(*arms[1::2]), False)
+    geo += words(*([0x05000000] * 5), 0x03000000)
+    assert len(geo) <= 256
+    bank[256 : 256 + len(geo)] = geo
     icon = Image.new("RGBA", (64, 64))
     draw = ImageDraw.Draw(icon)
     draw.ellipse((4, 0, 59, 61), fill="#bfcfe1", outline="#39465c", width=3)

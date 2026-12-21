@@ -18,6 +18,16 @@ From solo Peach, tap **D-pad left once for 20Bot** or **twice for the hero**. Oc
 
 ![Blue exhaust in flight](screenshots/jet.png)
 
+## Animation checks
+
+![Normal-scale stance and racket preview](screenshots/stance.png)
+
+Mounted punches use both arms, wrists, the chest and the head. The seated hip and leg channels stay unchanged. R2c has separate wheelbase, chassis, helmet and shoulder pivots. Let the stick go to see its mechanical dance. Tap B to punch, crouch and jump for a backflip, or press Z in the air to flip into a ground pound.
+
+![R2c mid-flip](screenshots/flip.png)
+
+The flight model discards disconnected mesh fragments before reduction and closes the limb cuts. The torso now turns above the waist. The cape still has a fixed attachment, so it can intersect the legs in deep bends.
+
 ## Ice
 
 Run into a frozen enemy or punch it to send it sliding. A wall impact destroys it. A Yoshi fireball or a mounted fire shot thaws it alive. Basketball shots do not melt ice. Up to 12 ordinary enemies can be frozen at once. Teammates, bosses, pickups and NPCs are excluded. If a sliding enemy loses the floor, it returns to normal behavior.
@@ -39,7 +49,8 @@ The source model is [Superman(no rig)](https://sketchfab.com/3d-models/supermann
 ```sh
 sh make-live.sh
 python3 robot_mesh.py /path/to/parts
+python3 flight_model.py /path/to/hero.glb hero.bin
 python3 install_robot.py /path/to/fitted.z64 game-with-robot.z64
 ```
 
-With Unicorn 2.1.4 installed, `python3 test_racket.py` runs the compiled flight, ice, fireball and racket checks. Emulator testing used Mupen64Plus-Next. This build still needs a physical Wii test. ROMs, the hero GLB and the original print files are excluded.
+Run `python3 test_motion.py` for the seated and robot animation checks. With Unicorn 2.1.4 installed, `python3 test_racket.py` runs the compiled flight, ice, fireball and racket checks. Emulator testing used Mupen64Plus-Next. This build still needs a physical Wii test. ROMs, the hero GLB and the original print files are excluded.

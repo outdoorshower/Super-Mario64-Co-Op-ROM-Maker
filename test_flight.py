@@ -43,6 +43,8 @@ barrier = 900
 def hook(m, addr, size, user):
     key = m.reg_read(UC_MIPS_REG_A0)
     result = 0
+    if addr == symbols["frame"]:
+        result = globals().get("pose_buffer", 0)
     if addr == 0x80252CF4:
         write(P + 12, m.reg_read(UC_MIPS_REG_A1))
     if addr == 0x8029EDCC:

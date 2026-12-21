@@ -33,8 +33,8 @@ def regions(v, c):
     x = abs(x)
     cape = (
         (z < -0.102)
-        | ((z < -0.048) & ((c[:, 0] > c[:, 2] * 1.2) | (y < 0.12)))
-        | ((x > 0.298) & (y < -0.17))
+        | ((z < -0.065) & (y > -0.51) & (c[:, 0] > c[:, 2] * 1.2))
+        | ((x > 0.298) & (y < -0.17) & (y > -0.78))
     )
     arm = (
         (
@@ -46,7 +46,7 @@ def regions(v, c):
         & (y > -0.17)
         & ~cape
     )
-    leg = (y < -0.045) & ~cape & ~arm & (x > 0.035) & (z > -0.139)
+    leg = (y < -0.045) & ~cape & ~arm & (x > 0.013) & (z > -0.139)
     return np.select(
         [
             y > 0.685,
@@ -199,7 +199,26 @@ def prepare(path, scale=375, offset=146):
             return_index=True,
             return_inverse=True,
         )
+        # Do not let a fragment of a boot or wrist ride on the cape.
+        from scipy.sparse import coo_matrix
+        from scipy.sparse.csgraph import connected_components
+
         u = tris.reshape(-1)[idx]
+        rev = rev.reshape(-1, 3)
+        adjacency = coo_matrix(
+            (np.ones(rev.size), (rev.ravel(), np.roll(rev, 1, axis=1).ravel())),
+            shape=(len(u), len(u)),
+        )
+        _, label = connected_components(adjacency, directed=False)
+        keep = label == np.bincount(label).argmax()
+        rev = np.cumsum(keep)[rev[keep[rev[:, 0]]]] - 1
+        u = u[keep]
+        if name in ("fore", "upper", "hand", "thigh", "shin", "boot"):
+            # Close both rigid cuts with a convex skin before reduction.
+            from scipy.spatial import ConvexHull
+
+            rev = ConvexHull(v[u]).simplices.copy()
+
         points, faces = fs.simplify(
             v[u].astype(float),
             rev.reshape(-1, 3).astype(np.int32),
@@ -207,14 +226,27 @@ def prepare(path, scale=375, offset=146):
             agg=11,
         )
         colors = sample(points)
+        if name == "cape":
+            colors[:] = [148, 28, 54]
+            # Keep the cloth clear of the legs while preserving the upper attachment.
+            points[:, 2] -= np.clip((0.42 - points[:, 1]) * 0.16, 0, 0.115)
+        if name == "body":
+            points[:, 1] = np.maximum(points[:, 1], -0.105)
+        if name in ("upper", "fore", "thigh", "shin"):
+            bad = (colors[:, 0] > colors[:, 2]) | (colors[:, 2] < 70)
+            colors[bad] = [40, 107, 176]
+        if name == "boot":
+            colors[:] = [145, 28, 49]
+        if name == "hand":
+            colors[:] = [220, 156, 121]
         xyz = (points - pivot) * scale
         x, y, z = xyz.T
         if axis == "arm":
-            x += y * (0.30 if name == "upper" else 0.19)
-            z += y * (-0.15 if name == "upper" else 0.43)
+            x += y * (0.34 if name == "upper" else 0.21)
+            z += y * (-0.09 if name == "upper" else 0.45)
         if axis == "leg":
-            x += y * 0.14
-            z -= y * 0.20
+            x += y * 0.12
+            z -= y * 0.105
         coords = {
             "body": (y, z, x),
             "leg": (-y, -z, x),
@@ -224,7 +256,7 @@ def prepare(path, scale=375, offset=146):
         pos = np.stack(coords, axis=1)
         if axis != "body":
             # Small overlap to keep the shoulders and knees closed when bent.
-            pos[:, 0 if axis != "foot" else 1] *= 1.09
+            pos[:, 0 if axis != "foot" else 1] *= 1.055
         dl = bytearray(
             words(0xE7000000, 0, 0xB6000000, 0x23000, 0xFCFFFFFF, 0xFFFE793C)
         )
@@ -238,12 +270,13 @@ def prepare(path, scale=375, offset=146):
         dl += emit(pos, faces[~textured], colors, uv)
         # Fill rigid cuts so bent elbows, wrists, knees and ankles stay closed.
         caps = {
+            "head": (0.083, (200, 125, 94)),
             "fore": (0.076, (38, 125, 190)),
             "shin": (0.078, (29, 111, 170)),
-            "upper": (0.083, (41, 130, 200)),
-            "boot": (0.052, (140, 26, 52)),
+            "upper": (0.093, (41, 130, 200)),
+            "boot": (0.068, (140, 26, 52)),
             "hand": (0.05, (217, 143, 112)),
-            "thigh": (0.104, (135, 29, 53)),
+            "thigh": (0.107, (40, 100, 177)),
         }
         if name in caps:
             r, tint = caps[name]
@@ -301,11 +334,11 @@ def prepare(path, scale=375, offset=146):
         geo.extend(words(*([0x05000000] * n)))
 
     joint()
-    joint(0, offset, 0, trunk)
-    joint(0.31 * scale)
-    joint(0.42 * scale, -4, 0, head, False)
+    joint(0, offset, 0)
+    joint(mesh=trunk)
+    joint(0.73 * scale, -4, 0, head, False)
     for sign in (1, -1):
-        joint(0.26 * scale, -0.04 * scale, sign * 0.285 * scale)
+        joint(0.57 * scale, -0.04 * scale, sign * 0.285 * scale)
         joint(mesh=upper)
         joint(0.258 * scale, 0, 0, fore)
         joint(0.266 * scale, 0, 0, fist, False)

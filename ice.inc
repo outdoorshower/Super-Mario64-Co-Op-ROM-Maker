@@ -190,7 +190,7 @@ static ICE void breath(void) {
     }
 }
 static ICE void robotPose(u32 a, u32 obj) {
-  B(a + 56) = ACT == PUNCH || ACT == BASH;
+
   if (!AIRBORNE) {
     if (ACT == WALK)
       H(obj + 26) = 1200 + ((PHASE >> 2) & 1) * 200;
@@ -228,5 +228,68 @@ static ICE void stand(u32 obj, u32 a) {
     ROT(j + 9, 1) = -sign * 1800;
     ROT(j + 11, 2) = 16384;
     ROT(j + 11, 1) = sign * 1400;
+  }
+}
+
+// Local animation channels on the private rig. Axis X pitches a hanging
+// arm forward, Y pans the visor, Z rocks the body over the axle.
+static void robotRig(u32 a, u32 obj, int pose) {
+  u32 v = frame(obj, a);
+  if (!v)
+    return;
+  for (int i = 0; i < 24; i++)
+    H(v + 2 * i) = 0;
+
+  int attack = ACT == PUNCH || ACT == BASH;
+  if (attack && !B(a + 57)) {
+    B(a + 56) = 12;
+    B(a + 58) ^= 1;
+  }
+  B(a + 57) = attack;
+  if (pose)
+    B(a + 56) = 0;
+  if (pose || B(a + 56)) {
+    int right = pose ? pose <= 12 : B(a + 58);
+    int power = pose == 25 ? 10 : powerAt(pose ? pose : B(a + 56));
+    int sign = right ? 1 : -1, arm = right ? 5 : 6;
+    ROT(2, 1) = -sign * power * 370;
+    ROT(2, 0) = power * 240;
+    ROT(4, 1) = sign * power * 490;
+    ROT(4, 0) = power * 220;
+    ROT(arm, 0) = -power * (pose == 25 ? 1850 : 1630);
+    ROT(11 - arm, 0) = power * 545;
+    if (B(a + 56))
+      B(a + 56)--;
+    return;
+  }
+  if (ACT == GP || ACT == BACK) {
+    // Backflip does not advance the action timer on every frame.
+    int n = ACT == GP ? 9 : 17;
+    int tick = ACT == LAST ? B(a + 59) : 0;
+    B(a + 59) = tick < n ? tick + 1 : n;
+    if (tick < n) {
+      ROT(0, 0) = (ACT == GP ? 1 : -1) * (tick + 1) * 65536 / n;
+      ROT(4, 0) = 3400;
+      ROT(5, 2) = 2900;
+      ROT(6, 2) = -2900;
+    }
+  } else if (ACT == IDLE && HELD < 12) {
+    static const short beat[] = {0, 1,  2,  2,  2,  1,  0, 0,
+                                 0, -1, -2, -2, -2, -1, 0, 0};
+    int step = (PHASE >> 1) & 15;
+    int b = beat[step];
+    ROT(4, 1) = beat[(step + 2) & 15] * 1700;
+    ROT(4, 0) = beat[(step * 2) & 15] * 560;
+    ROT(2, 2) = b * 615;
+    ROT(2, 1) = b * 800;
+    ROT(5, 2) = 2300 + b * 1100;
+    ROT(6, 2) = -2300 + b * 1100;
+    ROT(5, 0) = -3700 - b * 2350;
+    ROT(6, 0) = -3700 + b * 2350;
+  } else if (ACT == WALK || AIRBORNE) {
+    int b = (int)(F(0x80386000u + (PHASE % 24) * 680) * 1250);
+    ROT(4, 0) = -1400;
+    ROT(5, 0) = 2400 + b;
+    ROT(6, 0) = 2400 - b;
   }
 }

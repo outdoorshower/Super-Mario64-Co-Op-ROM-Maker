@@ -20,7 +20,7 @@ u32 icon(u8 id) {
 }
 static int model(u32 graph, int i) {
   u8 id = B(AV + i);
-  H(graph + 30) = id == 9 ? 9 + B(META(i)+56) : id >= 7   ? id
+  H(graph + 30) = id >= 7   ? id
                   : id == 6 ? 5 + B(META(i) + 44)
                   : id >= 3 ? id - 1
                             : id;
@@ -198,6 +198,7 @@ void moves(int i, u32 ctrl) {
   if (CHAR != id || W(a) != W(P + 136)) {
     BALL = CHARGE = DASH = PHASE = LAST = 0;
     H(a + 46) = H(a + 48) = 0; // Flight, lunge, landing and beam charge
+    W(a + 56) = 0;
     CHAR = id;
   }
   if (!(ACT & 0x800))
@@ -347,12 +348,56 @@ static void style(u32 obj, u32 a, int id) {
 extern int racketPose(int i);
 extern int hoopPose(int i);
 extern int riderPose(u32 body);
+static void robotRig(u32 a, u32 obj, int pose);
+static int powerAt(int pose) {
+  static const short hit[] = {0, 1, 2, 4, 6, 8, 10, 12, 12, 12, 11, 4, -3};
+  return hit[(pose - 1) % 12 + 1];
+}
+// Phase 10..7 matches the actual contact window. Leave hips, legs and
+// the seat transform alone. Turn the chest and counter-rotate the head.
+static void mountedStrike(u32 v, int pose, int racket) {
+  int hand = pose > 12 ? 5 : 9, other = 14 - hand, sign = hand == 9 ? 1 : -1;
+  int p = powerAt(pose);
+  if (racket) {
+    sign = 1;
+    other = 5;
+  }
+  // The seated pelvis leans back. Compensate above the waist while
+  // drawing the free glove back and turning the chin toward the target.
+  ROT(2, 0) += sign * p * 770;
+  ROT(2, 1) -= sign * p * 430;
+  ROT(2, 2) += p * 850;
+  ROT(3, 0) -= sign * p * 950;
+  ROT(3, 1) += sign * p * 150;
+  ROT(3, 2) -= p * 740;
+  static const short extend[9] = {22600, 9900, 8100, 0,    0,
+                                  -4100, 5100, 3600, -7050};
+  static const short retract[9] = {14800, -9900, -25200, 0,    0,
+                                   -9900, 0,     -1800,  -4750};
+  for (int j = 0; j < 3; j++)
+    for (int k = 0; k < 3; k++) {
+      int mirror = k == 2 ? 1 : sign;
+      int back = mirror * retract[3 * j + k];
+      ROT(other + j, k) += (short)(back - ROT(other + j, k)) * p / 12;
+      if (racket)
+        continue;
+      int goal = mirror * extend[3 * j + k];
+      ROT(hand + j, k) += (short)(goal - ROT(hand + j, k)) * p / 12;
+    }
+}
 void extras(u32 obj, int i) {
   u32 a = META(i);
   W(a) = obj;
   int id = B(AV + i);
   PHASE++;
   int pose = riderPose(obj);
+  if (id == 9) {
+    if (!pose)
+      flightPose(a, obj);
+    robotRig(a, obj, pose);
+    LAST = ACT;
+    return;
+  }
   int swing = id == 5 ? racketPose(i) : 0;
   if (id == 5 && pose != 25 && (swing || !W(P + 124))) {
     u32 v = frame(obj, a);
@@ -362,13 +407,15 @@ void extras(u32 obj, int i) {
                                   10800,  6800,   2500, -2400, -7600,
                                   -11100, -12700, -7100};
     ROT(9, 0) = 0;
-    ROT(9, 1) = swing ? sweep[swing] : 7900;
-    ROT(9, 2) = swing ? -5500 : 20100;
-    ROT(10, 0) = swing ? 10000 : 4100;
+    ROT(9, 1) = swing ? sweep[swing] : 5700;
+    ROT(9, 2) = swing ? -5500 : -15500;
+    ROT(10, 0) = swing ? 10000 : 7500;
     ROT(10, 1) = 0;
-    ROT(10, 2) = swing ? 3100 : -7700;
+    ROT(10, 2) = swing ? 3100 : 6700;
     ROT(2, 0) += sweep[swing] / 4;
-    if (!swing && ACT == WALK) {
+    if (pose)
+      mountedStrike(v, pose, 1);
+    if (!pose && !swing && ACT == WALK) {
       ROT(5, 1) += 3900;
       ROT(6, 2) -= 3900;
       ROT(13, 1) += 2400;
@@ -376,6 +423,12 @@ void extras(u32 obj, int i) {
       ROT(14, 2) += 2100;
       ROT(18, 2) += 2100;
     }
+    return;
+  }
+  if (pose && pose != 25) {
+    u32 v = frame(obj, a);
+    if (v)
+      mountedStrike(v, pose, 0);
     return;
   }
   int lift = hoopPose(i);
@@ -393,15 +446,14 @@ void extras(u32 obj, int i) {
     u32 v = frame(obj, a);
     if (!v)
       return;
-    int arm = pose > 12 && pose != 25 ? 5 : 9;
-    int t = pose == 25 ? 8 : (pose - 1) % 12 + 1;
-    int power = t > 8 ? (12 - t) * 3 : t > 5 ? 12 : t * 2;
-    ROT(arm, 2) -= power * 1150;
-    ROT(arm + 1, 2) += power * (pose == 25 ? 410 : 150);
-    ROT(arm, 1) += power * (arm == 9 ? -220 : 220);
+    // Keep an enemy held in one hand until the throw starts.
+    ROT(9, 2) -= 13800;
+    ROT(10, 2) += 4920;
+    ROT(9, 1) -= 2640;
     return;
   }
-  if (id >= 8) flightPose(a, obj);
+  if (id == 8)
+    flightPose(a, obj);
   if (id >= 4) {
     jumpPhysics(id, a);
   }
