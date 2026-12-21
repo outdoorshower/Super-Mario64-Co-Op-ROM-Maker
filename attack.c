@@ -33,7 +33,7 @@ typedef struct {
 #define A (*(volatile Attack *)0x80594000u)
 static float absolute(float f) { return f < 0 ? -f : f; }
 static int active(u32 o) { return o >= POOL && o < END && (H(o + 0x74) & 1); }
-static int target(u32 o) {
+int target(u32 o) {
   if (!active(o) || W(o + 0x9c) || !(H(o + 2) & 1) || (H(o + 2) & 16))
     return 0;
   // Explicit behavior IDs exclude every player, boss, NPC, switch, and pickup.
@@ -109,7 +109,7 @@ static void release(void) {
   A.phase = 0;
   A.queued = 0;
 }
-static int wall(float x, float y, float z) {
+int wall(float x, float y, float z) {
   struct {
     float x, y, z, offset, radius;
     u32 count, faces[4];
@@ -477,7 +477,7 @@ static int pickup(void) {
 // Switch before the first descending air step. The native twirl handles
 // stick input, wall contacts, spin sounds, landing and returning to idle.
 static void luigiTwirl(int slot) {
-  if (B(AVATARS + slot) != 1 || W(P + 12) != 0x01000883 ||
+  if ((B(AVATARS + slot) != 1 && B(AVATARS + slot) != 5) || W(P + 12) != 0x01000883 ||
       F(P + 0x4c) > 0)
     return;
   // Start directly in the looping pose, at full spin speed.
@@ -487,7 +487,9 @@ static void luigiTwirl(int slot) {
   F(P + 0x4c) = -1;
 }
 
+extern void moves(int slot, u32 ctrl);
 int rideAction(u32 ctrl, u32 body, int slot) {
+  moves(slot, ctrl);
   luigiTwirl(slot);
   if (B(AVATARS + slot) == 3) {
     int result = safeAction();

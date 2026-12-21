@@ -13,9 +13,22 @@ Use one to four wired GameCube controllers. The game reads the ports in numerica
 
   ![Four-player HUD with the portraits and counters at the screen edges](screenshots/corners.png)
 
-Leave at least one pad attached at boot. Plug another in during play to join. The remaining players move up when a pad leaves. Unplugging the last pad leaves the lead on screen. Play continues. The gray D-pad cycles through available characters. All four characters are taken in a full session.
+Leave at least one pad attached at boot. Plug another in during play to join. The remaining players move up when a pad leaves. Unplugging the last pad leaves the lead on screen. Play continues. The gray D-pad cycles through available characters. The cycle is Peach, Luigi, Mario, Yoshi, Wario, Waluigi. It skips anyone another player is using. From a solo Peach start, tap left once for Waluigi or twice for Wario.
 
 Peach floats, Luigi jumps higher, Mario uses standard movement and Yoshi gets one flutter per jump. Hold A as Yoshi starts descending to kick upwards. The game caches Yoshi’s model and animations from the castle grounds. The builder reads the portrait and voice sample from the supplied Kart image.
+
+## Wario and Waluigi
+
+| Character | Controls |
+| --- | --- |
+| Wario | Run and press **B** for a straight shoulder charge. Jump and press **N64 Z** for a heavy ground pound. A ring of stars marks the impact. |
+| Waluigi | Release **A** after takeoff and tap it again for one extra jump in the air. Crouch and jump for a higher backflip with the same automatic twirl as Luigi. |
+
+Wario is wider and reaches roughly Mario’s jump height in less time. The charge and shockwave use the same common-enemy list as Yoshi’s tongue. Waluigi uses a taller, narrower stance and bends his arms and knees while moving. Yoshi now looks around and moves his tail at rest.
+
+The builder adapts the local game's rig, cap textures and animations. Wario’s portrait and voice come from Mario Kart 64. Waluigi uses an adapted Kart portrait and two voice samples from Mario Party 3. These are experimental adaptations for the N64 build. The PC Character Select plugin is not required. The sound bank layout is documented by [PartyPlanner64](https://github.com/PartyPlanner64/PartyPlanner64/blob/master/packages/lib/audio/SBF0.ts).
+
+![Four players with Wario and Waluigi in the foreground](screenshots/brothers-six.png)
 
 ## Luigi’s backflip
 
@@ -55,7 +68,7 @@ Start on open ground. A controller roster change clears the seat, as do area cha
 
 1. Face a nearby enemy and tap **B**. A pink tongue reaches forward. If it catches an enemy, the enemy shrinks into Yoshi’s mouth and his cheeks puff out.
 2. Turn toward another group and tap **B** again. Three fireballs spread left, center and right. Each supported enemy hit drops a yellow coin. A miss leaves the tongue ready for another try.
-3. In solo play, start as Peach and tap D-pad left to select Yoshi. With all four players connected from launch, the fourth pad starts as Yoshi.
+3. In solo play, start as Peach and tap D-pad left three times to select Yoshi. With all four players connected from launch, the fourth pad starts as Yoshi.
 
 | Reach | Three-way fire |
 | --- | --- |
@@ -71,11 +84,11 @@ This experimental build applies a completed 120-star unlock profile to File A in
 
 ## Local build
 
-Build the standard co-op image with build.py first. Use the same US Mario Kart 64 input as the standard build for kart.z64. Use a fresh directory with this repository’s sources and an unmodified boot.dol from [Not64 20200605](https://github.com/extremscorner/not64/releases/tag/20200605). On Linux install Clang with MIPS and PowerPC targets, GNU binutils for mips-linux-gnu, Python 3, pyelftools and unicorn. Use an environment with assertions enabled.
+Build the standard co-op image with build.py first. Use the same US Mario Kart 64 input as the standard build for kart.z64. Supply a US Mario Party 3 image as party3.z64 or a byte-swapped .v64 for Waluigi’s voice. Use a fresh directory with this repository’s sources and an unmodified boot.dol from [Not64 20200605](https://github.com/extremscorner/not64/releases/tag/20200605). On Linux install Clang with MIPS and PowerPC targets, GNU binutils for mips-linux-gnu, Python 3, pyelftools and unicorn. Use an environment with assertions enabled.
 
 ```sh
 sh make-live.sh
-python3 install.py standard.z64 live.z64 kart.z64
+python3 install.py standard.z64 live.z64 kart.z64 party3.z64
 python3 adapter.py boot.dol join.dol
 python3 check.py
 ```

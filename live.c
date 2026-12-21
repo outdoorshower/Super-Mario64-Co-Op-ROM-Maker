@@ -180,7 +180,7 @@ static void choose(int i, u32 buttons) {
     return; // A dismounts before a passenger can change character.
   if (!(buttons & 0x300))
     return;
-  int id = B(SLOTS + 4 + i), n = YOK == VALID ? 4 : 3;
+  int id = B(SLOTS + 4 + i), n = YOK == VALID ? 6 : 3;
   for (int k = 0; k < n; k++) {
     id += buttons & 0x100 ? 1 : -1;
     if (id == n)
@@ -199,7 +199,10 @@ static void choose(int i, u32 buttons) {
     }
   }
 }
+extern void unpose(u32 obj, int i);
+extern void extras(u32 obj, int i);
 static void before(u32 obj, int i) {
+  unpose(obj, i);
   u32 info = SLOTS + 0x600 + 64 * i;
   if (W(info) == obj && W(obj + 20) == YG) {
     W(obj + 20) = W(info + 4);
@@ -269,9 +272,11 @@ static void pose(u32 obj, int i, u32 ctrl) {
 extern void alignSeat(int slot);
 static void after(u32 obj, int i, u32 ctrl) {
   pose(obj, i, ctrl);
+  extras(obj, i);
   alignSeat(i);
 }
 
+extern void starRing(void);
 extern void tickShots(void);
 extern void yoshiInput(u32 ctrl, u32 body, int slot);
 void poll(void) {
@@ -285,6 +290,7 @@ void poll(void) {
     for (u32 a = 0x80594000; a < 0x80594200; a += 4)
       W(a) = 0;
     ((void (*)(u32, u32, u32))0x80278504)(0x80590000, 0xa00000, 0xa04000);
+    ((void (*)(u32, u32, u32))0x80278504)(0x805a0000, 0xa10000, 0xa50000);
     B(0x802ac597u) = 1;
   }
   unlock();
@@ -327,10 +333,7 @@ extern int rideAction(u32 ctrl, u32 body, int slot);
 #define CTRL (X + 0x500)
 #define GRAPH (X + 0x600)
 #define TEMP (X + 0x800)
-int select3(int run, u32 graph) {
-  H(graph + 30) = B((graph & 0xffff0000u) + 0x700) % 3;
-  return 0;
-}
+extern int select3(int run, u32 graph);
 static void init3(u32 obj, u32 bank, u32 anchor) {
   copy(X, P, 0xc0);
   copy(BODY, obj, 0x260);
@@ -450,12 +453,7 @@ static void extra(u32 obj) {
 }
 #undef X
 #define X 0x80500000u
-static u32 icon(u8 id) {
-  return id == 3   ? 0x807e7200
-         : id == 0 ? 0x02007000
-         : id == 1 ? 0x02007200
-                   : 0x02018a10;
-}
+extern u32 icon(u8 id);
 void faces(int x, int y) {
   void (*draw)(int, int, u32) = (void *)0x802e2cf0;
   draw(x, y, icon(B(AV)));
@@ -512,6 +510,7 @@ int step(void) {
       F(0x8032df4c) *= 1.30f;
     extra(obj);
     tickShots();
+    starRing();
   }
   return r;
 }

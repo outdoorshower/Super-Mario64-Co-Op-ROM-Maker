@@ -19,8 +19,8 @@ Each addition needs a model, matching portrait, voice, blinking and sleeping pos
 | Order | Character | First milestone |
 | --- | --- | --- |
 | 1 | Yoshi | Flutter while holding A on descent. Test the running animation and upward push. Check the Kart voice pitches on Wii. Check the tongue, puffed cheeks and three fire paths on Wii. |
-| 2 | Wario | Running shoulder bash, heavier fall and enough takeoff speed to match Mario’s jump height. |
-| 3 | Waluigi | Tall model, higher jump and lower gravity than Luigi. Check collision and ceiling clearance. |
+| 2 | Wario | Emulator build includes shoulder bash, heavier fall and pound. Check jump reach and charge collisions on Wii. |
+| 3 | Waluigi | Test the extra jump, high twirling backflip, gait and ceiling clearance on Wii. |
 | 4 | Toad | Short model with a quick jump and a fall speed between Mario and Wario. |
 | 5 | Rosalina | Peach-sized with a distinct magic spin. Decide how the spin interacts with enemies and recovery. |
 
