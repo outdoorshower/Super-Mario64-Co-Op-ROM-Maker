@@ -120,9 +120,9 @@ static void getYoshi(void) {
   YOK = VALID;
 }
 // Snapshot every outgoing player before moving survivors to lower HUD slots.
-extern void stopBumps(void);
+extern void resetPickup(void);
 static void layout(u8 mask) {
-  stopBumps(); // Ignore an in-flight tongue when ports change.
+  resetPickup(); // Ignore an in-flight tongue when ports change.
   W(0x80594100) = 0; // Drop the passenger before controller slots move.
   u8 bits[4], ids[4], used = 0, rest = mask;
   for (int i = 0; i < 4; i++) {
@@ -208,6 +208,7 @@ static void before(u32 obj, int i) {
   }
   W(info) = 0;
 }
+extern void yoshiPose(u32 obj, u32 info);
 static void after(u32 obj, int i, u32 ctrl) {
   if (i >= 2 && B(SLOTS + i + 4) == 0) {
     if (!(W(P + 12) & 0x800))
@@ -241,15 +242,9 @@ static void after(u32 obj, int i, u32 ctrl) {
   W(obj + 0x38) = 0;
   W(obj + 0x3c) = anim;
   u16 t = H(info + 34) + (air ? 2 : 1);
-  // Yoshi renders a separate animation, so the hidden landing animation
-  // never reaches its final frame. Release after the boot compression.
   if (!impact)
     B(info + 36) = 0;
-  else if (B(info + 36) >= 5) {
-    W(P + 0x10) = W(P + 12);
-    W(P + 12) = 0x0c400201; // idle
-    W(P + 0x18) = W(P + 0x1c) = W(P + 0x4c) = 0;
-  }
+  yoshiPose(obj, info);
   if (stomp || impact) {
     t = 0;
     H(obj + 0x1a) = 0;

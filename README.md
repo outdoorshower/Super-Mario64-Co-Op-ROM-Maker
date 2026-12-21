@@ -12,7 +12,7 @@ This unofficial **Nintendo 64 mod builder** produces a single 16 MiB image for l
 
 [Build the experimental one-to-four player version](HOTPLUG.md). Start solo as Peach or plug in up to four wired GameCube controllers. The lowest port leads. The other players move up when someone leaves. The shared star total sits above the first portrait. Back up saves before testing because this build applies 120 stars to File A.
 
-As Yoshi, tap **B** to catch an enemy. When his cheeks puff up, tap **B** again for [three-way fire](HOTPLUG.md#yoshis-b-attack).
+As Yoshi, tap **B** to [pick up or swap a rider](HOTPLUG.md#riding-yoshi), or aim at an enemy to swallow it. [Crouch and press B](HOTPLUG.md#crouch-crawl-and-flip) for a tail spin. When his cheeks puff up, tap **B** again for [three-way fire](HOTPLUG.md#yoshis-b-attack).
 
 ![Four players and four HUD corners in the N64 emulator](screenshots/four.png)
 

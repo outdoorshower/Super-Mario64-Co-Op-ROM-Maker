@@ -26,8 +26,9 @@ typedef struct {
   u32 yaw, owner, body;
   Shot fire[3];
   u32 eaten, shots, charge, queued;
-  u32 bumped;
+  u32 caught;
   float originX, originY, originZ, extent;
+  u32 spinRequest, swept[8];
 } Attack;
 #define A (*(volatile Attack *)0x80594000u)
 static float absolute(float f) { return f < 0 ? -f : f; }
@@ -278,6 +279,14 @@ void yoshiInput(u32 ctrl, u32 body, int slot) {
   A.owner = slot;
   A.serial++;
   int hit = H(ctrl + 18) & 0x4000;
+  // Accept a B tap during the crouch transition as well as at rest.
+  if (!(H(ctrl + 16) & 0x2000) || (W(P + 12) != 0x0c008221 &&
+                                  W(P + 12) != 0x0c008220))
+    A.spinRequest = 0;
+  if (W(P + 12) == 0x0c008221 && hit && (H(ctrl + 16) & 0x2000)) {
+    A.spinRequest = 1;
+    hit = 0;
+  }
   // Keep the native B action for carrying, swimming, menus and scripted
   // actions.
   u32 group = W(P + 12) & 0x1c0;
@@ -287,7 +296,14 @@ void yoshiInput(u32 ctrl, u32 body, int slot) {
     cheeks(A.filled ? 8 : 0);
     return;
   }
-  H(ctrl + 18) &= ~0x4000;
+  // Let the native crouching action start its breakdance hit window.
+  if (W(P + 12) == 0x0c008220 && (H(ctrl + 16) & 0x2000)) {
+    if (A.spinRequest)
+      H(ctrl + 18) |= 0x4000;
+    A.spinRequest = 0;
+    hit = 0;
+  } else
+    H(ctrl + 18) &= ~0x4000;
   u16 yaw = H(P + 0x2e);
   float x = F(P + 0x3c), y = F(P + 0x40), z = F(P + 0x44);
   if (hit && A.phase && A.filled)
@@ -305,7 +321,7 @@ void yoshiInput(u32 ctrl, u32 body, int slot) {
         scale(A.tongue, 1);
       }
       sound(0x306e2080, body);
-      A.bumped = 0;
+      A.caught = 0;
       A.phase = 1;
     }
   }
@@ -368,6 +384,7 @@ typedef struct {
   float x, y, z;
   u32 yaw, riderBody, floor;
   float ground;
+  u32 eject, oldBody;
 } Saddle;
 #define S (*(volatile Saddle *)0x80594100u)
 #define FREEFALL 0x0100088c
@@ -389,7 +406,7 @@ static void snapshot(u32 body, int slot) {
     return;
   }
   if (!S.valid || S.obj != body || S.area != W(P + 0x90) || S.mount != slot) {
-    S.passenger = 0;
+    S.eject = S.passenger = 0;
     S.delay = 0;
   }
   S.valid = 1;
@@ -399,7 +416,9 @@ static void snapshot(u32 body, int slot) {
   S.area = W(P + 0x90);
   S.yaw = H(P + 0x2e);
   S.x = F(P + 60) - 36 * F(0x80386000u + (S.yaw >> 4) * 4);
-  S.y = F(P + 64) + 115;
+  u32 action = W(P + 12) & 0x1ff;
+  S.y = F(P + 64) + (((action >= 0x20 && action <= 0x24) || action == 0x48 ||
+                       action == 0x59 || action == 0x180) ? 76 : 115);
   S.z = F(P + 68) - 36 * F(0x80387000u + (S.yaw >> 4) * 4);
   S.floor = W(P + 0x68);
   S.ground = F(P + 0x70);
@@ -410,30 +429,27 @@ static void snapshot(u32 body, int slot) {
   if (S.passenger)
     seat(S.riderBody);
 }
-// Only touch a teammate during their own turn. Never use a damage action,
-// and leave the seat, pickups, scripted movement and fire projectiles alone.
-void stopBumps(void) { A.bumped = 15; }
-static void tongueBump(int slot) {
-  if (A.ready != TAG || !A.phase || A.extent <= 0 || A.area != W(P + 0x90) ||
-      A.owner == slot || B(AVATARS + A.owner) != 3 ||
-      (A.bumped & (1u << slot)) || (S.valid && S.passenger == slot + 1) ||
-      !eligible() || W(P + 12) == 0x008008a9 || H(P + 0x26))
-    return;
+void resetPickup(void) {
+  A.caught = 1;
+  S.eject = 0;
+}
+// Check each teammate in their own simulation turn. Retract immediately
+// on contact so one swing cannot capture a second passenger or an enemy.
+static int pickup(void) {
+  if (A.ready != TAG || !A.phase || A.extent <= 0 || A.filled || A.caught ||
+      A.area != S.area || A.owner != S.mount ||
+      W(P + 12) == 0x008008a9 || H(P + 0x26))
+    return 0;
   float x = F(P + 60) - A.originX, z = F(P + 68) - A.originZ;
-  float forward = x * A.dx + z * A.dz;
-  if (forward < 20 || forward > A.extent + 68 ||
-      absolute(x * A.dz - z * A.dx) > 68 ||
+  float f = x * A.dx + z * A.dz;
+  if (f < 20 || f > A.extent + 68 || absolute(x * A.dz - z * A.dx) > 68 ||
       absolute(F(P + 64) - A.originY) > 110)
-    return;
-  A.bumped |= 1u << slot;
-  W(P + 0x10) = W(P + 12);
-  W(P + 12) = FREEFALL;
-  W(P + 0x18) = W(P + 0x1c) = 0;
-  H(P + 0x2e) = A.yaw;
-  F(P + 0x54) = 15;
-  F(P + 0x48) = A.dx * 15;
-  F(P + 0x50) = A.dz * 15;
-  F(P + 0x4c) = 22;
+    return 0;
+  A.caught = 1;
+  A.phase = 18 - A.phase;
+  S.eject = S.passenger;
+  S.oldBody = S.riderBody;
+  return 1;
 }
 int rideAction(u32 ctrl, u32 body, int slot) {
   if (B(AVATARS + slot) == 3) {
@@ -441,12 +457,22 @@ int rideAction(u32 ctrl, u32 body, int slot) {
     snapshot(body, slot);
     return result;
   }
-  tongueBump(slot);
+
   if (!S.valid)
     return safeAction();
   if (++S.age > 6 || B(AVATARS + S.mount) != 3 || S.area != W(P + 0x90)) {
     S.valid = 0;
     return safeAction();
+  }
+  if (S.eject == slot + 1) {
+    S.eject = 0;
+    if (S.oldBody == body && W(P + 12) == FREEFALL && eligible()) {
+      // Pop the old rider backwards, clear of the incoming passenger.
+      H(P + 0x2e) = S.yaw + 0x8000;
+      F(P + 0x54) = 18;
+      F(P + 0x4c) = 26;
+      return safeAction();
+    }
   }
   int aboard = S.passenger == slot + 1;
   if (!eligible() || (aboard && (S.riderBody != body || W(P + 12) != FREEFALL))) {
@@ -457,8 +483,8 @@ int rideAction(u32 ctrl, u32 body, int slot) {
   float dx = F(P + 60) - S.x, dy = F(P + 64) - S.y, dz = F(P + 68) - S.z;
   if (!aboard) {
     u32 act = W(P + 12) & 0x1ff;
-    if (S.passenger || S.delay || !((act >= 0x80 && act <= 0x88) || act == 0x8c) ||
-        F(P + 76) >= 0 || dy < -52 || dy > 82 || dx * dx + dz * dz > 124 * 124)
+    if (!pickup() && (S.passenger || S.delay || !((act >= 0x80 && act <= 0x88) || act == 0x8c) ||
+        F(P + 76) >= 0 || dy < -52 || dy > 82 || dx * dx + dz * dz > 124 * 124))
       return safeAction();
     S.passenger = slot + 1;
     S.riderBody = body;
@@ -497,4 +523,82 @@ int rideAction(u32 ctrl, u32 body, int slot) {
   }
   ((int (*)(u32, int))0x802509b8)(P, 0x8e); // seated slide pose
   return 0;
+}
+
+// Sweep the tail behind the rendered pose during the six native trip frames.
+// Give nearby enemies the same hit status as a standard crouch kick.
+static void tailSweep(u16 yaw, int tick) {
+  if (!tick)
+    for (int i = 0; i < 8; i++)
+      A.swept[i] = 0;
+  if (!(W(P + 4) & 0x400000))
+    return;
+  float sx = F(0x80386000u + (yaw >> 4) * 4);
+  float sz = F(0x80387000u + (yaw >> 4) * 4);
+  int i = 0;
+  for (u32 o = POOL; o < END; o += 0x260, i++) {
+    u32 bit = 1u << (i & 31);
+    if ((A.swept[i >> 5] & bit) || !target(o) || W(o + 0x134))
+      continue;
+    float x = F(o + 160) - F(P + 60), z = F(o + 168) - F(P + 68);
+    float r2 = x * x + z * z, dot = -sx * x - sz * z;
+    if (r2 > 180 * 180 || dot < 0 || dot * dot < 0.45f * r2 ||
+        absolute(F(o + 164) - F(P + 64)) > 96 ||
+        wall(F(P + 60) + x * 0.5f, F(P + 64) + 60, F(P + 68) + z * 0.5f))
+      continue;
+    A.swept[i >> 5] |= bit;
+    W(o + 0x134) = 0xc002;
+  }
+}
+
+// Advance the hidden animation that drives action changes. The renderer
+// advances only the replacement model; use the engine on the saved copy.
+void yoshiPose(u32 obj, u32 info) {
+  u32 native = info + 8;
+  if (W(native + 4))
+    H(native + 8) = ((int (*)(u32, u32))0x8037c844)(native, native + 12);
+  u32 act = W(P + 12) & 0x1ff;
+  u16 yaw = H(P + 0x2e);
+  if (H(info + 52) != act) {
+    H(info + 52) = act;
+    H(info + 54) = 0;
+  }
+  int tick = H(info + 54);
+  if (tick < 1024)
+    H(info + 54)++;
+  // Native turn and side-flip animations have a built-in half-turn.
+  // Yoshi's model faces forward, so use the real heading directly.
+  if (act == 1 || act == 0x40 || (act >= 0x43 && act <= 0x45) || act == 0x87 || act == 0x73 ||
+      act == 0x33 || act == 0x3d || (act >= 0x52 && act <= 0x5a))
+    H(obj + 0x1c) = yaw;
+  if (act == 0x83 || act == 0x87) {
+    // Rotate around the torso instead of the soles of the boots.
+    u16 angle = tick < 24 ? (tick * 65536 / 24) : 0;
+    float offset = 78 * F(0x80386000u + (angle >> 4) * 4);
+    F(obj + 36) += 78 * (1 - F(0x80387000u + (angle >> 4) * 4));
+    u16 heading = act == 0x83 ? yaw : yaw + 0x4000;
+    F(obj + 32) += offset * F(0x80386000u + (heading >> 4) * 4);
+    F(obj + 40) += offset * F(0x80387000u + (heading >> 4) * 4);
+    H(obj + 0x1a) = act == 0x83 ? -angle : 0;
+    H(obj + 0x1e) = act == 0x87 ? angle : 0;
+    H(obj + 0x1c) = yaw;
+  }
+  int spin = act == 0x180 && W(P + 0x1c) == 9;
+  if (spin || (act >= 0x20 && act <= 0x24) || act == 0x48 || act == 0x59) {
+    float depth = 1;
+    if (act == 0x21 && tick < 5) depth = (tick + 1) * 0.2f;
+    if (act == 0x22) depth = tick < 5 ? (5 - tick) * 0.2f : 0;
+    float wave = act == 0x48 ? F(0x80386000u + (tick % 12) * 1364) : 0;
+    F(obj + 48) *= 1 - 0.38f * depth + wave * 0.06f;
+    F(obj + 44) *= 1 + 0.12f * depth;
+    F(obj + 52) *= 1 + 0.08f * depth;
+    H(obj + 0x1a) = 1700 * depth;
+    H(obj + 0x1e) = wave * 1150;
+    H(obj + 0x1c) = yaw;
+    if (spin) {
+      if (tick >= 2 && tick < 8)
+        H(obj + 0x1c) = yaw + (tick - 2) * 65536 / 6;
+      tailSweep(H(obj + 0x1c), tick);
+    }
+  }
 }
