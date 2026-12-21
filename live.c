@@ -209,7 +209,7 @@ static void before(u32 obj, int i) {
   W(info) = 0;
 }
 extern void yoshiPose(u32 obj, u32 info);
-static void after(u32 obj, int i, u32 ctrl) {
+static void pose(u32 obj, int i, u32 ctrl) {
   if (i >= 2 && B(SLOTS + i + 4) == 0) {
     if (!(W(P + 12) & 0x800))
       B(SLOTS + 0x800 + i) = 0;
@@ -264,6 +264,12 @@ static void after(u32 obj, int i, u32 ctrl) {
   H(obj + 0x40) = t;
   W(obj + 0x44) = t << 16;
   W(obj + 0x48) = 0;
+}
+
+extern void alignSeat(int slot);
+static void after(u32 obj, int i, u32 ctrl) {
+  pose(obj, i, ctrl);
+  alignSeat(i);
 }
 
 extern void tickShots(void);

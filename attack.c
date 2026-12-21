@@ -400,7 +400,8 @@ static void seat(u32 body) {
   W(body + 0xd4) = W(body + 0xc8) = S.yaw;
 }
 static void snapshot(u32 body, int slot) {
-  if (!eligible() || W(0x80570ffc) != 0x594f5348 ||
+  int tailSpin = W(P + 12) == 0x00800380 && W(P + 28) == 9;
+  if ((!eligible() && !tailSpin) || W(0x80570ffc) != 0x594f5348 ||
       F(P + 0x6c) - F(P + 0x40) < 275) {
     S.valid = 0;
     return;
@@ -424,10 +425,32 @@ static void snapshot(u32 body, int slot) {
   S.ground = F(P + 0x70);
   if (S.delay)
     S.delay--;
-  // The passenger may already have run this frame. Move the render object
-  // immediately so the saddle stays aligned even when Yoshi moves last.
-  if (S.passenger)
-    seat(S.riderBody);
+}
+// Either player may run last. Apply the same Z-X-Y transform as the renderer
+// after both the native body sync and Yoshi's flip, spin or landing pose.
+// Keep a stable upright physics anchor for the camera and jump-off controls.
+void alignSeat(int slot) {
+  if (!S.valid || !S.passenger ||
+      (slot != S.mount && slot + 1 != S.passenger))
+    return;
+  u32 mount = S.obj, rider = S.riderBody;
+  if (W(mount + 20) != 0x80570000u || rider == mount)
+    return;
+  u32 pitch = (H(mount + 26) >> 4) * 4;
+  u32 yaw = (H(mount + 28) >> 4) * 4;
+  u32 roll = (H(mount + 30) >> 4) * 4;
+  float up = 115 * F(mount + 48), back = -36 * F(mount + 52);
+  float side = -up * F(0x80386000u + roll);
+  float height = up * F(0x80387000u + roll);
+  float sx = F(0x80386000u + pitch), cx = F(0x80387000u + pitch);
+  float sy = F(0x80386000u + yaw), cy = F(0x80387000u + yaw);
+  float forward = height * sx + back * cx;
+  F(rider + 32) = F(mount + 32) + side * cy + forward * sy;
+  F(rider + 36) = F(mount + 36) + height * cx - back * sx;
+  F(rider + 40) = F(mount + 40) - side * sy + forward * cy;
+  H(rider + 26) = H(mount + 26);
+  H(rider + 28) = H(mount + 28);
+  H(rider + 30) = H(mount + 30);
 }
 void resetPickup(void) {
   A.caught = 1;
