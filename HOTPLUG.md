@@ -11,7 +11,21 @@ Use one to four wired GameCube controllers. The game reads the ports in numerica
 
 Leave at least one pad attached at boot. Plug another in during play to join. The remaining players move up when a pad leaves. Unplugging the last pad leaves the lead on screen. Play continues. The gray D-pad cycles through available characters. All four characters are taken in a full session.
 
-Peach floats, Luigi jumps higher, Mario uses standard movement and Yoshi gets one flutter per jump. Hold A as Yoshi starts descending to kick upwards. The game caches Yoshi’s model and animations from the castle grounds. The builder reads the portrait and voice sample from the supplied Kart image. Tongue attacks remain on the [roadmap](ROADMAP.md).
+Peach floats, Luigi jumps higher, Mario uses standard movement and Yoshi gets one flutter per jump. Hold A as Yoshi starts descending to kick upwards. The game caches Yoshi’s model and animations from the castle grounds. The builder reads the portrait and voice sample from the supplied Kart image.
+
+## Yoshi’s B attack
+
+1. Face a nearby enemy and tap **B**. A pink tongue reaches forward. If it catches an enemy, the enemy shrinks into Yoshi’s mouth and his cheeks puff out.
+2. Turn toward another group and tap **B** again. Three fireballs spread left, center and right. Each supported enemy hit drops a yellow coin. A miss leaves the tongue ready for another try.
+3. In solo play, start as Peach and tap D-pad left to select Yoshi. With all four players connected from launch, the fourth pad starts as Yoshi.
+
+| Reach | Three-way fire |
+| --- | --- |
+| ![Yoshi extending his tongue](screenshots/tongue.png) | ![Yoshi firing three projectiles](screenshots/fire.png) |
+
+The attack targets a list of common enemies, including Goombas and unheld hostile Bob-ombs. The fire visuals have no player damage interaction. The attack skips teammates, bosses, friendly characters and pickups. Swimming, scripted actions and carrying objects keep their normal controls.
+
+In a Mupen64Plus-Next test on Bob-omb Battlefield, an emulator harness positioned enemies for repeatable hits. Each of the four player slots caught a Goomba and fired. A separate four-player test placed a Goomba and two Bob-ombs in the three paths. Three collectible yellow coins appeared and the other players stayed idle. The Wii test and tests of the other enemy types are pending.
 
 ## File A
 

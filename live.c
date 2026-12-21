@@ -239,6 +239,8 @@ static void after(u32 obj, int i, u32 ctrl) {
   W(obj + 0x48) = 0;
 }
 
+extern void tickShots(void);
+extern void yoshiInput(u32 ctrl, u32 body, int slot);
 void poll(void) {
   // Expansion memory is not guaranteed to be cleared on a soft reset.
   if (!B(0x802ac597u)) {
@@ -247,6 +249,9 @@ void poll(void) {
     W(state(2) + 0x88) = W(state(3) + 0x88) = 0;
     W(0x8050f000) = W(0x8052f000) = 0;
     YOK = 0;
+    for (u32 a = 0x80594000; a < 0x80594100; a += 4)
+      W(a) = 0;
+    ((void (*)(u32, u32, u32))0x80278504)(0x80590000, 0xa00000, 0xa04000);
     B(0x802ac597u) = 1;
   }
   unlock();
@@ -373,6 +378,7 @@ static void __attribute__((noinline)) simulate(u32 obj, u32 bank, u32 anchor,
   W(0x8033b088) = X + 0x10000;
   W(0x80361160) = W(0x80361158) = BODY;
   H(P + 0xae) = 0x880;
+  yoshiInput(CTRL, BODY, slot);
   safeAction();
   sync_body(P);
   after(BODY, slot, CTRL);
@@ -464,6 +470,7 @@ int step(void) {
   getYoshi();
   before(obj, second);
   choose(second, H(W(P + 0x9c) + 18));
+  yoshiInput(W(P + 0x9c), obj, second);
   int r = safeAction();
   after(obj, second, W(P + 0x9c));
   if (!second) {
@@ -471,6 +478,7 @@ int step(void) {
     if (DUAL)
       F(0x8032df4c) *= 1.30f;
     extra(obj);
+    tickShots();
   }
   return r;
 }

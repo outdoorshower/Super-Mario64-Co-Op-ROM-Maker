@@ -18,7 +18,7 @@ Each addition needs a model, matching portrait, voice, blinking and sleeping pos
 
 | Order | Character | First milestone |
 | --- | --- | --- |
-| 1 | Yoshi | Flutter while holding A on descent. Test the running animation and upward push. Check the Kart voice pitches on Wii. Add tongue targeting and a visible tongue before enabling a tongue attack. |
+| 1 | Yoshi | Flutter while holding A on descent. Test the running animation and upward push. Check the Kart voice pitches on Wii. Check the tongue, puffed cheeks and three fire paths on Wii. |
 | 2 | Wario | Running shoulder bash, heavier fall and enough takeoff speed to match Mario’s jump height. |
 | 3 | Waluigi | Tall model, higher jump and lower gravity than Luigi. Check collision and ceiling clearance. |
 | 4 | Toad | Short model with a quick jump and a fall speed between Mario and Wario. |

@@ -1,10 +1,11 @@
 SECTIONS {
+ . = 0x80590000;
+ .attack : { attack.o(.text* .rodata*) }
  . = 0x807e4000;
  .text : {
-   *(.text .text.poll)
+   live.o(.text .text.poll)
    . = 0x1100;
-   *(.text.*)
-   *(.rodata*)
+   live.o(.text.* .rodata*)
  }
  /DISCARD/ : { *(.MIPS.abiflags .reginfo .pdr .comment .note*) }
 }

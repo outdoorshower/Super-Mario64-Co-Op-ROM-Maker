@@ -150,6 +150,10 @@ put(
     0x35297480,
 )
 
+from tongue import attack_bank
+
+assert not any(d[0xA00000:0xA04000])
+d[0xA00000:0xA04000] = attack_bank()
 d[16:24] = checksum(d)
 with Path(sys.argv[2]).open("xb") as output:
     output.write(d)

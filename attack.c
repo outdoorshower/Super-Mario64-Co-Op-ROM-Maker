@@ -1,0 +1,353 @@
+// One Yoshi is allowed on the roster. All attacks use the active player's pose.
+typedef unsigned int u32;
+typedef unsigned short u16;
+typedef unsigned char u8;
+#define W(x) (*(volatile u32 *)(x))
+#define H(x) (*(volatile u16 *)(x))
+#define B(x) (*(volatile u8 *)(x))
+#define F(x) (*(volatile float *)(x))
+#define P 0x8033b170u
+#define AVATARS 0x80580004u
+#define POOL 0x8033d488u
+#define END (POOL + 240 * 0x260)
+#define TABLE (W(0x8033b44cu) | 0x80000000u)
+#define GEOMETRY 0x80593000u
+#define VERTICES 0x8055cb88u
+#define ORIGINAL 0x80595000u
+#define TAG 0x59534849u
+typedef struct {
+  u32 obj;
+  float x, y, z, dx, dz;
+  int ticks;
+} Shot;
+typedef struct {
+  u32 ready, filled, phase, hits, tongue, held, area, serial;
+  float dx, dz, reach;
+  u32 yaw, owner, body;
+  Shot fire[3];
+  u32 eaten, shots, charge, queued;
+} Attack;
+#define A (*(volatile Attack *)0x80594000u)
+static float absolute(float f) { return f < 0 ? -f : f; }
+static int active(u32 o) { return o >= POOL && o < END && (H(o + 0x74) & 1); }
+static int target(u32 o) {
+  if (!active(o) || W(o + 0x9c) || !(H(o + 2) & 1) || (H(o + 2) & 16))
+    return 0;
+  // Explicit behavior IDs exclude every player, boss, NPC, switch, and pickup.
+  switch (W(o + 0x20c) - TABLE) {
+  case 0x472c: // Goomba
+  case 0x46dc: // Fly Guy
+  case 0x4698: // Swoop
+  case 0x5468: // Skeeter
+  case 0x2b5c: // Scuttlebug
+  case 0x12b4: // Spindrift
+  case 0x5120: // Fire Piranha
+  case 0x1fbc: // Piranha Plant
+  case 0x51e0: // Snufit
+  case 0x4a00: // Monty Mole
+  case 0x179c: // Bullet Bill
+    return 1;
+  case 0x3174:
+    return W(o + 0x124) == 0; // unheld hostile Bob-omb
+  default:
+    return 0;
+  }
+}
+static void position(u32 obj, float x, float y, float z) {
+  F(obj + 160) = F(obj + 32) = x;
+  F(obj + 164) = F(obj + 36) = y;
+  F(obj + 168) = F(obj + 40) = z;
+}
+static void scale(u32 obj, float r) {
+  F(obj + 44) = F(obj + 48) = F(obj + 52) = r;
+}
+static u32 spawn(u32 parent, u32 model, u32 behavior) {
+  return ((u32 (*)(u32, u32, u32))0x8029edcc)(parent, model, behavior);
+}
+static void sound(u32 id, u32 obj) {
+  ((void (*)(u32, u32))0x8031eb00)(id | 1u, obj + 0x54);
+}
+static int mine(u32 o) {
+  return active(o) && W(o + 0x20c) == TABLE + 0x2a48 && W(o + 0x110) == TAG;
+}
+static void retire(u32 o) {
+  if (mine(o))
+    H(o + 0x74) = 0;
+}
+static u32 effect(u32 parent, u32 model) {
+  u32 o = spawn(parent, model, 0x13002a48);
+  if (!o)
+    return 0;
+  W(o + 0x110) = TAG;
+  W(o + 0x130) = W(o + 0x134) = 0;
+  W(o + 0x9c) = ~0u;
+  return o;
+}
+static void cheeks(int amount) {
+  if (A.charge == (u32)amount)
+    return;
+  A.charge = amount;
+  // Expand the lower sides of the face from an immutable copy, never
+  // cumulatively.
+  for (int i = 0; i < 0x9a0; i += 16) {
+    int x = (short)H(ORIGINAL + i), y = (short)H(ORIGINAL + i + 2),
+        z = (short)H(ORIGINAL + i + 4);
+    if (x >= 30 && x < 210 && y < 158 && z * z > 4900)
+      H(VERTICES + i + 4) = z + z * amount / 12;
+  }
+}
+static void release(void) {
+  retire(A.tongue);
+  A.tongue = 0;
+  if (active(A.held) && W(A.held + 0x110) == TAG)
+    H(A.held + 0x74) = 0;
+  A.held = 0;
+  A.phase = 0;
+  A.queued = 0;
+}
+static int wall(float x, float y, float z) {
+  struct {
+    float x, y, z, offset, radius;
+    u32 count, faces[4];
+  } query;
+  query.x = x;
+  query.y = y;
+  query.z = z;
+  query.offset = 0;
+  query.radius = 36;
+  query.count = 0;
+  return ((int (*)(void *))0x80380e8c)(&query) > 0;
+}
+// Make two transparent passes with the game's flame texture, one with a
+// smaller warm center. Leave the shared level artwork and behaviors alone.
+#define FLAME 0x80596000u
+static void flameArt(void) {
+  u32 src = W(0x8033b40c) | 0x80000000u;
+  if (src >= 0x80300000 || W(src + 0x1b328) != 0xfb000000 ||
+      W(src + 0x1b36c) != 0x030172e0)
+    return;
+  for (int i = 0; i < 64; i += 4)
+    W(FLAME + 0x200 + i) = W(src + 0x172e0 + i);
+  for (int i = 0; i < 64; i += 16) {
+    H(FLAME + 0x200 + i) = (short)H(src + 0x172e0 + i) * 3 / 5;
+    H(FLAME + 0x202 + i) = (short)H(src + 0x172e2 + i) * 3 / 5 - 3;
+  }
+  for (int i = 0; i < 144; i += 4) {
+    W(FLAME + i) = W(src + 0x1b320 + i);
+    W(FLAME + 0x100 + i) = W(FLAME + i);
+  }
+  W(FLAME + 12) = 0xff5000ff;
+  W(FLAME + 0x10c) = 0xffec6aff;
+  W(FLAME + 0x14c) = FLAME + 0x200;
+  for (int i = 0; i < 8; i++) {
+    u32 n = FLAME + 0x300 + 128 * i;
+    W(n) = 0x001b0501;
+    W(n + 4) = n;
+    W(n + 8) = n;
+    W(n + 12) = 0;
+    W(n + 16) = 0;
+    W(n + 20) = n + 32;
+    for (int j = 0; j < 2; j++) {
+      u32 q = n + 32 + j * 24;
+      for (int k = 0; k < 16; k += 4)
+        W(q + k) = W(src + 0x1b3b0 + 24 * i + k);
+      W(q + 16) = 0x06000000;
+      W(q + 20) = FLAME + j * 256;
+    }
+    W(n + 80) = 0xb8000000;
+    W(n + 84) = 0;
+  }
+}
+
+static void shoot(u32 body, float x, float y, float z, u16 yaw) {
+  for (int i = 0; i < 3; i++) {
+    volatile Shot *s = &A.fire[i];
+    retire(s->obj);
+    u16 a = yaw + (i - 1) * 0x1000;
+    s->dx = F(0x80386000u + (a >> 4) * 4);
+    s->dz = F(0x80387000u + (a >> 4) * 4);
+    s->x = x + s->dx * 86;
+    s->z = z + s->dz * 86;
+    s->y = y + 97;
+    s->ticks = 23;
+    s->obj = effect(body, 0x90);
+    if (s->obj) {
+      H(s->obj + 2) |= 4;
+      scale(s->obj, 2);
+      position(s->obj, s->x, s->y, s->z);
+    }
+  }
+  sound(0x50558080, body);
+  A.shots++;
+  A.filled = 0;
+  A.queued = 0;
+  cheeks(0);
+}
+static void eat(u32 o) {
+  // Remove the gameplay object. Only its harmless shrinking visual follows the
+  // tip.
+  u32 ghost = effect(A.body, 0);
+  if (ghost) {
+    W(ghost + 20) = W(o + 20);
+    for (int j = 0; j < 24; j += 4)
+      W(ghost + 56 + j) = W(o + 56 + j);
+    A.held = ghost;
+  }
+  W(o + 0x130) = 0;
+  W(o + 0x9c) = ~0u;
+  H(o + 0x74) = 0;
+  A.filled = 1;
+  A.eaten++;
+  sound(0x30703080, A.body);
+}
+static void lash(float x, float y, float z) {
+  int t = A.phase++;
+  float len = t < 8 ? t * 56.0f : (16 - t) * 56.0f;
+  if (!A.filled && t <= 8 &&
+      wall(x + A.dx * (len + 32), y + 105, z + A.dz * (len + 32))) {
+    A.phase = 17 - t;
+    len -= 56;
+  } else if (!A.filled && t <= 8) {
+    u32 best = 0;
+    float near = 999;
+    for (u32 o = POOL; o < END; o += 0x260) {
+      if (!target(o))
+        continue;
+      float rx = F(o + 160) - x, rz = F(o + 168) - z, h = F(o + 164) - y;
+      float f = rx * A.dx + rz * A.dz, r = rx * A.dz - rz * A.dx;
+      if (f >= -15 && f < len + 108 && f < near &&
+          absolute(r) < 94 + 0.14f * f && h > -130 && h < 190) {
+        best = o;
+        near = f;
+      }
+    }
+    if (best) {
+      eat(best);
+      A.phase = 16 - t;
+      A.reach = len;
+    }
+  }
+  if (A.filled)
+    cheeks(A.phase / 2);
+  if (t >= 16) {
+    int queued = A.queued;
+    release();
+    A.queued = queued;
+    cheeks(A.filled ? 8 : 0);
+    return;
+  }
+  if (mine(A.tongue)) {
+    u32 o = A.tongue;
+    position(o, x + 32 * A.dx, y + 134, z + 32 * A.dz);
+    W(o + 0xd4) = W(o + 0xc8) = A.yaw;
+    H(o + 0x1c) = A.yaw;
+    F(o + 52) = len / 448.0f;
+  }
+  if (mine(A.held)) {
+    position(A.held, x + (len + 45) * A.dx, y + 92, z + (len + 45) * A.dz);
+    scale(A.held, len / (A.reach + 1));
+  }
+}
+void yoshiInput(u32 ctrl, u32 body, int slot) {
+  if (B(AVATARS + slot) != 3 || W(0x80570ffc) != 0x594f5348)
+    return;
+  if (A.ready != TAG) {
+    for (int i = 0; i < 0x9a0; i += 4)
+      W(ORIGINAL + i) = W(VERTICES + i);
+    flameArt();
+    A.ready = TAG;
+  }
+  if (A.area != W(P + 0x90)) {
+    release();
+    A.area = W(P + 0x90);
+    A.filled = 0;
+    cheeks(0);
+    for (int i = 0; i < 3; i++) {
+      retire(A.fire[i].obj);
+      A.fire[i].obj = 0;
+    }
+  }
+  A.body = body;
+  A.owner = slot;
+  A.serial++;
+  int hit = H(ctrl + 18) & 0x4000;
+  // Keep the native B action for carrying, swimming, menus and scripted
+  // actions.
+  u32 group = W(P + 12) & 0x1c0;
+  if (W(P + 0x7c) || group >= 0xc0) {
+    if (A.phase)
+      release();
+    cheeks(A.filled ? 8 : 0);
+    return;
+  }
+  H(ctrl + 18) &= ~0x4000;
+  u16 yaw = H(P + 0x2e);
+  float x = F(P + 0x3c), y = F(P + 0x40), z = F(P + 0x44);
+  if (hit && A.phase && A.filled)
+    A.queued = 1;
+  if (!A.phase && (hit || A.queued)) {
+    if (A.filled)
+      shoot(body, x, y, z, yaw);
+    else {
+      A.yaw = yaw;
+      A.dx = F(0x80386000u + (yaw >> 4) * 4);
+      A.dz = F(0x80387000u + (yaw >> 4) * 4);
+      A.tongue = effect(body, 0);
+      if (A.tongue) {
+        W(A.tongue + 20) = GEOMETRY;
+        scale(A.tongue, 1);
+      }
+      sound(0x306e2080, body);
+      A.phase = 1;
+    }
+  }
+  if (A.phase)
+    lash(x, y, z);
+}
+void tickShots(void) {
+  if (A.ready != TAG)
+    return;
+  if (!A.serial && A.phase) {
+    release();
+    cheeks(A.filled ? 8 : 0);
+  }
+  A.serial = 0;
+  for (int i = 0; i < 3; i++) {
+    volatile Shot *s = &A.fire[i];
+    u32 b = s->obj;
+    if (!mine(b))
+      continue;
+    if (--s->ticks <= 0) {
+      retire(b);
+      s->obj = 0;
+      continue;
+    }
+    s->x += s->dx * 57;
+    s->z += s->dz * 57;
+    if (wall(s->x, s->y, s->z)) {
+      retire(b);
+      s->obj = 0;
+      continue;
+    }
+    position(b, s->x, s->y, s->z);
+    W(b + 0xf0) = (s->ticks + i * 2) & 7;
+    if (W(FLAME + 0x300) == 0x001b0501)
+      W(b + 20) = FLAME + 0x300 + 128 * W(b + 0xf0);
+    scale(b, s->ticks < 5 ? s->ticks * 0.67f : 3.35f);
+    for (u32 o = POOL; o < END; o += 0x260) {
+      if (!target(o))
+        continue;
+      float dx = F(o + 160) - s->x, dz = F(o + 168) - s->z;
+      if (dx * dx + dz * dz > 126 * 126 || absolute(F(o + 164) - s->y) > 178)
+        continue;
+      u32 coin = spawn(W(P + 0x88), 0x74, 0x1300091c);
+      if (coin)
+        position(coin, F(o + 160), F(o + 164) + 35, F(o + 168));
+      W(o + 0x130) = 0;
+      W(o + 0x9c) = ~0u;
+      H(o + 0x74) = 0;
+      A.hits++;
+      sound(0x502c8080, b);
+    }
+  }
+}
