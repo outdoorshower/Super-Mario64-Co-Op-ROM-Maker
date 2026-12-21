@@ -240,6 +240,12 @@ static void robotRig(u32 a, u32 obj, int pose) {
   for (int i = 0; i < 24; i++)
     H(v + 2 * i) = 0;
 
+  if (HELD >= 12 && !pose) {
+    B(a + 56) = B(a + 57) = 0;
+    H(obj + 26) = H(obj + 30) = 0;
+    H(obj + 28) = YAW;
+    return;
+  }
   int attack = ACT == PUNCH || ACT == BASH;
   if (attack && !B(a + 57)) {
     B(a + 56) = 12;

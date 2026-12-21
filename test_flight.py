@@ -134,12 +134,25 @@ who = 9
 for _ in range(11):
     step(0x4000)
 assert read(pool + 0x134) == 0
+def check_visor(end):
+    origin = read(ray + 40, "f")
+    scale = read(ray + 52, "f")
+    assert read(ray + 36, "f") == 134
+    assert abs(origin + 8 * scale - 19) < 0.001
+    assert abs(origin + 800 * scale - end) < 0.001
+
+
+barrier = 32
+step(0x4000)
+assert all(read(ray + off, "f") == 0 for off in (44, 48, 52))
 barrier = 192
 step(0x4000)
 assert read(0x805AC080 + 44, "f") == 176
+check_visor(176)
 assert read(pool + 0x134) == 0
 barrier = 900
 step(0x4000)
+check_visor(784)
 assert read(pool + 0x134) == 0xC005
 write(P + 136, obj + 8)
 write(P + 68, 150, "f")

@@ -154,6 +154,10 @@ def model():
                 x = np.where(z > 48, x * 0.88, x)
                 y = np.where(z > 48, y * 0.88, y)
 
+            if k == 2:
+                # Trim the old raised lettering under the inset face.
+                y = np.where((z >= 48) & (z <= 62), np.maximum(y, -6.8), y)
+
             def display(X, Y, Z):
                 return mesh(7.5 * np.stack([X, Z, -Y], axis=1), f, col)
 
@@ -166,29 +170,19 @@ def model():
                 base.append(display(x, y, z))
             else:
                 body.append(display(x, y, z))
-    # Preserve the raised chest badge separately through simplification.
-    body.append(
-        quad(
-            [(-69, 356, 80), (69, 356, 80), (69, 461, 80), (-69, 461, 80)],
-            (250, 252, 255),
-        )
-    )
-    for row, line in enumerate(["1110111", "0010101", "1110101", "1000101", "1110111"]):
+    # One tiled front surface, with a tapered rim sunk into the chassis.
+    white, ink = (245, 249, 255), (5, 9, 16)
+    rows = ["1110111", "0010101", "1110101", "1000101", "1110111"]
+    for row, line in enumerate(["000000000"] + ["0"+r+"0" for r in rows] + ["000000000"]):
+        y0, y1 = [453, 446, 432, 418, 404, 390, 376, 369][row:row+2]
         for i, t in enumerate(line):
-            if t == "1":
-                x = -56 + 16 * i
-                y = 448 - 16 * row
-                body.append(
-                    quad(
-                        [
-                            (x, y, 88),
-                            (x + 16, y, 88),
-                            (x + 16, y - 16, 88),
-                            (x, y - 16, 88),
-                        ],
-                        (5, 9, 16),
-                    )
-                )
+            x0, x1 = [-56, -49, -35, -21, -7, 7, 21, 35, 49, 56][i:i+2]
+            body.append(quad([(x0,y0,54),(x1,y0,54),(x1,y1,54),(x0,y1,54)],
+                             ink if t == "1" else white))
+    edge = [(-56,369,54),(56,369,54),(56,453,54),(-56,453,54)]
+    inset = [(-42,361,18),(42,361,18),(58,460,18),(-58,460,18)]
+    for i in range(4):
+        body.append(quad([edge[i-1],edge[i],inset[i],inset[i-1]],(163,180,201)))
     # Pivot the flip about the center. The body sways above a level wheelbase.
     geo = bytearray(words(0x1D000000, 0x4000, 0x04000000))
 

@@ -18,6 +18,14 @@ From solo Peach, tap **D-pad left once for 20Bot** or **twice for the hero**. Oc
 
 ![Blue exhaust in flight](screenshots/jet.png)
 
+## 20Bot chest and visor
+
+The digits share the chest surface. The first capture shows the model enlarged 2.6× for inspection. The second shows the beam at gameplay scale.
+
+![Chest detail](screenshots/chest.png)
+
+![Visor firing in profile](screenshots/visor.png)
+
 ## Animation checks
 
 ![Normal-scale stance and racket preview](screenshots/stance.png)

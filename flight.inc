@@ -58,7 +58,7 @@ static FLY void pulse(int shock) {
   QP.dz = F(0x80387000u + (YAW >> 4) * 4);
   if (!shock) {
     int d = 32;
-    while (d < 800 && !wall(QP.x + d * QP.dx, QP.y + 125, QP.z + d * QP.dz))
+    while (d < 800 && !wall(QP.x + d * QP.dx, QP.y + 134, QP.z + d * QP.dz))
       d += 32;
     QP.range = d - 16;
     u32 o = QP.beam;
@@ -72,12 +72,16 @@ static FLY void pulse(int shock) {
       }
     }
     if (o) {
-      F(o + 32) = F(o + 160) = QP.x;
-      F(o + 36) = F(o + 164) = QP.y + 125;
-      F(o + 40) = F(o + 168) = QP.z;
+      // Twin tubes span local Z 8..800. Keep their near ends at the visor
+      // even when a wall clips the far ends. Never reverse a short beam.
+      float scale = QP.range > 19 ? (QP.range - 19) / 792 : 0;
+      float offset = 19 - 8 * scale;
+      F(o + 32) = F(o + 160) = QP.x + offset * QP.dx;
+      F(o + 36) = F(o + 164) = QP.y + 134;
+      F(o + 40) = F(o + 168) = QP.z + offset * QP.dz;
       H(o + 28) = W(o + 0xd4) = W(o + 0xc8) = YAW;
-      F(o + 44) = F(o + 48) = 1;
-      F(o + 52) = QP.range / 800;
+      F(o + 44) = F(o + 48) = scale > 0 ? 1 : 0;
+      F(o + 52) = scale;
     }
   }
   for (u32 o = POOL; o < END; o += 0x260)
