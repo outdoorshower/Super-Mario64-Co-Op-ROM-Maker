@@ -230,7 +230,11 @@ static void pose(u32 obj, int i, u32 ctrl) {
   copy(info + 8, obj + 0x38, 24);
   copy(info + 40, obj + 44, 12);
   W(obj + 20) = YG;
-  int moving = (H(ctrl) | H(ctrl + 2)) != 0, air = W(P + 12) & 0x800;
+  u32 act = W(P + 12);
+  int air = act & 0x800;
+  // A noisy stick must not make a stationary character march in place.
+  int moving = (act == 0x04000440 || act == 0x04008448) &&
+               (F(P + 84) > 1 || F(P + 84) < -1);
   if (!air)
     B(info + 32) = 0;
   int stomp = W(P + 12) == 0x008008a9;
@@ -239,12 +243,28 @@ static void pose(u32 obj, int i, u32 ctrl) {
     B(info + 32)++;
     F(P + 0x4c) = B(info + 32) < 4 ? -2 : 8;
   }
-  // Keep both boots planted in the idle pose through descent and impact.
-  int a = (moving || air) && !stomp && !impact;
+  // The six-frame takeoff clip should never loop like the walk cycle.
+  // Keep fluttering through the short upward intervals between boosts.
+  int flutter = air && (H(ctrl + 16) & 0x8000) && B(info + 32) &&
+                (B(info + 32) < 14 || F(P + 76) > 0);
+  int mode = stomp || impact ? 4 : flutter ? 3 : air ? 2 : moving ? 1 : 0;
+  int a = mode == 3 ? 1 : mode < 3 ? mode : 0;
   u32 anim = 0x80000000u | W(YS + 0x241e8 + a * 4);
   W(obj + 0x38) = 0;
   W(obj + 0x3c) = anim;
-  u16 t = H(info + 34) + (air ? 2 : 1);
+  u16 t = mode == 2 && B(info + 37) == 3 ? 5 : 0;
+  if (mode == B(info + 37)) {
+    t = H(info + 34);
+    if (mode == 2) {
+      if (F(P + 76) > 0 && t < 5)
+        t++;
+      if (F(P + 76) <= 0 && t > 1)
+        t--;
+    } else if (a == 1) {
+      t += flutter ? 2 : 1;
+    }
+  }
+  B(info + 37) = mode;
   if (!impact)
     B(info + 36) = 0;
   yoshiPose(obj, info);
@@ -262,7 +282,7 @@ static void pose(u32 obj, int i, u32 ctrl) {
     }
   }
   if (t >= H(anim + 8))
-    t = 0;
+    t -= H(anim + 8);
   H(info + 34) = t;
   H(obj + 0x40) = t;
   W(obj + 0x44) = t << 16;

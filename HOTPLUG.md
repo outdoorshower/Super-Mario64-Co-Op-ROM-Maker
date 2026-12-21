@@ -15,7 +15,7 @@ Use one to four wired GameCube controllers. The game reads the ports in numerica
 
 Leave at least one pad attached at boot. Plug another in during play to join. The remaining players move up when a pad leaves. Unplugging the last pad leaves the lead on screen. Play continues. The gray D-pad cycles through available characters. The cycle is Peach, Luigi, Mario, Yoshi, Wario, Waluigi, then Knuckles when enabled. It skips anyone another player is using. With Knuckles enabled, tap left twice from solo Peach for Waluigi or three times for Wario.
 
-Peach floats, Luigi jumps higher, Mario uses standard movement and Yoshi gets one flutter per jump. Hold A as Yoshi starts descending to kick upwards. The game caches Yoshi’s model and animations from the castle grounds. The builder reads the portrait and voice sample from the supplied Kart image.
+Peach floats, Luigi jumps higher, Mario uses standard movement and Yoshi gets one flutter per jump. Stand still to see Yoshi look around with both boots planted. Tap A for a jump. Hold A as Yoshi starts descending to kick upwards. His legs run at double speed during the flutter, then settle back into a landing pose. The game caches Yoshi’s model and animations from the castle grounds. The builder reads the portrait and voice sample from the supplied Kart image.
 
 ### Player and object collisions
 

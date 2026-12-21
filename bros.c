@@ -289,18 +289,30 @@ static u32 frame(u32 obj, u32 a) {
 #define ROT(j, axis) H(v + 2 * (3 + 3 * (j) + (axis)))
 static void style(u32 obj, u32 a, int id) {
   float wave = F(0x80386000u + (PHASE % 32) * 512);
-  if (id == 3 && ACT == 0x0c400201) {
+  if (id == 3 && W(obj + 20) == 0x80570000) {
+    u32 info = 0x80580600 + ((a - META(0)) >> 6);
+    int mode = B(info + 37);
+    W(obj + 0xf0) = mode == 0 && (PHASE & 127) < 4;
+    if (mode != 0 && mode != 2)
+      return;
     u32 v = frame(obj, a);
     if (!v)
       return;
-    float look = F(0x80386000u + ((PHASE % 128) * 128));
-    ROT(3, 0) += (int)(look * 3150);
-    ROT(3, 2) += (int)(wave * 630);
-    ROT(15, 1) += (int)(wave * 2600);
-    ROT(6, 0) += (int)(wave * 900);
-    ROT(10, 0) -= (int)(wave * 900);
-    H(v + 2) += (int)(wave * 8);
-    W(obj + 0xf0) = (PHASE % 110) < 4;
+    // Keep the skeleton at the physics origin. The rooftop launch has
+    // vertical travel baked into its root, already supplied here by the jump.
+    H(v + 2) = 288;
+    if (mode == 2)
+      return;
+    // Animate above the hips only. Legs are nodes 14..17 and 20..23.
+    int turn = (int)(F(0x80386000u + (PHASE & 255) * 64) * 8400);
+    if (turn > 5300) turn = 5300;
+    if (turn < -5300) turn = -5300;
+    ROT(3, 0) = turn;
+    ROT(3, 2) += (int)(wave * 430);
+    ROT(2, 2) += (int)(wave * 200);
+    ROT(19, 1) += (int)(wave * 1800);
+    ROT(7, 2) += (int)(wave * 650);
+    ROT(11, 2) += (int)(wave * 650);
   } else if (id == 5 && ACT == WALK) {
     u32 v = frame(obj, a);
     if (!v)
