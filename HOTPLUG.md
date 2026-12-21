@@ -29,7 +29,7 @@ The extra bodies join the player list during collision detection only. The game 
 
 [Rear view of the haircut and split cape](screenshots/superguy-back.png). Both emulator screenshots use 2.1× scale for inspection. Gameplay uses normal scale.
 
-SuperGuy is an original flying hero with a short swept haircut, gold lightning bolt and split cape in the expanded roster. Tap **D-pad left** once from solo Peach to select SuperGuy.
+SuperGuy is an original flying hero with a red suit, fitted red boots, a black belt and a blue split cape. Tap **D-pad left** once from solo Peach to select SuperGuy.
 
 - Jump and press **B** for a short forward dive. Release the controls to hover. The small bob is visual only.
 - Steer with the stick at a fixed height. Hold **B** to fly forward and use up or down for altitude. Left and right turn during powered flight.

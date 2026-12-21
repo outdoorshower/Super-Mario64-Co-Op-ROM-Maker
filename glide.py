@@ -277,7 +277,7 @@ def generate(bank, pal, icon):
     # SuperGuy. Build the short fade, angular face and split cape as
     # colored Fast3D facets, using the existing flight skeleton.
     assert start + len(data) <= 0x36000
-    navy, blue, cyan = (21, 33, 76), (22, 83, 205), (50, 211, 247)
+    navy, blue, black = (15, 44, 131), (28, 102, 248), (12, 12, 16)
     gold, scarlet, ruby = (255, 195, 43), (243, 43, 57), (154, 19, 53)
     skin, cheek, shade = (198, 110, 69), (235, 148, 90), (143, 66, 45)
     ink, hair, edge = (15, 14, 25), (27, 27, 42), (57, 64, 86)
@@ -322,7 +322,7 @@ def generate(bank, pal, icon):
 
     begin()
     lathe(
-        blue,
+        scarlet,
         [
             (0, 163, 0, 0, 0, 1.1),
             (0, 139, 0, 98, 57, 1.16),
@@ -333,8 +333,8 @@ def generate(bank, pal, icon):
         ],
         8,
     )
-    lathe(gold, [(0, 36, 0, 66, 50, 1.1), (0, 17, 0, 65, 49, 0.92)], 8)
-    oval(navy, 0, 152, 0, 56, 28, 48, 8)
+    lathe(black, [(0, 40, 0, 70, 53, 1.1), (0, 13, 0, 67, 51, 0.92)], 8)
+    oval(ruby, 0, 152, 0, 56, 28, 48, 8)
     oval(skin, 0, 171, 0, 36, 37, 35, 7)
     panels = [
         (gold, [(-15, 144, 72), (34, 144, 72), (1, 105, 73), (-38, 99, 72)]),
@@ -344,7 +344,7 @@ def generate(bank, pal, icon):
         panels.extend(
             [
                 (
-                    cyan,
+                    ruby,
                     [
                         (s * 96, 142, 24),
                         (s * 81, 110, 45),
@@ -353,7 +353,7 @@ def generate(bank, pal, icon):
                     ],
                 ),
                 (
-                    scarlet,
+                    blue,
                     [
                         (s * 85, 144, -51),
                         (0, 148, -72),
@@ -362,7 +362,7 @@ def generate(bank, pal, icon):
                     ],
                 ),
                 (
-                    ruby,
+                    navy,
                     [
                         (s * 85, 144, -51),
                         (s * 81, 48, -92),
@@ -371,7 +371,7 @@ def generate(bank, pal, icon):
                     ],
                 ),
                 (
-                    scarlet,
+                    blue,
                     [
                         (s * 81, 48, -92),
                         (s * 9, 32, -96),
@@ -379,7 +379,7 @@ def generate(bank, pal, icon):
                         (s * 114, -73, -113),
                     ],
                 ),
-                (ruby, [(s * 9, 32, -96), (s * 35, -102, -138), (s * 17, -49, -101)]),
+                (navy, [(s * 9, 32, -96), (s * 35, -102, -138), (s * 17, -49, -101)]),
                 (
                     gold,
                     [
@@ -393,9 +393,9 @@ def generate(bank, pal, icon):
         )
     panels.extend(
         [
-            (ruby, [(-85, 144, -51), (0, 148, -72), (0, 153, -25), (-78, 147, -19)]),
-            (ruby, [(85, 144, -51), (0, 148, -72), (0, 153, -25), (78, 147, -19)]),
-            (scarlet, [(0, 148, -72), (-9, 32, -96), (0, -4, -111), (9, 32, -96)]),
+            (navy, [(-85, 144, -51), (0, 148, -72), (0, 153, -25), (-78, 147, -19)]),
+            (navy, [(85, 144, -51), (0, 148, -72), (0, 153, -25), (78, 147, -19)]),
+            (blue, [(0, 148, -72), (-9, 32, -96), (0, -4, -111), (9, 32, -96)]),
         ]
     )
     hull = combine(end(), facets(panels))
@@ -481,11 +481,11 @@ def generate(bank, pal, icon):
         )
     helm = combine(end(), facets(panels))
     begin()
-    oval(blue, 0, -38, 0, 38, 64, 39, 6, "arm")
-    oval(cyan, 0, -6, 0, 47, 36, 45, 6, "arm")
+    oval(scarlet, 0, -38, 0, 38, 64, 39, 6, "arm")
+    oval(scarlet, 0, -6, 0, 47, 36, 45, 6, "arm")
     upper = end()
     begin()
-    oval(navy, 0, -37, 0, 38, 57, 40, 6, "arm")
+    oval(scarlet, 0, -37, 0, 38, 57, 40, 6, "arm")
     lathe(gold, [(0, -47, 0, 42, 42, 1.12), (0, -65, 0, 37, 37, 0.9)], 6, "arm")
     fore = end()
     begin()
@@ -493,14 +493,44 @@ def generate(bank, pal, icon):
     oval(cheek, 0, -17, 28, 21, 24, 17, 5, "arm")
     hand = end()
     begin()
-    oval(navy, 0, -43, 0, 36, 67, 33, 6, "limb")
+    oval(scarlet, 0, -43, 0, 36, 67, 33, 6, "limb")
     thigh = end()
     begin()
-    oval(scarlet, 0, -32, 0, 41, 60, 41, 6, "limb")
+    # Taper the boot from the calf into the ankle. Keep the sole at
+    # the original ground height and thin it out under the toe.
+    lathe(
+        scarlet,
+        [
+            (0, 16, 0, 0, 0, 1),
+            (0, 3, 0, 32, 31, 1.08),
+            (0, -22, -3, 36, 35, 1.0),
+            (0, -52, 0, 27, 26, 0.94),
+            (0, -73, 0, 24, 24, 0.82),
+        ],
+        8,
+        "limb",
+    )
     calf = end()
     begin()
-    oval(scarlet, 0, 0, 32, 56, 48, 90, 7, "foot")
-    oval(ruby, 0, -28, 32, 57, 29, 91, 7, "foot")
+    lathe(
+        scarlet,
+        [
+            (0, 28, 0, 0, 0, 1),
+            (0, 16, 0, 26, 26, 1.08),
+            (0, -7, 4, 29, 34, 1),
+            (0, -22, 24, 35, 58, 0.99),
+            (0, -34, 29, 38, 66, 0.96),
+            (0, -47, 29, 38, 66, 0.84),
+        ],
+        8,
+        "foot",
+    )
+    lathe(
+        ruby,
+        [(0, -47, 29, 38, 66, 1), (0, -55, 29, 36, 64, 0.78), (0, -56, 29, 0, 0, 0.7)],
+        8,
+        "foot",
+    )
     boot = end()
     geo = bytearray(words(0x1D000000, 0x4000, 0x04000000))
     node()
@@ -558,9 +588,9 @@ def generate(bank, pal, icon):
         "   scccccchhcs  ",
         "   dschhhhccsd  ",
         "   dsscccccssd  ",
-        "   rrdsssssdrr  ",
-        "  rrbbdddddbbrr ",
-        "  bbbbbbbbbbbbb ",
+        "   bbdsssssdbb  ",
+        "  bbrrdddddrrbb ",
+        "  rrrrrrrrrrrrr ",
     ]
     face = {
         (x, y): tuple(v >> 3 for v in colors[c])
