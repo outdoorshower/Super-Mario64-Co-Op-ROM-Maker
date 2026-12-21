@@ -26,3 +26,8 @@
 !/flight.inc
 !/test_flight.py
 !/test_racket.py
+
+!/flight_model.py
+!/import_model.py
+!/MODEL.md
+!/taller-eyes.patch

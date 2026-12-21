@@ -25,6 +25,8 @@ The extra bodies join the player list during collision detection only. The game 
 
 ### SuperGuy (experimental)
 
+[Optional fitted GLB, comparison screenshots and build instructions](MODEL.md)
+
 ![SuperGuy with enlarged model for hairstyle and jaw inspection](screenshots/superguy.png)
 
 [Rear view of the haircut and split cape](screenshots/superguy-back.png). Both emulator screenshots use 2.1× scale for inspection. Gameplay uses normal scale.

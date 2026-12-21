@@ -1,0 +1,22 @@
+diff --git a/flight.inc b/flight.inc
+index aeebba9..4fcf6cd 100644
+--- a/flight.inc
++++ b/flight.inc
+@@ -56,7 +56,7 @@ static FLY void pulse(int shock) {
+   QP.dz = F(0x80387000u + (YAW >> 4) * 4);
+   if (!shock) {
+     int d = 32;
+-    while (d < 800 && !wall(QP.x + d * QP.dx, QP.y + 105, QP.z + d * QP.dz))
++    while (d < 800 && !wall(QP.x + d * QP.dx, QP.y + 146, QP.z + d * QP.dz))
+       d += 32;
+     QP.range = d - 16;
+     u32 o = QP.beam;
+@@ -71,7 +71,7 @@ static FLY void pulse(int shock) {
+     }
+     if (o) {
+       F(o + 32) = F(o + 160) = QP.x;
+-      F(o + 36) = F(o + 164) = QP.y + 105;
++      F(o + 36) = F(o + 164) = QP.y + 146;
+       F(o + 40) = F(o + 168) = QP.z;
+       H(o + 28) = W(o + 0xd4) = W(o + 0xc8) = YAW;
+       F(o + 44) = F(o + 48) = 1;
