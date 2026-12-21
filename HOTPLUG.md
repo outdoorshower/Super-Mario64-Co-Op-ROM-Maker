@@ -99,13 +99,17 @@ Aim at a teammate and tap **B** with empty cheeks to put them on Yoshi’s back.
 
 You can also jump onto Yoshi’s back on the way down. One teammate can ride at a time. Yoshi’s player keeps control of walking, jumping, fluttering and the tongue attack. The passenger stays seated even if they hold A during landing. Release A and press it again to jump forward off Yoshi. There is a brief delay before the same saddle can be used again.
 
+While riding, tap **B** to swing an arm. The punch hits nearby enemies on all sides once per swing. Face a wall and punch close to it to push both players backward. The rider stays seated and teammates are safe from the punch.
+
+When Yoshi catches a supported enemy, the rider holds it. Turn Yoshi to aim. The rider can tap **B** to throw the catch forward, or Yoshi can tap **B** to fire the usual three fireballs. Either move spends the catch. If the rider jumps off first, Yoshi keeps the charge. Teammates, bosses and collectibles do not become ammunition.
+
 Start on open ground. A controller roster change clears the seat, as do area changes, low ceilings and entering swimming or scripted actions. Dismount before going through doors. Use a fresh boot for this build.
 
 ![Luigi riding Yoshi during a jump in Bob-omb Battlefield](screenshots/riding.png)
 
 ## Yoshi’s B attack
 
-1. Face a nearby enemy and tap **B**. A pink tongue reaches forward. If it catches an enemy, the enemy shrinks into Yoshi’s mouth and his cheeks puff out.
+1. Face a nearby enemy and tap **B**. A pink tongue reaches forward. Without a rider, a caught enemy shrinks into Yoshi’s mouth and his cheeks puff out.
 2. Turn toward another group and tap **B** again. Three fireballs spread left, center and right. Each supported enemy hit drops a yellow coin. A miss leaves the tongue ready for another try.
 3. In solo play, start as Peach and tap D-pad left three times to select Yoshi. With all four players connected from launch, the fourth pad starts as Yoshi.
 

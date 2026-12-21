@@ -163,7 +163,185 @@ static void flameArt(void) {
   }
 }
 
+// Slots 2-4 borrow the main player state during their turn. Keep a snapshot
+// instead of reading another player's bank while it may be swapped out.
+extern int safeAction(void);
+typedef struct {
+  u32 valid, mount, passenger, area, obj, age, delay;
+  float x, y, z;
+  u32 yaw, riderBody, floor;
+  float ground;
+  u32 eject, oldBody;
+} Saddle;
+#define S (*(volatile Saddle *)0x80594100u)
+#define FREEFALL 0x0100088c
+#define JUMP 0x03000880
+static int eligible(void) {
+  return W(P + 12) && (W(P + 12) & 0x1c0) < 0xc0 &&
+         !W(P + 0x7c) && !W(P + 0x84) && H(P + 0xae) >= 0x100;
+}
+// One saddle, one shared charge. Never carry a running enemy behavior.
+#define RIDING __attribute__((section(".mounted"), noinline))
+typedef struct {
+  u32 hand, owner, punch, waiting, rebound, side, area;
+  Shot tossed;
+  float vy;
+  u32 hit[8];
+  u32 punches, impacts, rebounds;
+} Combat;
+#define C (*(volatile Combat *)0x80594140u)
+_Static_assert(sizeof(Saddle) <= 64 && sizeof(Combat) <= 192, "saddle storage");
+static RIDING void clearRider(void) {
+  if (C.hand && A.filled)
+    cheeks(8);
+  retire(C.hand);
+  C.hand = C.owner = C.punch = C.waiting = C.rebound = 0;
+}
+static RIDING void handPose(void) {
+  if (!mine(C.hand) || !S.passenger || C.owner != S.riderBody)
+    return;
+  u32 r = S.riderBody;
+  int i = (H(r + 28) >> 4) * 4;
+  float s = F(0x80386000u + i), c = F(0x80387000u + i);
+  position(C.hand, F(r + 32) + 59 * s + 29 * c, F(r + 36) + 77,
+           F(r + 40) + 59 * c - 29 * s);
+  H(C.hand + 28) = H(r + 28);
+  scale(C.hand, 0.54f);
+}
+static RIDING void receive(void) {
+  if (!A.filled || !mine(A.held) || !S.valid || !S.passenger ||
+      S.mount != A.owner || S.area != A.area || A.queued)
+    return;
+  C.hand = A.held;
+  A.held = 0;
+  C.owner = S.riderBody;
+  C.punch = 0;
+  handPose();
+}
+static RIDING void flight(void) {
+  if (C.owner && (!S.valid || !S.passenger || S.riderBody != C.owner ||
+                  S.area != W(P + 0x90) || B(AVATARS + S.mount) != 3))
+    clearRider();
+  volatile Shot *q = &C.tossed;
+  if (!q->obj)
+    return;
+  u32 b = q->obj;
+  if (!mine(b) || C.area != W(P + 0x90) || --q->ticks <= 0)
+    goto end;
+  q->x += q->dx;
+  q->z += q->dz;
+  q->y += C.vy;
+  C.vy -= 2.2f;
+  if (wall(q->x, q->y, q->z))
+    goto end;
+  position(b, q->x, q->y, q->z);
+  H(b + 26) += 0x1100;
+  for (u32 o = POOL; o < END; o += 0x260) {
+    if (!target(o) || W(o + 0x134))
+      continue;
+    float x = F(o + 160) - q->x, z = F(o + 168) - q->z;
+    if (x * x + z * z < 115 * 115 && absolute(F(o + 164) + 60 - q->y) < 115) {
+      C.impacts++;
+      W(o + 0x134) = 0xc001;
+      sound(0x502c8080, b);
+      goto end;
+    }
+  }
+  return;
+end:
+  retire(b);
+  q->obj = 0;
+}
+static RIDING void toss(void) {
+  volatile Shot *q = &C.tossed;
+  retire(q->obj);
+  u32 b = q->obj = C.hand;
+  C.hand = C.waiting = A.filled = A.queued = 0;
+  C.area = S.area;
+  cheeks(0);
+  q->x = F(b + 32);
+  q->y = F(b + 36);
+  q->z = F(b + 40);
+  q->dx = 52 * F(0x80386000u + (S.yaw >> 4) * 4);
+  q->dz = 52 * F(0x80387000u + (S.yaw >> 4) * 4);
+  C.vy = 2;
+  q->ticks = 18;
+  scale(b, 0.8f);
+  sound(0x306e2080, S.riderBody);
+}
+// Apply recoil on the mount's own turn. Never write into a swapped player bank.
+static RIDING void recoil(void) {
+  if (!C.rebound)
+    return;
+  C.rebound = 0;
+  if (!S.valid || !S.passenger || !eligible() || S.area != W(P + 0x90))
+    return;
+  if (!(W(P + 12) & 0x800)) {
+    ((int (*)(u32, u32, u32))0x80252cf4)(P, FREEFALL, 0);
+    F(P + 76) = 10;
+  }
+  u32 i = (H(P + 46) >> 4) * 4;
+  C.rebounds++;
+  F(P + 84) = -27;
+  F(P + 72) = F(P + 88) = -27 * F(0x80386000u + i);
+  F(P + 80) = F(P + 92) = -27 * F(0x80387000u + i);
+}
+static RIDING void strike(void) {
+  float sx = F(0x80386000u + (S.yaw >> 4) * 4),
+        sz = F(0x80387000u + (S.yaw >> 4) * 4);
+  float x = S.x + 36 * sx, y = S.y - 20, z = S.z + 36 * sz;
+  if (C.punch == 10 && (wall(x + 72 * sx, y, z + 72 * sz) ||
+                        wall(x + 115 * sx, y, z + 115 * sz))) {
+    C.rebound = 1;
+    sound(0x502c8080, S.riderBody);
+  }
+  int i = 0;
+  for (u32 o = POOL; o < END; o += 0x260, i++) {
+    u32 bit = 1u << (i & 31);
+    if ((C.hit[i >> 5] & bit) || !target(o) || W(o + 0x134))
+      continue;
+    float dx = F(o + 160) - x, dz = F(o + 168) - z, h = F(o + 164) - y;
+    if (dx * dx + dz * dz > 176 * 176 || h < -155 || h > 148 ||
+        wall(x + dx * 0.5f, y, z + dz * 0.5f))
+      continue;
+    C.hit[i >> 5] |= bit;
+    C.punches++;
+    W(o + 0x134) = 0xc001;
+  }
+}
+static RIDING void riderInput(u32 ctrl, u32 body) {
+  if (C.owner != body)
+    clearRider();
+  C.owner = body;
+  if (C.hand && !mine(C.hand)) {
+    C.hand = 0;
+    cheeks(A.filled ? 8 : 0);
+  }
+  if (C.punch)
+    C.punch--;
+  int press = H(ctrl + 18) & 0x4000;
+  if (press && A.phase && A.filled)
+    C.waiting = 1;
+  else if ((press || C.waiting) && mine(C.hand) && A.filled && !A.queued) {
+    toss();
+    C.punch = 11;
+    C.side = 0;
+    return;
+  } else if (press && !C.punch && !A.filled) {
+    C.side = C.side == 1 ? 2 : 1;
+    C.punch = 12;
+    for (int i = 0; i < 8; i++)
+      C.hit[i] = 0;
+    sound(0x306e2080, body);
+  }
+  if (!A.filled || (!A.phase && !C.hand))
+    C.waiting = 0;
+  if (C.punch >= 7 && C.punch <= 10 && C.side)
+    strike();
+}
+
 static void shoot(u32 body, float x, float y, float z, u16 yaw) {
+  clearRider();
   for (int i = 0; i < 3; i++) {
     volatile Shot *s = &A.fire[i];
     retire(s->obj);
@@ -235,9 +413,10 @@ static void lash(float x, float y, float z) {
     cheeks(A.phase / 2);
   if (t >= 16) {
     int queued = A.queued;
+    receive();
     release();
     A.queued = queued;
-    cheeks(A.filled ? 8 : 0);
+    cheeks(A.filled && !C.hand ? 8 : 0);
     return;
   }
   A.originX = x;
@@ -266,6 +445,9 @@ void yoshiInput(u32 ctrl, u32 body, int slot) {
     A.ready = TAG;
   }
   if (A.area != W(P + 0x90)) {
+    clearRider();
+    retire(C.tossed.obj);
+    C.tossed.obj=0;
     release();
     A.area = W(P + 0x90);
     A.filled = 0;
@@ -293,7 +475,7 @@ void yoshiInput(u32 ctrl, u32 body, int slot) {
   if (W(P + 0x7c) || group >= 0xc0) {
     if (A.phase)
       release();
-    cheeks(A.filled ? 8 : 0);
+    cheeks(A.filled && !C.hand ? 8 : 0);
     return;
   }
   // Let the native crouching action start its breakdance hit window.
@@ -331,9 +513,10 @@ void yoshiInput(u32 ctrl, u32 body, int slot) {
 void tickShots(void) {
   if (A.ready != TAG)
     return;
+  flight();
   if (!A.serial && A.phase) {
     release();
-    cheeks(A.filled ? 8 : 0);
+    cheeks(A.filled && !C.hand ? 8 : 0);
   }
   A.serial = 0;
   for (int i = 0; i < 3; i++) {
@@ -376,23 +559,6 @@ void tickShots(void) {
   }
 }
 
-// Slots 2-4 borrow the main player state during their turn. Keep a snapshot
-// instead of reading another player's bank while it may be swapped out.
-extern int safeAction(void);
-typedef struct {
-  u32 valid, mount, passenger, area, obj, age, delay;
-  float x, y, z;
-  u32 yaw, riderBody, floor;
-  float ground;
-  u32 eject, oldBody;
-} Saddle;
-#define S (*(volatile Saddle *)0x80594100u)
-#define FREEFALL 0x0100088c
-#define JUMP 0x03000880
-static int eligible(void) {
-  return W(P + 12) && (W(P + 12) & 0x1c0) < 0xc0 &&
-         !W(P + 0x7c) && !W(P + 0x84) && H(P + 0xae) >= 0x100;
-}
 static void seat(u32 body) {
   position(body, S.x, S.y, S.z);
   H(body + 0x1a) = H(body + 0x1e) = 0;
@@ -451,8 +617,12 @@ void alignSeat(int slot) {
   H(rider + 26) = H(mount + 26);
   H(rider + 28) = H(mount + 28);
   H(rider + 30) = H(mount + 30);
+  handPose();
 }
 void resetPickup(void) {
+  clearRider();
+  retire(C.tossed.obj);
+  C.tossed.obj=0;
   A.caught = 1;
   S.eject = 0;
 }
@@ -488,10 +658,11 @@ static void luigiTwirl(int slot) {
 }
 
 extern void moves(int slot, u32 ctrl);
-int rideAction(u32 ctrl, u32 body, int slot) {
-  moves(slot, ctrl);
+RIDING int rideAction(u32 ctrl, u32 body, int slot) {
+  if (!S.valid || S.passenger != slot+1) moves(slot, ctrl);
   luigiTwirl(slot);
   if (B(AVATARS + slot) == 3) {
+    recoil();
     int result = safeAction();
     snapshot(body, slot);
     return result;
@@ -545,12 +716,14 @@ int rideAction(u32 ctrl, u32 body, int slot) {
   W(body + 0x134) = 0;
   if (aboard && (H(ctrl + 18) & 0x8000)) {
     S.passenger = 0;
+    clearRider();
     S.delay = 24;
     W(P + 12) = JUMP;
     F(P + 76) = 48;
     F(P + 84) = 16;
     return safeAction();
   }
+  riderInput(ctrl,body);
   W(body + 0x9c) = 2; // Renew only while seated to avoid a native stomp.
   seat(body);
   u32 camera = W(P + 0x94);
@@ -640,4 +813,13 @@ void yoshiPose(u32 obj, u32 info) {
       tailSweep(H(obj + 0x1c), tick);
     }
   }
+}
+
+// 1..12 for jabs, 13..24 for the other arm, 25 for holding an enemy.
+RIDING int riderPose(u32 body) {
+  if (!S.valid || !S.passenger || C.owner != body || S.riderBody != body)
+    return 0;
+  if (mine(C.hand))
+    return 25;
+  return C.punch ? C.punch + (C.side == 2 ? 12 : 0) : 0;
 }

@@ -336,11 +336,25 @@ static void style(u32 obj, u32 a, int id) {
     H(obj + 26) = 4100;
   }
 }
+extern int riderPose(u32 body);
 void extras(u32 obj, int i) {
   u32 a = META(i);
   W(a) = obj;
   int id = B(AV + i);
   PHASE++;
+  int pose = riderPose(obj);
+  if (pose) {
+    u32 v = frame(obj, a);
+    if (!v)
+      return;
+    int arm = pose > 12 && pose != 25 ? 5 : 9;
+    int t = pose == 25 ? 8 : (pose - 1) % 12 + 1;
+    int power = t > 8 ? (12 - t) * 3 : t > 5 ? 12 : t * 2;
+    ROT(arm, 2) -= power * 1150;
+    ROT(arm + 1, 2) += power * (pose == 25 ? 410 : 150);
+    ROT(arm, 1) += power * (arm == 9 ? -220 : 220);
+    return;
+  }
   if (id >= 4) {
     jumpPhysics(id, a);
   }
