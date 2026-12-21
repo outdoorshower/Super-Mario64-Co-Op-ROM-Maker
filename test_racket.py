@@ -13,6 +13,7 @@ write(P + 174, 0x880, "H")
 write(P + 12, 0x0C400201)
 write(0x80580004, 5, "B")
 write(0x80387000, 1, "f")
+write(pool + 0x74, 1, "H")
 write(pool + 0x134, 0)
 write(pool + 168, 145, "f")
 write(0x8032D5D4, 300)
@@ -69,3 +70,29 @@ for timer, z, avatar in [(9, -120, 5), (12, 90, 5), (3, 150, 5), (9, 100, 2)]:
     call("tickShots")
     assert read(R + 24) == 1 and read(shot + 20, "f") == -1
 print("Rear, wind-up, recovery and switched-character shots passed through.")
+
+# A reflected or direct fireball must thaw instead of converting to a coin.
+write(pool + 0x74, 1, "H")
+write(pool + 0x134, 0)
+write(pool + 0x1CC, 0x80300000)
+write(pool + 168, 180, "f")
+call("freeze", pool)
+assert read(pool + 0x1CC) == 0x805710A0
+projectile = ray + 0x260
+write(projectile + 0x74, 1, "H")
+write(projectile + 0x20C, 0x80002A48)
+write(projectile + 0x110, 0x59534849)
+write(shot, projectile)
+write(shot + 12, 120, "f")
+write(shot + 20, 1, "f")
+write(shot + 24, 10)
+call("tickShots")
+assert read(pool + 0x1CC) == 0x80300000 and read(pool + 0x74, "H") == 1
+assert not read(shot) and not read(pool + 0x134)
+call("freeze", pool)
+write(P + 12, 0x00800380)
+write(P + 68, 30, "f")
+write(P + 84, 0, "f")
+call("shove")
+assert read(0x80573010 + 52, "f") == 36
+print("Fireball thawed an enemy alive. Punch initiated sliding.")

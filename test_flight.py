@@ -17,7 +17,12 @@ def read(a, fmt="I"):
     return struct.unpack(">" + fmt, m.mem_read(a & 0x7FFFFF, struct.calcsize(fmt)))[0]
 
 
-for name, addr in [("attack", 0x590000), ("bros", 0x5A0000), ("flight", 0x5AC100)]:
+for name, addr in [
+    ("ice", 0x571400),
+    ("attack", 0x590000),
+    ("bros", 0x5A0000),
+    ("flight", 0x5AC100),
+]:
     m.mem_write(addr, Path(name + ".bin").read_bytes())
 symbols = {
     s[2]: int(s[0], 16)
@@ -73,12 +78,15 @@ def call(name, *args):
     assert m.reg_read(UC_MIPS_REG_PC) == 0x80100000
 
 
+who = 8
+
+
 def step(held=0, pressed=0, stick=0):
     write(ctrl + 16, held, "H")
     write(ctrl + 18, pressed, "H")
     write(ctrl + 2, stick, "h")
     write(0x8032D5D4, read(0x8032D5D4) + 1)
-    call("flightInput", a, ctrl, 8)
+    call("flightInput", a, ctrl, who)
 
 
 write(P + 136, obj)
@@ -120,6 +128,7 @@ write(P + 136, obj)
 write(P + 68, 0, "f")
 write(P + 12, 0x0C400201)
 write(pool + 0x134, 0)
+who = 9
 for _ in range(11):
     step(0x4000)
 assert read(pool + 0x134) == 0
@@ -141,3 +150,63 @@ assert not read(ray + 0x74, "H")
 print(
     "Flight, hover, climb, descent, slam, beam, knockback, clipping and cleanup passed."
 )
+
+# Enemy interactions use the same compiled functions as all four controllers.
+who = 8
+write(P + 136, obj)
+write(P + 68, 0, "f")
+write(P + 12, 0x0C400201)
+write(pool + 0x134, 0)
+write(pool + 0x1CC, 0x80300000)
+write(pool + 0x130, 0x10)
+write(pool + 0x8C, 0x87)
+write(pool + 168, 220, "f")
+for _ in range(12):
+    step(0x4000)
+assert read(pool + 0x1CC) == 0x805710A0 and read(pool + 0x130) == 0
+for _ in range(12):
+    call("iceTick")
+assert read(pool + 168, "f") == 220
+
+
+def floating(i, f):
+    m.reg_write(UC_MIPS_REG_F0 + i, struct.unpack(">I", struct.pack(">f", f))[0])
+
+
+floating(12, 0)
+floating(14, 32)
+call("melt", 0, 0, struct.unpack(">I", struct.pack(">f", 220))[0])
+assert (
+    read(pool + 0x1CC) == 0x80300000
+    and read(pool + 0x8C) == 0x87
+    and read(pool + 0x130) == 0x10
+)
+call("freeze", pool)
+write(P + 68, 125, "f")
+write(P + 84, 15, "f")
+call("shove")
+barrier = 250
+call("iceTick")
+assert not read(pool + 0x74, "H")
+print("Freeze, hold, thaw, run into ice and wall break passed")
+# The robot has a distinct jet and never triggers the superhero shockwave.
+who = 9
+write(a + 26, 9, "B")
+write(P + 12, 0x03000880)
+write(P + 84, 0, "f")
+step(0x4000, 0x4000)
+assert abs(read(P + 84, "f") - 28.6) < 0.01
+call("flightPose", a, obj)
+assert read(ray + 20) == 0x80571040
+for _ in range(10):
+    step()
+step(0x4000, 0, 72)
+assert read(P + 76, "f") == 10
+step(0x4000, 0, -72)
+assert read(P + 76, "f") == -7
+step(0x2000, 0x2000)
+step()
+step()
+call("iceTick")
+assert not read(ray + 0x74, "H")
+print("Robot jet, reduced flight speed, ascent, descent and shutdown passed.")

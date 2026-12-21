@@ -15,11 +15,13 @@ typedef struct {
 #define RAY 0x805a6800u
 _Static_assert(sizeof(Pulse) <= 128, "pulse storage");
 
+#include "ice.inc"
 static FLY int rayAlive(u32 o) {
   return o >= POOL && o < END && H(o + 0x74) & 1 && W(o + 20) == RAY &&
          W(o + 0x110) == RAY;
 }
 static FLY void flightTick(void) {
+  iceTick();
   // Use only the camera's follow target. Native player sync refreshes
   // this field each frame, so the tremor cannot move a body or its hitbox.
   u32 age = NOW - QP.tick, camera = W(P + 0x94);
@@ -56,7 +58,7 @@ static FLY void pulse(int shock) {
   QP.dz = F(0x80387000u + (YAW >> 4) * 4);
   if (!shock) {
     int d = 32;
-    while (d < 800 && !wall(QP.x + d * QP.dx, QP.y + 105, QP.z + d * QP.dz))
+    while (d < 800 && !wall(QP.x + d * QP.dx, QP.y + 125, QP.z + d * QP.dz))
       d += 32;
     QP.range = d - 16;
     u32 o = QP.beam;
@@ -71,7 +73,7 @@ static FLY void pulse(int shock) {
     }
     if (o) {
       F(o + 32) = F(o + 160) = QP.x;
-      F(o + 36) = F(o + 164) = QP.y + 105;
+      F(o + 36) = F(o + 164) = QP.y + 125;
       F(o + 40) = F(o + 168) = QP.z;
       H(o + 28) = W(o + 0xd4) = W(o + 0xc8) = YAW;
       F(o + 44) = F(o + 48) = 1;
@@ -84,6 +86,7 @@ static FLY void pulse(int shock) {
       W(o + 0x134) = shock ? 0xc004 : 0xc005;
 }
 static FLY void flightInput(u32 a, u32 ctrl, int id) {
+  shove();
   if (QP.owner && NOW - QP.tick <= 1 && QP.owner != W(P + 136) &&
       W(P + 144) == QP.area && NOW - W(a + 52) > 13 && (ACT & 0x1c0) < 0xc0 &&
       !W(P + 124) && !W(P + 132) && inPulse(F(P + 60), F(P + 64), F(P + 68))) {
@@ -98,7 +101,7 @@ static FLY void flightInput(u32 a, u32 ctrl, int id) {
     VY = QP.shock ? 32 : 13;
     return;
   }
-  if (id != 8 || W(P + 124) || W(P + 132) ||
+  if ((id != 8 && id != 9) || W(P + 124) || W(P + 132) ||
       ACT & (0x1000 | 0x2000 | 0x4000 | 0x20000)) {
     AIRBORNE = HELD = KNEEL = 0;
     return;
@@ -135,8 +138,11 @@ static FLY void flightInput(u32 a, u32 ctrl, int id) {
     } else
       speed = 0;
     YAW = DIR;
-    drive(speed);
-    VY = climb ? (stick > 12 ? 16 : stick < -12 ? -11 : 0) : 0;
+    drive(id == 9 ? speed * .65f : speed);
+    VY = climb ? (stick > 12    ? (id == 9 ? 10 : 16)
+                  : stick < -12 ? (id == 9 ? -7 : -11)
+                                : 0)
+               : 0;
     // The native freefall step still owns floor, wall and ceiling tests.
     F(P + 32) = 0;
     H(P + 2) &= ~0x2002;
@@ -156,7 +162,7 @@ static FLY void flightInput(u32 a, u32 ctrl, int id) {
     HELD++;
   if (HELD >= 12) {
     if ((HELD - 12) % 12 == 0)
-      effect(0x04378081);
+      effect(id == 9 ? 0x04378081 : 0x50558081);
     if (HELD == 252)
       HELD = 24;
     if (HELD == 12)
@@ -167,12 +173,23 @@ static FLY void flightInput(u32 a, u32 ctrl, int id) {
     drive(0);
     H(P + 2) &= ~0x2002;
     F(P + 32) = 0;
-    pulse(0);
+    if (id == 9)
+      pulse(0);
+    else
+      breath();
   }
 }
 static FLY void flightPose(u32 a, u32 obj) {
   if (ACT != FALL)
     AIRBORNE = 0;
+  if (CHAR == 9) {
+    robotPose(a, obj);
+    return;
+  }
+  if (ACT == IDLE) {
+    stand(obj, a);
+    return;
+  }
   if (ACT == LAND && LAST == GP) {
     KNEEL = 10;
     FX |= 0x50013;

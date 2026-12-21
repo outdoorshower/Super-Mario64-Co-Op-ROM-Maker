@@ -1,0 +1,58 @@
+"""Append the tenth character to the verified fitted model build."""
+
+from pathlib import Path
+import struct, hashlib, sys
+from build import checksum
+
+d = bytearray(Path(sys.argv[1]).read_bytes())
+assert (
+    hashlib.sha256(d).hexdigest()
+    == "76f996e0e0c4d8fdefaeec931a901a003c9eea0995a6efadb18d1d496280f4ad"
+)
+fn = {
+    k: int(v, 16)
+    for k, v in (l.split() for l in Path("offsets.txt").read_text().splitlines())
+}
+
+
+def put(i, *v):
+    struct.pack_into(">" + str(len(v)) + "I", d, i, *v)
+
+
+def copy(file, start, limit):
+    b = Path(file + ".bin").read_bytes()
+    assert len(b) <= limit
+    d[start : start + len(b)] = b
+
+
+assert not any(d[0xAA0000:0xAAF000])
+copy("robot", 0xAA0000, 0xF000)
+copy("ice", 0xAA0400, 0x1C00)
+put(0xAA00A0, 0x0A000000, 0x0A000000)
+copy("live", 0x974000, 0x2E00)
+put(0x975000, 0x4A324750, 0, 0, 0)
+copy("attack", 0xA00000, 0x3000)
+copy("bros", 0xA10000, 0x4000)
+put(0xA16C04, 0x3AC0)
+copy("flight", 0xA1C100, 0x3F00)
+copy("hoop", 0xA80000, 0x4000)
+for i in range(2):
+    put(0x1299B0 + 108 * i, 0x0E00000B, fn["select" + str(i + 1)])
+put(0xA16030, 0x02010000, 0x571000, 0x02010000, 0x571020, 0x05000000, 0x03000000)
+for site, name in [
+    (0x3674, "poll"),
+    (0x57A7C, "step"),
+    (0x84798, "collidePlayers"),
+    (0x16130, "hitTarget"),
+    (0xA7344, "puzzleCount"),
+    (0xADFAC, "redCount"),
+    (0xAE234, "puzzleCount"),
+    (0xB2C00, "puzzleCount"),
+    (0x9EBC0, "faces"),
+    (0x9E694, "health"),
+    (0x9EC34, "right"),
+]:
+    put(site, 0xC000000 | ((fn[name] >> 2) & 0x3FFFFFF))
+d[16:24] = checksum(d)
+Path(sys.argv[2]).write_bytes(d)
+print(hashlib.sha256(d).hexdigest())

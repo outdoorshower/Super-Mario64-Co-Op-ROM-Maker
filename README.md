@@ -1,5 +1,7 @@
 # Super Mario64 Co-Op ROM Maker!
 
+[20Bot and the flying hero — controls, screenshots and build steps](MODEL.md)
+
 **Two players · one camera · Peach, Luigi and Mario**
 
 Start as Peach and Luigi. Tap left or right on either controller’s D-pad to take the free character. The other player keeps theirs. To trade characters, switch to the free one first, let your partner take your old character, then switch again.

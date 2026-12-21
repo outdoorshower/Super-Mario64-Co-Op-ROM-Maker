@@ -519,6 +519,7 @@ void yoshiInput(u32 ctrl, u32 body, int slot) {
     lash(x, y, z);
 }
 extern void tickHoops(void);
+extern int melt(float,float,float);
 void tickShots(void) {
   tickHoops();
   if (A.ready != TAG)
@@ -552,6 +553,7 @@ void tickShots(void) {
       continue;
     }
     position(b, s->x, s->y, s->z);
+    if(melt(s->x,s->y,s->z)){retire(b);s->obj=0;continue;}
     W(b + 0xf0) = (s->ticks + i * 2) & 7;
     if (W(FLAME + 0x300) == 0x001b0501)
       W(b + 20) = FLAME + 0x300 + 128 * W(b + 0xf0);

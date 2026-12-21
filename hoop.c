@@ -281,6 +281,7 @@ int volley(float x, float y, float z, float dx, float dz) {
   return 1;
 }
 
+extern int melt(float,float,float);
 void tickHoops(void) {
   int tint = 0;
   for (int i = 0; i < 4; i++) {
@@ -333,6 +334,7 @@ void tickHoops(void) {
       G.bounces++;
     }
     position(o, q->x, q->y, q->z);
+    if(q->id!=BALL && melt(q->x,q->y,q->z)){drop(o);q->obj=0;continue;}
     if (q->id == BALL)
       H(o + 26) += 0x1140;
     else

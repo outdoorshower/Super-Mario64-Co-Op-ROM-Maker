@@ -15,12 +15,12 @@ typedef unsigned char u8;
 
 u32 icon(u8 id) {
   static const u32 icons[] = {0x02007000, 0x02007200, 0x02018a10, 0x807e7200,
-                              0x805a4000, 0x805a4200, 0x805a4600, 0x805a4800, 0x805a6a00};
-  return icons[id < 9 ? id : 0];
+                              0x805a4000, 0x805a4200, 0x805a4600, 0x805a4800, 0x805a6a00,0x80571200};
+  return icons[id < 10 ? id : 0];
 }
 static int model(u32 graph, int i) {
   u8 id = B(AV + i);
-  H(graph + 30) = id >= 7   ? id
+  H(graph + 30) = id == 9 ? 9 + B(META(i)+56) : id >= 7   ? id
                   : id == 6 ? 5 + B(META(i) + 44)
                   : id >= 3 ? id - 1
                             : id;
@@ -401,7 +401,7 @@ void extras(u32 obj, int i) {
     ROT(arm, 1) += power * (arm == 9 ? -220 : 220);
     return;
   }
-  if (id == 8) flightPose(a, obj);
+  if (id >= 8) flightPose(a, obj);
   if (id >= 4) {
     jumpPhysics(id, a);
   }

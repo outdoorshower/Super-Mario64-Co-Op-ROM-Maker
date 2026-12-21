@@ -1,29 +1,45 @@
-# Flying character model
+# 20Bot and the flying hero
 
-This optional conversion replaces SuperGuy in the expanded roster. Tap **D-pad left once** from solo Peach. Jump and press **B** to fly. Release to hover, hold **B** with up or down for altitude, and press **Z** for a ground pound. Hold **B** while standing for the eye beams.
+![Mario, Luigi, the flying hero and 20Bot at normal gameplay scale](screenshots/lineup.png)
 
-## Emulator comparison
+The emulator harness positioned the players together on the same patch of ground. All four use gameplay scale. The hero has a dedicated upright idle pose and uses the base game animations for ordinary movement.
 
-Both characters use the same camera, position and 2.1× preview scale. The game uses normal scale.
+From solo Peach, tap **D-pad left once for 20Bot** or **twice for the hero**. Occupied characters are skipped.
 
-| New model | Luigi reference |
-| --- | --- |
-| ![New model](screenshots/fitted-front.png) | ![Reference](screenshots/height-reference.png) |
+| Control | 20Bot | Flying hero |
+| --- | --- | --- |
+| Tap B on the ground | Mechanical punch | Punch |
+| Hold B on the ground | Eye lasers | Freeze ordinary enemies in a cone |
+| Jump, then press B | Fly with blue exhaust | Fly |
+| Release the stick and B | Hover | Hover |
+| Stick alone | Steer at 65% speed | Steer at normal flight speed |
+| Hold B and steer up or down | Climb or descend slowly | Climb or descend |
+| Z in flight | Ground pound | Ground pound with a shockwave |
 
-[Normal size](screenshots/fitted-play.png) · [Cape](screenshots/fitted-back.png) · [Beams](screenshots/fitted-beams.png)
+![Blue exhaust in flight](screenshots/jet.png)
+
+## Ice
+
+Run into a frozen enemy or punch it to send it sliding. A wall impact destroys it. A Yoshi fireball or a mounted fire shot thaws it alive. Basketball shots do not melt ice. Up to 12 ordinary enemies can be frozen at once. Teammates, bosses, pickups and NPCs are excluded. If a sliding enemy loses the floor, it returns to normal behavior.
+
+![A frozen enemy during an emulator test](screenshots/ice.png)
+
+The robot uses the owner's miniature two-material print with its wheeled base and raised 20. The conversion simplifies the geometry and enlarges the helmet and badge for the N64 display. The number can be hard to read at a distance.
 
 ## Attribution
 
 The source model is [Superman(no rig)](https://sketchfab.com/3d-models/supermanno-rig-913ad9e322a64158b0b83d2200b4d80b) by [abimanyuraeshaka4](https://sketchfab.com/abimanyuraeshaka4), credited under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) in the supplied GLB. The conversion reduces the mesh, maps the parts to the existing skeleton, repairs missing boot colors, samples the original material for the face, chest and HUD tile, and adjusts scale and eye height. The cape moves with the torso. It has no separate cloth simulation.
 
-## Reproducing the build
+## Reproducing the tenth character build
 
-Use your own GLB and the red SuperGuy build from commit 042e536. Run these commands in a Python environment with MIPS binutils and the original build dependencies available.
+1. Build the [nine-character input at 2f933f4](https://github.com/outdoorshower/Super-Mario64-Co-Op-ROM-Maker/blob/2f933f4/MODEL.md) in a separate checkout with your local inputs. Keep its fitted ROM.
+2. On this branch, use the same Python dependencies, Clang and big-endian MIPS binutils. Supply the miniature's uncompressed binary STL parts named `chest20_white.stl` and `chest20_black.stl` in one directory. These files are specific to this conversion.
+3. Run the following from the project root. The final command creates a new file at the chosen output path. Use a fresh filename.
 
 ```sh
-python3 -m pip install numpy==2.5.5 scipy==1.18.1 Pillow==13.0.0 fast-simplification==0.2.0
-python3 flight_model.py input.glb model.bin
-python3 import_model.py sgred.z64 model.bin fitted.z64
+sh make-live.sh
+python3 robot_mesh.py /path/to/parts
+python3 install_robot.py /path/to/fitted.z64 game-with-robot.z64
 ```
 
-The converter checks the exact GLB because the material offsets and joint cuts are specific to this mesh. The installer targets the verified red build. The eye height adjustment uses compiled differences for that build. The corresponding source diff is in `taller-eyes.patch`. Do not apply it before building the input ROM. Neither the source GLB nor the game files are bundled.
+With Unicorn 2.1.4 installed, `python3 test_racket.py` runs the compiled flight, ice, fireball and racket checks. Emulator testing used Mupen64Plus-Next. This build still needs a physical Wii test. ROMs, the hero GLB and the original print files are excluded.
