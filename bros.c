@@ -277,25 +277,6 @@ static void burst(void) {
   }
 }
 
-// Extra bodies are outside the object pool. Let their overlapping coins go
-// through the same interaction as native players, once per coin. The coin's
-// behavior owns its sound, red-star progress, sparkles and removal.
-void extraCoins(void) {
-  if (ACT & 0x1000)
-    return;
-  for (u32 o = POOL; o < END; o += 0x260) {
-    if (!(H(o + 0x74) & 1) || W(o + 0x130) != 0x10 || W(o + 0x9c) ||
-        W(o + 0x134) || !W(o + 0x180))
-      continue;
-    float dx = F(o + 160) - F(P + 60), dz = F(o + 168) - F(P + 68);
-    float dy = F(o + 164) - F(o + 0x208) - F(P + 64);
-    float r = F(o + 0x1f8) + 37;
-    if (dx * dx + dz * dz < r * r && dy + F(o + 0x1fc) >= 0 &&
-        dy <= (ACT & 0x8000 ? 100 : 160))
-      ((int (*)(u32, u32, u32))0x8024db2c)(P, 16, o);
-  }
-}
-
 // A single, short-lived line below the shared coin count.
 #define NOTICE 0x805ac040u
 static void notice(int n, int red) {
@@ -312,3 +293,66 @@ void showCount(void) {
     ((void (*)(int, int, const char *, int))0x802d62d8)(
         22, 155, W(NOTICE + 8) ? "RED %d" : "%d", W(NOTICE + 4));
 }
+
+// During collision detection only, append extra bodies to OBJ_LIST_PLAYER.
+// The co-op overlap routines overwrite s0/s1. Reload the list pointers after
+// the call so the engine never ticks or reclaims an extra body.
+void collidePlayers(void) {
+  u32 head = W(0x803610e8), tail = W(head + 0x64), last = tail;
+  for (u32 bank = 0x80500000; bank <= 0x80520000; bank += 0x20000) {
+    u32 body = bank + 0x200, anchor = W(bank + 0x708);
+    if (!B(bank + 0xf000) || !B(0x80580000 + (bank == 0x80500000 ? 2 : 3)) ||
+        W(bank + 0x90) != W(P + 0x90) ||
+        (anchor != W(head + 0x64) && anchor != W(head + 0x60)) ||
+        W(bank + 0x88) != body)
+      continue;
+    H(body + 0x76) = 0;
+    W(body + 0x70) = 0;
+    if ((int)W(body + 0x9c) > 0)
+      W(body + 0x9c)--;
+    W(last + 0x60) = body;
+    W(body + 0x64) = last;
+    W(body + 0x60) = head;
+    last = body;
+  }
+  ((void (*)(void))0x802c94ac)();
+  __asm__ volatile("" ::: "$16", "$17", "$18", "$19", "$20", "$21", "$22", "$23", "memory");
+  head = W(0x803610e8);
+  W(W(head + 0x64) + 0x60) = head;
+}
+
+// The original player interaction reads the victim at s0 - 0xf00.
+// During an extra player's turn the lead is parked in bank + 0x800.
+// Keep the contact object in a2 and the attacker in a0 for determine_interaction.
+__asm__(".set noreorder\n"
+        ".globl hitTarget\nhitTarget:\n"
+        "lui $16,0x8080\n"
+        "lw $8,-3704($16)\n"
+        "beq $8,$6,2f\n"
+        "lui $9,0x8050\n"
+        "lw $8,136($9)\n"
+        "beq $8,$6,1f\n"
+        "lui $10,0x8052\n"
+        "lw $8,136($10)\n"
+        "beq $8,$6,1f\n"
+        "move $9,$10\n"
+        // A non-player object can share the co-op interaction bit.
+        // Only use the saved lead block for an actual extra attacker.
+        "lw $8,136($4)\n"
+        "lui $9,0x8050\n"
+        "addiu $9,$9,0x200\n"
+        "beq $8,$9,3f\n"
+        "addiu $10,$10,0x200\n"
+        "bne $8,$10,4f\n"
+        "nop\n"
+        "3: addiu $9,$8,0x600\n"
+        "lw $8,136($9)\n"
+        "bne $8,$6,4f\n"
+        "nop\n"
+        "1: addiu $16,$9,0xf00\n"
+        "2: jr $ra\n"
+        "lui $20,0x8080\n"
+        "4: lui $8,0x8025\n"
+        "ori $8,$8,0xb288\n"
+        "jr $8\n"
+        "move $2,$zero\n.set reorder\n");

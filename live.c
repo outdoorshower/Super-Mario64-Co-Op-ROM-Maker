@@ -342,7 +342,9 @@ static void init3(u32 obj, u32 bank, u32 anchor) {
   W(BODY + 0x38) = 0xffff00bd;
   W(BODY + 0x50) = 0;
   W(BODY + 0x68) = BODY;
-  W(BODY + 0x9c) = 0xffffffff;
+  W(BODY + 0x9c) = 0;
+  W(BODY + 0x70) = W(BODY + 0x134) = 0;
+  H(BODY + 0x76) = 0;
   H(BODY + 0x74) = 0;
   W(BODY + 0x78) = 0;
   W(X + 0x88) = BODY;
@@ -378,7 +380,6 @@ static void init3(u32 obj, u32 bank, u32 anchor) {
   W(anchor + 8) = BODY;
   ACTIVE = 1;
 }
-extern void extraCoins(void);
 static void __attribute__((noinline)) simulate(u32 obj, u32 bank, u32 anchor,
                                                int fourth) {
   int yvalid = YOK == VALID;
@@ -419,7 +420,6 @@ static void __attribute__((noinline)) simulate(u32 obj, u32 bank, u32 anchor,
   H(P + 0xae) = 0x880;
   yoshiInput(CTRL, BODY, slot);
   rideAction(CTRL, BODY, slot);
-  extraCoins();
   sync_body(P);
   after(BODY, slot, CTRL);
   W(X + 0x704) = W(0x8033b084);

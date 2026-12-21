@@ -17,6 +17,12 @@ Leave at least one pad attached at boot. Plug another in during play to join. Th
 
 Peach floats, Luigi jumps higher, Mario uses standard movement and Yoshi gets one flutter per jump. Hold A as Yoshi starts descending to kick upwards. The game caches Yoshi’s model and animations from the castle grounds. The builder reads the portrait and voice sample from the supplied Kart image.
 
+### Player and object collisions
+
+All four slots participate in the native player collision pass. Each active body can make contact with teammates, enemies, pickups, doors and other interactive objects. The player who touches a star or walks through a warp door can trigger a transition for the group. A character’s special move still takes precedence over a standard punch, including Yoshi’s tongue.
+
+The extra bodies join the player list during collision detection only. The game then restores the original list before updating objects. The punch handler follows the body that was hit, including the lead player whose state is temporarily stored while an extra player moves. The engine still limits each body to four simultaneous contacts.
+
 ### Shared coins
 
 Every player adds to one course total under the top-left life portrait. Blue coins contribute five and red coins contribute two. The total stays in place when the lead changes or all pads disconnect. The normal level reset still applies. Red coin progress and short puzzle counts appear below the total for about two seconds.
@@ -114,7 +120,9 @@ Keep a copy of the stock launcher. Run live.z64 with join.dol as the launcher an
 1. Start with a single pad on port 3. Check that Peach appears with 120 stars. Add port 1 and verify that it takes the left slot.
 2. Walk apart, unplug the second player, reconnect and walk apart again. Both players should stay in view.
 3. Plug in all four. Remove a middle controller and check the portraits and characters. Take the other pads out until only port 4 remains.
-4. Try character changes and hold A after a jump. Report the level, controller order and last action for any problem.
+4. Stand on level ground with only two characters touching. Punch in each direction and check that the correct character reacts. Repeat with the other pairs.
+5. Walk through the castle entrance from each slot. In a course, collect a star with the third or fourth player and check that everyone returns together.
+6. Try character changes and hold A after a jump. Report the level, controller order and last action for any problem.
 
 ![Reconnected players moving apart](screenshots/rejoin.png)
 
@@ -126,6 +134,8 @@ Mupen64Plus-Next with simulated reports passed 46 controller configurations in s
 
 The separate PowerPC test compares 16,384 simulated calls with the stock input mapping. Physical Wii testing confirmed hot-plug on the earlier two-player build and revealed a camera issue on reconnect. This version removes the single-target lock in co-op and adds framing margin.
 
-Wii performance, audio quality, normal door transitions, interactions with enemies, water and campaign completion still need testing. Players three and four use additional actor states and a shared level progression system. Their health displays assume the assisted eight-health setting. Lead changes can reset the current action. A new player spawns near the lead, which can be awkward beside a ledge. Start on open ground.
+In all 12 ordered pairs of player slots, the intended target entered knockback and the other two players did not. The emulator harness positioned the players and sent punch inputs. In separate tests the harness positioned each player at the castle entrance in turn. All four triggered the door and reached the lobby. Players three and four each collected a star in Bob-omb Battlefield and triggered the group return to the castle. The harness placed a level star next to the test player. These tests used the unlocked file.
+
+Wii performance, audio quality, interior doors, special enemies, water and campaign completion still need testing. Players three and four use additional actor states and a shared level progression system. Their health displays assume the assisted eight-health setting. Lead changes can reset the current action. A new player spawns near the lead, which can be awkward beside a ledge. Start on open ground.
 
 The earlier two-port test source is preserved in [the first hot-plug revision](https://github.com/outdoorshower/Super-Mario64-Co-Op-ROM-Maker/tree/e3b18c4). The [two-player revision with the shared camera](https://github.com/outdoorshower/Super-Mario64-Co-Op-ROM-Maker/tree/e8d6043) uses the same four-port adapter as this build.

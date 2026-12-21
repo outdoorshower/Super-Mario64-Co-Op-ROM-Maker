@@ -39,6 +39,12 @@ assert not any(code[4096:4120])
 put(0x975000, 0x4A324750, 0, 0, 0)
 put(0x3674, jal(fn["poll"]))
 put(0x57A7C, jal(fn["step"]))
+# Hook the player collision pass and resolve the victim from its body pointer.
+assert d[0x84798:0x8479C] == bytes.fromhex("0c0b252b")
+put(0x84798, jal(fn["collidePlayers"]))
+assert d[0x16130:0x16138] == bytes.fromhex("3c1080808e11f188")
+put(0x16130, jal(fn["hitTarget"]), 0x00C08825)
+put(0x16158, 0x8E94F208)  # Keep the global attack setting independent of s0.
 # In solo the active state alternates between two buffers. Follow only the lead.
 put(0x6D524, 0x081F9B80, 0)
 put(
