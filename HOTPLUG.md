@@ -26,9 +26,11 @@ Peach floats, Luigi jumps higher, Mario uses standard movement and Yoshi gets on
 
 Wario is wider and reaches roughly Mario’s jump height in less time. The charge and shockwave use the same common-enemy list as Yoshi’s tongue. Waluigi uses a taller, narrower stance and bends his arms and knees while moving. Yoshi now looks around and moves his tail at rest.
 
-The builder adapts the local game's rig, cap textures and animations. Wario’s portrait and voice come from Mario Kart 64. Waluigi uses an adapted Kart portrait and two voice samples from Mario Party 3. These are experimental adaptations for the N64 build. The PC Character Select plugin is not required. The sound bank layout is documented by [PartyPlanner64](https://github.com/PartyPlanner64/PartyPlanner64/blob/master/packages/lib/audio/SBF0.ts).
+The builder reads both playable models from your US Mario Party 3 image. It converts the FORM meshes, indexed textures and palettes into Fast3D display lists and maps them onto the co-op game's animation skeleton. Expressions and glove poses are fixed. See [PartyPlanner64’s FORM reader](https://github.com/PartyPlanner64/PartyPlanner64/blob/master/packages/lib/models/FORM.ts) for the file format. Wario’s portrait and voice come from Mario Kart 64. Waluigi uses an adapted Kart portrait and two voice samples from Mario Party 3. These are experimental adaptations for the N64 build. The PC Character Select plugin is not required. The sound bank layout is documented by [PartyPlanner64](https://github.com/PartyPlanner64/PartyPlanner64/blob/master/packages/lib/audio/SBF0.ts).
 
-![Four players with Wario and Waluigi in the foreground](screenshots/brothers-six.png)
+![Wario and Waluigi enlarged for model inspection in the emulator](screenshots/brothers-six.png)
+
+The emulator test enlarged the two foreground models for inspection. [View their normal gameplay size](screenshots/party-gameplay.png).
 
 ## Luigi’s backflip
 
@@ -84,7 +86,7 @@ This experimental build applies a completed 120-star unlock profile to File A in
 
 ## Local build
 
-Build the standard co-op image with build.py first. Use the same US Mario Kart 64 input as the standard build for kart.z64. Supply a US Mario Party 3 image as party3.z64 or a byte-swapped .v64 for Waluigi’s voice. Use a fresh directory with this repository’s sources and an unmodified boot.dol from [Not64 20200605](https://github.com/extremscorner/not64/releases/tag/20200605). On Linux install Clang with MIPS and PowerPC targets, GNU binutils for mips-linux-gnu, Python 3, pyelftools and unicorn. Use an environment with assertions enabled.
+Build the standard co-op image with build.py first. Use the same US Mario Kart 64 input as the standard build for kart.z64. Supply a US Mario Party 3 image as party3.z64 or a byte-swapped .v64 for both character models and Waluigi’s voice. Use a fresh directory with this repository’s sources and an unmodified boot.dol from [Not64 20200605](https://github.com/extremscorner/not64/releases/tag/20200605). On Linux install Clang with MIPS and PowerPC targets, GNU binutils for mips-linux-gnu, Python 3, pyelftools and unicorn. Use an environment with assertions enabled.
 
 ```sh
 sh make-live.sh

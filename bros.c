@@ -35,11 +35,6 @@ void unpose(u32 obj, int i) {
     return;
   if (W(obj + 60) == a + 256)
     W(obj + 60) = W(a + 4);
-  if (B(a + 8)) {
-    for (int j = 0; j < 12; j += 4)
-      W(obj + 44 + j) = W(a + 12 + j);
-    B(a + 8) = 0;
-  }
 }
 #define WALK 0x04000440
 #define BASH 0x00800457
@@ -206,12 +201,6 @@ void extras(u32 obj, int i) {
   int id = B(AV + i);
   PHASE++;
   if (id >= 4) {
-    B(a + 8) = 1;
-    for (int j = 0; j < 12; j += 4)
-      W(a + 12 + j) = W(obj + 44 + j);
-    F(obj + 44) *= id == 4 ? 1.26f : 0.88f;
-    F(obj + 52) *= id == 4 ? 1.18f : 0.95f;
-    F(obj + 48) *= id == 4 ? 1.0f : 1.28f;
     jumpPhysics(id, a);
   }
   style(obj, a, id);
