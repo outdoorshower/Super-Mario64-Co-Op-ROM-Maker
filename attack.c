@@ -56,28 +56,28 @@ int target(u32 o) {
     return 0;
   }
 }
-static void position(u32 obj, float x, float y, float z) {
+void position(u32 obj, float x, float y, float z) {
   F(obj + 160) = F(obj + 32) = x;
   F(obj + 164) = F(obj + 36) = y;
   F(obj + 168) = F(obj + 40) = z;
 }
-static void scale(u32 obj, float r) {
+void scale(u32 obj, float r) {
   F(obj + 44) = F(obj + 48) = F(obj + 52) = r;
 }
 static u32 spawn(u32 parent, u32 model, u32 behavior) {
   return ((u32 (*)(u32, u32, u32))0x8029edcc)(parent, model, behavior);
 }
-static void sound(u32 id, u32 obj) {
+void sound(u32 id, u32 obj) {
   ((void (*)(u32, u32))0x8031eb00)(id | 1u, obj + 0x54);
 }
-static int mine(u32 o) {
+int mine(u32 o) {
   return active(o) && W(o + 0x20c) == TABLE + 0x2a48 && W(o + 0x110) == TAG;
 }
-static void retire(u32 o) {
+void retire(u32 o) {
   if (mine(o))
     H(o + 0x74) = 0;
 }
-static u32 effect(u32 parent, u32 model) {
+u32 effect(u32 parent, u32 model) {
   u32 o = spawn(parent, model, 0x13002a48);
   if (!o)
     return 0;
@@ -510,7 +510,9 @@ void yoshiInput(u32 ctrl, u32 body, int slot) {
   if (A.phase)
     lash(x, y, z);
 }
+extern void tickHoops(void);
 void tickShots(void) {
+  tickHoops();
   if (A.ready != TAG)
     return;
   flight();
@@ -619,7 +621,9 @@ void alignSeat(int slot) {
   H(rider + 30) = H(mount + 30);
   handPose();
 }
+extern void resetHoops(void);
 void resetPickup(void) {
+  resetHoops();
   clearRider();
   retire(C.tossed.obj);
   C.tossed.obj=0;
@@ -657,9 +661,13 @@ static void luigiTwirl(int slot) {
   F(P + 0x4c) = -1;
 }
 
+extern void playHoop(int, u32, int, int);
 extern void moves(int slot, u32 ctrl);
 RIDING int rideAction(u32 ctrl, u32 body, int slot) {
-  if (!S.valid || S.passenger != slot+1) moves(slot, ctrl);
+  if (!S.valid || S.passenger != slot + 1) {
+    playHoop(slot, ctrl, 0, 0);
+    moves(slot, ctrl);
+  }
   luigiTwirl(slot);
   if (B(AVATARS + slot) == 3) {
     recoil();
@@ -723,6 +731,7 @@ RIDING int rideAction(u32 ctrl, u32 body, int slot) {
     F(P + 84) = 16;
     return safeAction();
   }
+  playHoop(slot, ctrl, 1, A.filled || C.hand || C.waiting);
   riderInput(ctrl,body);
   W(body + 0x9c) = 2; // Renew only while seated to avoid a native stomp.
   seat(body);

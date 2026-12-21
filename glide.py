@@ -94,70 +94,7 @@ def generate(bank, pal):
     gold = (255, 203, 21)
     green = (16, 171, 80)
     gray = (156, 176, 194)
-    cmd = bytearray()
-
-    def begin():
-        cmd.clear()
-        cmd.extend(words(0xE7000000, 0, 0xB6000000, 0x23000, 0xFCFFFFFF, 0xFFFE793C))
-
-    def end():
-        cmd.extend(words(0xB7000000, 0x22000, 0xB8000000, 0))
-        return store(cmd)
-
-    def lathe(color, sections, n=7, axis="body"):
-        rings = []
-        for x, y, z, rx, rz, light in sections:
-            ring = bytearray()
-            for j in range(n):
-                t = math.tau * j / n
-                a, b = math.cos(t), math.sin(t)
-                u, v, w = x + a * rx, y, z + b * rz
-                coords = {
-                    "body": (v, w, u),
-                    "limb": (-v, -w, u),
-                    "arm": (-v, -u, -w),
-                    "foot": (w, -v, u),
-                    "ball": (u, v, w),
-                }[axis]
-                shade = light * (0.92 + 0.10 * b - 0.08 * a)
-                ring.extend(
-                    struct.pack(
-                        ">hhhHhhBBBB",
-                        *(round(k) for k in coords),
-                        0,
-                        0,
-                        0,
-                        *(min(255, round(k * shade)) for k in color),
-                        255,
-                    )
-                )
-            rings.append(ring)
-        ptr = store(b"".join(rings))
-        for i in range(len(rings) - 1):
-            cmd.extend(
-                words(0x04000000 | ((2 * n - 1) << 20) | 32 * n, ptr + 16 * n * i)
-            )
-            for j in range(n):
-                k = (j + 1) % n
-                for a, b, c in [(j, k, k + n), (j, k + n, j + n)]:
-                    cmd.extend(words(0xBF000000, 10 * a << 16 | 10 * b << 8 | 10 * c))
-
-    def oval(c, x, y, z, w, h, d, n=7, axis="body"):
-        lathe(
-            c,
-            [
-                (x, y + h * dy, z, w * r, d * r, l)
-                for dy, r, l in [
-                    (1, 0, 1.15),
-                    (0.55, 0.86, 1.1),
-                    (-0.28, 1, 0.97),
-                    (-0.8, 0.65, 0.76),
-                    (-1, 0, 0.68),
-                ]
-            ],
-            n,
-            axis,
-        )
+    begin, end, lathe, oval = primitives(store)
 
     begin()
     oval(red, 0, 64, 0, 85, 124, 71)
@@ -421,3 +358,72 @@ def add_glider(d, bank, genesis, icon):
         d[geo : geo + 4] = words(0x0E000007)
         d[geo + 84 : geo + 92] = words(0x02000000, 0x005A6000)
     bank[0x4500] = 1
+
+
+def primitives(store):
+    cmd = bytearray()
+
+    def begin():
+        cmd.clear()
+        cmd.extend(words(0xE7000000, 0, 0xB6000000, 0x23000, 0xFCFFFFFF, 0xFFFE793C))
+
+    def end():
+        cmd.extend(words(0xB7000000, 0x22000, 0xB8000000, 0))
+        return store(cmd)
+
+    def lathe(color, sections, n=7, axis="body"):
+        rings = []
+        for x, y, z, rx, rz, light in sections:
+            ring = bytearray()
+            for j in range(n):
+                t = math.tau * j / n
+                a, b = math.cos(t), math.sin(t)
+                u, v, w = x + a * rx, y, z + b * rz
+                coords = {
+                    "body": (v, w, u),
+                    "limb": (-v, -w, u),
+                    "arm": (-v, -u, -w),
+                    "foot": (w, -v, u),
+                    "ball": (u, v, w),
+                }[axis]
+                shade = light * (0.92 + 0.10 * b - 0.08 * a)
+                ring.extend(
+                    struct.pack(
+                        ">hhhHhhBBBB",
+                        *(round(k) for k in coords),
+                        0,
+                        0,
+                        0,
+                        *(min(255, round(k * shade)) for k in color),
+                        255,
+                    )
+                )
+            rings.append(ring)
+        ptr = store(b"".join(rings))
+        for i in range(len(rings) - 1):
+            cmd.extend(
+                words(0x04000000 | ((2 * n - 1) << 20) | 32 * n, ptr + 16 * n * i)
+            )
+            for j in range(n):
+                k = (j + 1) % n
+                for a, b, c in [(j, k, k + n), (j, k + n, j + n)]:
+                    cmd.extend(words(0xBF000000, 10 * a << 16 | 10 * b << 8 | 10 * c))
+
+    def oval(c, x, y, z, w, h, d, n=7, axis="body"):
+        lathe(
+            c,
+            [
+                (x, y + h * dy, z, w * r, d * r, l)
+                for dy, r, l in [
+                    (1, 0, 1.15),
+                    (0.55, 0.86, 1.1),
+                    (-0.28, 1, 0.97),
+                    (-0.8, 0.65, 0.76),
+                    (-1, 0, 0.68),
+                ]
+            ],
+            n,
+            axis,
+        )
+
+    return begin, end, lathe, oval

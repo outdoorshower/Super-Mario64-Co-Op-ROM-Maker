@@ -3,6 +3,8 @@ SECTIONS {
  .attack : { attack.o(.text* .rodata*) }
  . = 0x805a0000;
  .bros : { bros.o(.text* .rodata*) attack.o(.mounted) }
+ . = 0x805e0000;
+ .hoop : { hoop.o(.text* .rodata*) }
  . = 0x807e4000;
  .text : {
    live.o(.text .text.poll)

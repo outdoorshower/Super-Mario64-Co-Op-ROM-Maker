@@ -1,0 +1,395 @@
+// Dedicated expansion bank, loaded with zeroed player and shot state.
+typedef unsigned int u32;
+typedef unsigned short u16;
+typedef unsigned char u8;
+#define W(x) (*(volatile u32 *)(x))
+#define H(x) (*(volatile u16 *)(x))
+#define B(x) (*(volatile u8 *)(x))
+#define F(x) (*(volatile float *)(x))
+#define P 0x8033b170u
+#define AV 0x80580004u
+#define POOL 0x8033d488u
+#define END (POOL + 240 * 0x260)
+#define ACT W(P + 12)
+#define GP 0x008008a9
+#define LAND 0x0080023c
+#define BODY W(P + 136)
+#define AREA W(P + 144)
+#define BALL 7
+#define ART 0x805e5000u
+#define STORE 0x805e5200u
+#define TAG 0x484f4f50u
+extern void position(u32, float, float, float), scale(u32, float),
+    sound(u32, u32), retire(u32);
+extern int target(u32), mine(u32);
+extern u32 effect(u32, u32);
+typedef struct {
+  u32 body, area, id, held, cool, last, ready, pose, ball, mounted, push, lock;
+  float x, y, z;
+} Player;
+typedef struct {
+  u32 obj, area, life, id, owner, flare;
+  float x, y, z, dx, dy, dz;
+} Orb;
+typedef struct {
+  u32 launches, slams, bounces, walls, hits, pushes, flash, source;
+  Player p[4];
+  Orb shots[12]; // three ordinary balls, six slam balls, three mounted spells
+  u32 touched[12];
+} World;
+_Static_assert(sizeof(World) <= 0x1000, "court state");
+#define G (*(volatile World *)0x805e4000u)
+static float sn(u16 a) { return F(0x80386000u + (a >> 4) * 4); }
+static float cs(u16 a) { return F(0x80387000u + (a >> 4) * 4); }
+static int ours(u32 o) { return mine(o) && W(o + 0x114) == TAG; }
+static void drop(u32 o) {
+  if (ours(o))
+    retire(o);
+}
+static u32 create(int id) {
+  u32 obj = effect(BODY, 0x7a);
+  if (obj) {
+    W(obj + 0x114) = TAG;
+    W(obj + 20) = ART + 32 * id;
+    H(obj + 2) &= ~4;
+    scale(obj, 1);
+  }
+  return obj;
+}
+// Snapshot just the current outfit. Only one seat can charge at once.
+static void flash(int color) {
+  if (G.flash == (u32)color)
+    return;
+  if (G.flash) {
+    u32 id = G.flash - 1;
+    if (id == 0) {
+      if (G.source == (W(0x8033b410) | 0x80000000u) + 0x8090)
+        for (int k = 0; k < 2048; k += 4)
+          W(G.source + k) = W(STORE + k);
+    } else if (id <= 2) {
+      for (int k = 0; k < 48; k += 4)
+        W(G.source + k) = W(STORE + k);
+    } else {
+      u32 list = 0x805a4a00 + (id - 4) * 256;
+      for (int i = 0; i < 63 && W(list + 4 * i); i++)
+        for (int k = 0; k < 32; k += 4)
+          W(W(list + 4 * i) + k) = W(STORE + i * 32 + k);
+    }
+    G.flash = 0;
+  }
+  if (!color)
+    return;
+  int id = color - 1;
+  if (id == 0) {
+    u32 src = W(0x8033b410) | 0x80000000u;
+    if (src < 0x80010000 || src >= 0x80400000)
+      return;
+    G.source = src += 0x8090;
+    for (int k = 0; k < 2048; k += 2) {
+      u16 c = H(STORE + k) = H(src + k);
+      int r = c >> 11, g = c >> 6 & 31, b = c >> 1 & 31;
+      if (r > g + 2 || b > g + 2)
+        H(src + k) = (g << 11) | ((r > b ? r : b) << 6) | (g << 1) | (c & 1);
+    }
+  } else if (id < 3) {
+    u32 src = G.source = id == 1 ? 0x807ec000 : 0x807d0000;
+    for (int k = 0; k < 48; k += 4)
+      W(STORE + k) = W(src + k);
+    for (int k = 0; k < 16; k += 4) {
+      W(src + k) = W(STORE + 24 + k);
+      W(src + 24 + k) = k < 8 ? 0x7f7f7f00 : 0xffffff00;
+    }
+  } else {
+    u32 list = 0x805a4a00 + (id - 4) * 256;
+    for (int i = 0; i < 63 && W(list + 4 * i); i++) {
+      u32 src = W(list + i * 4);
+      for (int k = 0; k < 32; k += 2) {
+        u16 c = H(STORE + i * 32 + k) = H(src + k);
+        int r = c >> 11, g = c >> 6 & 31, b = c >> 1 & 31;
+        if ((id == 4 && r > 15 && g > 12 && b < g / 2) ||
+            (id == 5 && b > g + 5 && b > r && r > 4)) {
+          int l = id == 4 ? r : b;
+          H(src + k) = l * 0x842 + 1;
+        } else if (r < 10 && g < 10 && b > g + 2)
+          H(src + k) = id == 4 ? 0xfe01 : 0x981f;
+      }
+    }
+  }
+  G.flash = color;
+}
+void resetHoops(void) {
+  flash(0);
+  for (int i = 0; i < 4; i++)
+    drop(G.p[i].ball);
+  for (int i = 0; i < 12; i++)
+    drop(G.shots[i].obj);
+  for (u32 i = 0x805e4000; i < 0x805e5000; i += 4)
+    W(i) = 0;
+}
+static int launch(int slot, int id, u16 yaw, int slam) {
+  int lo = slam ? 3 : id == BALL ? 0 : 9, hi = lo + (slam ? 6 : 3);
+  for (int j = lo; j < hi; j++) {
+    volatile Orb *q = &G.shots[j];
+    if (ours(q->obj))
+      continue;
+    u32 o = create(id);
+    if (!o)
+      return 0;
+    G.touched[j] = 0;
+    q->obj = o;
+    q->area = AREA;
+    q->id = id;
+    q->owner = slot;
+    q->flare = 0;
+    q->life = slam ? 52 : 108;
+    float s = sn(yaw), c = cs(yaw);
+    q->x = F(P + 60) + 42 * s;
+    q->z = F(P + 68) + 42 * c;
+    q->y = F(P + 64) + (slam ? 35 : 91);
+    q->dx = s * (slam ? 28 : 39);
+    q->dz = c * (slam ? 28 : 39);
+    q->dy = slam ? 23 : 5;
+    position(o, q->x, q->y, q->z);
+    H(o + 28) = yaw;
+    G.launches++;
+    return 1;
+  }
+  return 0;
+}
+static int reflect(volatile Orb *q) {
+  struct {
+    float x, y, z, offset, radius;
+    u32 count, faces[4];
+  } w;
+  w.x = q->x;
+  w.y = q->y;
+  w.z = q->z;
+  w.offset = 0;
+  w.radius = 34;
+  w.count = 0;
+  if (((int (*)(void *))0x80380e8c)(&w) <= 0 || !(w.count & 0xffff))
+    return 0;
+  q->x = w.x;
+  q->z = w.z;
+  u32 f = w.faces[0];
+  if (f < 0x80000000u || f >= 0x807fffc0u)
+    return 0;
+  float nx = F(f + 28), nz = F(f + 36), dot = q->dx * nx + q->dz * nz;
+  if (dot >= 0)
+    return 0;
+  q->dx -= 2 * dot * nx;
+  q->dz -= 2 * dot * nz;
+  G.walls++;
+  return 1;
+}
+// Resolve knockback from current velocity even after a ricochet.
+static u16 direction(volatile Orb *q) {
+  float best = -100;
+  u16 yaw = 0;
+  for (int k = 0; k < 65536; k += 4096) {
+    float dot = sn(k) * q->dx + cs(k) * q->dz;
+    if (dot > best) {
+      best = dot;
+      yaw = k;
+    }
+  }
+  return yaw;
+}
+static int near(float x, float y, float z, float r) {
+  return x * x + z * z < r * r && y < 103 && y > -103;
+}
+void tickHoops(void) {
+  int tint = 0;
+  for (int i = 0; i < 4; i++) {
+    volatile Player *p = &G.p[i];
+    if (!p->ready || p->area != AREA || p->id != B(AV + i)) {
+      drop(p->ball);
+      p->ball = p->body = p->held = 0;
+      continue;
+    }
+    p->ready = 0;
+    if (p->mounted && p->held >= 15 && !(p->held & 4) && p->id != BALL)
+      tint = p->id + 1;
+  }
+  flash(tint);
+  int alive = 0;
+  for (int j = 0; j < 12; j++) {
+    volatile Orb *q = &G.shots[j];
+    u32 o = q->obj;
+    if (!o)
+      continue;
+    if (!ours(o) || q->area != AREA || !--q->life || q->y < -10500) {
+      drop(o);
+      q->obj = 0;
+      continue;
+    }
+    if (q->flare) {
+      scale(o, 0.5f + q->life * .35f);
+      H(o + 28) += 0x2000;
+      continue;
+    }
+    q->x += q->dx;
+    q->z += q->dz;
+    q->y += q->dy;
+    q->dy -= 2.7f;
+    reflect(q);
+    u32 floor = 0;
+    float h = ((float (*)(float, float, float, u32 *))0x80381900)(
+        q->x, q->y + 35, q->z, &floor);
+    if (floor && q->dy < 0 && q->y < h + 32) {
+      q->y = h + 32;
+      q->dy = 19;
+      G.bounces++;
+    }
+    position(o, q->x, q->y, q->z);
+    if (q->id == BALL)
+      H(o + 26) += 0x1140;
+    else
+      H(o + 28) += 0x700;
+    if (q->life < 7)
+      scale(o, q->life * .15f);
+    alive |= 1 << j;
+    if (q->id == BALL || !q->id)
+      for (int i = 0; i < 4; i++) {
+        volatile Player *p = &G.p[i];
+        if ((G.touched[j] & (1u << i)) || !p->body || p->mounted ||
+            i == q->owner || p->lock || p->push ||
+            (G.p[q->owner].mounted && p->id == 3))
+          continue;
+        if (near(p->x - q->x, p->y + 72 - q->y, p->z - q->z, 90)) {
+          G.touched[j] |= 1u << i;
+          p->push = direction(q) + 1u;
+          G.pushes++;
+        }
+      }
+  }
+  if (!alive)
+    return;
+  // Scan the enemy pool once per frame, even during a slam.
+  for (u32 m = POOL; m < END; m += 0x260) {
+    if (!target(m) || W(m + 0x134))
+      continue;
+    for (int j = 0; j < 12; j++) {
+      if (!(alive & (1 << j)))
+        continue;
+      volatile Orb *q = &G.shots[j];
+      if (!near(F(m + 160) - q->x, F(m + 164) + 60 - q->y, F(m + 168) - q->z,
+                102))
+        continue;
+      W(m + 0x134) = 0xc001;
+      G.hits++;
+      if (q->id != BALL && q->id != 0) {
+        sound(0x50558080, q->obj);
+        q->flare = 1;
+        q->life = 7;
+      } else {
+        F(m + 0xb8) = 32;
+        H(m + 0xca) = direction(q);
+        sound(0x502c8080, q->obj);
+        drop(q->obj);
+        q->obj = 0;
+      }
+      alive &= ~(1 << j);
+      break;
+    }
+  }
+}
+int hoopPose(int i) {
+  volatile Player *p = &G.p[i];
+  if (p->id != BALL || !p->body)
+    return 0;
+  if (ACT == LAND && p->last == GP)
+    W(P + 8) = 1; // Dust only, before particles spawn.
+  if (ACT == GP)
+    return 16;
+  return p->pose;
+}
+void playHoop(int i, u32 ctrl, int seat, int occupied) {
+  volatile Player *p = &G.p[i];
+  int id = B(AV + i);
+  if (p->body != BODY || p->area != AREA || p->id != id || p->mounted != seat) {
+    drop(p->ball);
+    p->ball = p->held = p->cool = p->pose = p->push = p->lock = p->last = 0;
+  }
+  p->mounted = seat;
+  p->body = BODY;
+  p->area = AREA;
+  p->id = id;
+  p->ready = 1;
+  p->x = F(P + 60);
+  p->y = F(P + 64);
+  p->z = F(P + 68);
+  int valid =
+      ACT && ((ACT & 0x1c0) < 0xc0 || ACT == 0x00800380 || ACT == 0x00800457) &&
+      !W(P + 124) && !W(P + 132) && H(P + 174) >= 0x100;
+  if (p->lock)
+    p->lock--;
+  if (p->push) {
+    u16 a = p->push - 1;
+    p->push = 0;
+    if (valid && !seat && ACT != GP && ACT != LAND) {
+      ((int (*)(u32, u32, u32))0x80252cf4)(P, 0x0100088c, 0);
+      H(P + 46) = a;
+      F(P + 84) = 30;
+      F(P + 76) = 15;
+      F(P + 72) = F(P + 88) = 30 * sn(a);
+      F(P + 80) = F(P + 92) = 30 * cs(a);
+      p->lock = 20;
+    }
+  }
+  if (id == 3 || id == 6 || (!seat && id != BALL))
+    return;
+  if (p->cool)
+    p->cool--;
+  if (p->pose)
+    p->pose--;
+  if (id == BALL && !seat && ACT == LAND && p->last == GP) {
+    for (int k = 3; k < 9; k++) {
+      drop(G.shots[k].obj);
+      G.shots[k].obj = 0;
+    }
+    for (int k = 0; k < 6; k++)
+      launch(i, id, H(P + 46) + k * 10923, 1);
+    G.slams++;
+    sound(0x502c8080, BODY);
+    p->cool = 16;
+    p->pose = 8;
+  }
+  p->last = ACT;
+  if (!valid || occupied || ACT == GP || ACT == LAND) {
+    p->held = 0;
+  } else if (H(ctrl + 16) & 0x4000) {
+    if (p->held || (H(ctrl + 18) & 0x4000))
+      p->held = (p->held == 63 ? 32 : p->held + 1);
+  } else {
+    if (p->held >= (id == BALL ? 1 : 15) && !p->cool &&
+        launch(i, id, H(P + 46), 0)) {
+      p->cool = id == BALL ? 18 : 12;
+      if (id == BALL)
+        p->pose = 10;
+      sound(id == BALL ? 0x306e2080 : 0x50558080, BODY);
+    }
+    p->held = 0;
+  }
+  if (id != BALL)
+    return;
+  if (!valid || occupied || p->cool || ACT == LAND ||
+      (seat && !p->held && W(0x80594148))) {
+    drop(p->ball);
+    p->ball = 0;
+    return;
+  }
+  if (!ours(p->ball))
+    p->ball = create(BALL);
+  if (p->ball) {
+    u16 a = H(P + 46);
+    int up = ACT == GP || p->held > 10;
+    float side = up ? 0 : 80, front = up ? 53 : 37;
+    float y = up ? 182 : seat ? 88 : 34 + 74 * sn(H(p->ball + 26) & 0x7fff);
+    position(p->ball, p->x + side * cs(a) + front * sn(a), p->y + y,
+             p->z + front * cs(a) - side * sn(a));
+    H(p->ball + 26) += 0x1000;
+    if (up)
+      p->pose = 14;
+  }
+}

@@ -147,6 +147,10 @@ def convert(bank, c, tall):
                 (r >> 3) << 11 | (g >> 3) << 6 | (blue >> 3) << 1 | 1,
             )
         textures.append((w, h, store(colors), store(b[17:])))
+    # Palette addresses for reversible mounted charge flashes.
+    assert len(textures)<63
+    for i,(_,_,addr,_) in enumerate(textures):
+        struct.pack_into(">I",bank,0x4a00+tall*256+4*i,addr)
     scale = 4.5 if tall else 3.55
     meshes = dict(parts(c))
 

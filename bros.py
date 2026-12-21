@@ -207,4 +207,6 @@ def install(d, k, art, fn, party, genesis=None):
         from glide import add_glider
 
         add_glider(d, bank, genesis, life_icon)
+    from court import install_court
+    install_court(d,bank,genesis)
     d[0xA10000:0xA50000] = bank

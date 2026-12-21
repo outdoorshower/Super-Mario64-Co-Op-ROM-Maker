@@ -15,12 +15,15 @@ typedef unsigned char u8;
 
 u32 icon(u8 id) {
   static const u32 icons[] = {0x02007000, 0x02007200, 0x02018a10, 0x807e7200,
-                              0x805a4000, 0x805a4200, 0x805a4600};
-  return icons[id < 7 ? id : 0];
+                              0x805a4000, 0x805a4200, 0x805a4600, 0x805a4800};
+  return icons[id < 8 ? id : 0];
 }
 static int model(u32 graph, int i) {
   u8 id = B(AV + i);
-  H(graph + 30) = id == 6 ? 5 + B(META(i) + 44) : id >= 3 ? id - 1 : id;
+  H(graph + 30) = id == 7   ? 7
+                  : id == 6 ? 5 + B(META(i) + 44)
+                  : id >= 3 ? id - 1
+                            : id;
   return 0;
 }
 int select1(int run, u32 graph) { return model(graph, 0); }
@@ -336,6 +339,7 @@ static void style(u32 obj, u32 a, int id) {
     H(obj + 26) = 4100;
   }
 }
+extern int hoopPose(int i);
 extern int riderPose(u32 body);
 void extras(u32 obj, int i) {
   u32 a = META(i);
@@ -343,6 +347,17 @@ void extras(u32 obj, int i) {
   int id = B(AV + i);
   PHASE++;
   int pose = riderPose(obj);
+  int lift = hoopPose(i);
+  if (lift) {
+    u32 v = frame(obj, a);
+    if (!v)
+      return;
+    for (int j = 5; j <= 9; j += 4) {
+      ROT(j, 2) -= lift * 1100;
+      ROT(j + 1, 2) += lift * 300;
+    }
+    return;
+  }
   if (pose) {
     u32 v = frame(obj, a);
     if (!v)

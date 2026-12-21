@@ -13,7 +13,7 @@ Use one to four wired GameCube controllers. The game reads the ports in numerica
 
   ![Four-player HUD with the portraits and counters at the screen edges](screenshots/corners.png)
 
-Leave at least one pad attached at boot. Plug another in during play to join. The remaining players move up when a pad leaves. Unplugging the last pad leaves the lead on screen. Play continues. The gray D-pad cycles through available characters. The cycle is Peach, Luigi, Mario, Yoshi, Wario, Waluigi, then Knuckles when enabled. It skips anyone another player is using. With Knuckles enabled, tap left twice from solo Peach for Waluigi or three times for Wario.
+Leave at least one pad attached at boot. Plug another in during play to join. The remaining players move up when a pad leaves. Unplugging the last pad leaves the lead on screen. Play continues. The gray D-pad cycles through available characters. The cycle is Peach, Luigi, Mario, Yoshi, Wario, Waluigi, then Knuckles and the basketball player when enabled. It skips anyone another player is using. In the eight-character roster, tap left three times from solo Peach for Waluigi or four times for Wario.
 
 Peach floats, Luigi jumps higher, Mario uses standard movement and Yoshi gets one flutter per jump. Stand still to see Yoshi look around with both boots planted. Tap A for a jump. Hold A as Yoshi starts descending to kick upwards. His legs run at double speed during the flutter, then settle back into a landing pose. The game caches Yoshi’s model and animations from the castle grounds. The builder reads the portrait and voice sample from the supplied Kart image.
 
@@ -23,9 +23,15 @@ All four slots participate in the native player collision pass. Each active body
 
 The extra bodies join the player list during collision detection only. The game then restores the original list before updating objects. The punch handler follows the body that was hit, including the lead player whose state is temporarily stored while an extra player moves. The engine still limits each body to four simultaneous contacts.
 
+### Basketball player
+
+Tap **D-pad left** once from solo Peach. Look for the red jersey with a horned crest. Press and release **B** to shoot in the direction you face, on foot or on Yoshi. The usual close-range grab still works. When carrying something, throw it first. Normal basketball shots have an 18-tick cooldown and a limit of three in play. A blocked shot is not queued.
+
+Jump and press **Z** in the air to slam. Six basketballs spread out on landing, separately from the three normal shots. A second slam replaces the first burst. The balls push teammates without dealing direct damage. Watch for ledges.
+
 ### Knuckles
 
-Tap **D-pad left** once from Peach to select Knuckles if he is free. The first jump uses the standard jump height. Each player has independent steering and charge state.
+Tap **D-pad left** twice from solo Peach to select Knuckles if he is free. The first jump uses the standard jump height. Each player has independent steering and charge state.
 
 | Input | Move |
 | --- | --- |
@@ -101,6 +107,8 @@ You can also jump onto Yoshi’s back on the way down. One teammate can ride at 
 
 While riding, tap **B** to swing an arm. The punch hits nearby enemies on all sides once per swing. Face a wall and punch close to it to push both players backward. The rider stays seated and teammates are safe from the punch.
 
+Empty-handed riders can hold **B** through the punch for half a second, then release to shoot once. Mario fires red, Luigi green, Wario yellow and Waluigi purple. Peach’s skirt flashes green and she throws a turnip. Turnips can push teammates. Aim with Yoshi before release. Shots rebound from walls and the floor and expire after a few seconds. Knuckles keeps the ordinary mounted punch.
+
 When Yoshi catches a supported enemy, the rider holds it. Turn Yoshi to aim. The rider can tap **B** to throw the catch forward, or Yoshi can tap **B** to fire the usual three fireballs. Either move spends the catch. If the rider jumps off first, Yoshi keeps the charge. Teammates, bosses and collectibles do not become ammunition.
 
 Start on open ground. A controller roster change clears the seat, as do area changes, low ceilings and entering swimming or scripted actions. Dismount before going through doors. Use a fresh boot for this build.
@@ -111,7 +119,7 @@ Start on open ground. A controller roster change clears the seat, as do area cha
 
 1. Face a nearby enemy and tap **B**. A pink tongue reaches forward. Without a rider, a caught enemy shrinks into Yoshi’s mouth and his cheeks puff out.
 2. Turn toward another group and tap **B** again. Three fireballs spread left, center and right. Each supported enemy hit drops a yellow coin. A miss leaves the tongue ready for another try.
-3. In solo play, start as Peach and tap D-pad left three times to select Yoshi. With all four players connected from launch, the fourth pad starts as Yoshi.
+3. In solo play, start as Peach and tap D-pad right three times to select Yoshi. With all four players connected from launch, the fourth pad starts as Yoshi.
 
 | Reach | Three-way fire |
 | --- | --- |

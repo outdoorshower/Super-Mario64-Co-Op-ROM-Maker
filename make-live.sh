@@ -2,8 +2,10 @@ set -eu
 clang -target mips-unknown-elf -EB -march=mips3 -mabi=32 -mno-abicalls -G0 -fno-pic -O2 -ffreestanding -ffunction-sections -fno-builtin -c live.c -o live.o
 clang -target mips-unknown-elf -EB -march=mips3 -mabi=32 -mno-abicalls -G0 -fno-pic -Os -ffreestanding -ffunction-sections -fno-builtin -c attack.c -o attack.o
 clang -target mips-unknown-elf -EB -march=mips3 -mabi=32 -mno-abicalls -G0 -fno-pic -Os -ffreestanding -ffunction-sections -fno-builtin -c bros.c -o bros.o
-mips-linux-gnu-ld -T link.ld -e poll live.o attack.o bros.o -o live.elf
+clang -target mips-unknown-elf -EB -march=mips3 -mabi=32 -mno-abicalls -G0 -fno-pic -Os -ffreestanding -ffunction-sections -fno-builtin -c hoop.c -o hoop.o
+mips-linux-gnu-ld -T link.ld -e poll live.o attack.o bros.o hoop.o -o live.elf
 mips-linux-gnu-objcopy -j .text -j .rodata -O binary live.elf live.bin
 mips-linux-gnu-nm live.elf | awk '$2=="T"{print $3,$1}' > offsets.txt
 mips-linux-gnu-objcopy -j .attack -O binary live.elf attack.bin
 mips-linux-gnu-objcopy -j .bros -O binary live.elf bros.bin
+mips-linux-gnu-objcopy -j .hoop -O binary live.elf hoop.bin

@@ -180,7 +180,7 @@ static void choose(int i, u32 buttons) {
     return; // A dismounts before a passenger can change character.
   if (!(buttons & 0x300))
     return;
-  int id = B(SLOTS + 4 + i), n = YOK == VALID ? (B(0x805a4500) ? 7 : 6) : 3;
+  int id = B(SLOTS + 4 + i), n = YOK == VALID ? (B(0x805a4500) ? 8 : 6) : 3;
   for (int k = 0; k < n; k++) {
     id += buttons & 0x100 ? 1 : -1;
     if (id == n)
@@ -311,6 +311,7 @@ void poll(void) {
       W(a) = 0;
     ((void (*)(u32, u32, u32))0x80278504)(0x80590000, 0xa00000, 0xa04000);
     ((void (*)(u32, u32, u32))0x80278504)(0x805a0000, 0xa10000, 0xa50000);
+    ((void (*)(u32, u32, u32))0x80278504)(0x805e0000, 0xa80000, 0xaa0000);
     B(0x802ac597u) = 1;
   }
   unlock();
