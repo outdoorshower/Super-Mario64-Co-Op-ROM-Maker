@@ -13,7 +13,7 @@ Use one to four wired GameCube controllers. The game reads the ports in numerica
 
   ![Four-player HUD with the portraits and counters at the screen edges](screenshots/corners.png)
 
-Leave at least one pad attached at boot. Plug another in during play to join. The remaining players move up when a pad leaves. Unplugging the last pad leaves the lead on screen. Play continues. The gray D-pad cycles through available characters. The cycle is Peach, Luigi, Mario, Yoshi, Wario, Waluigi. It skips anyone another player is using. From a solo Peach start, tap left once for Waluigi or twice for Wario.
+Leave at least one pad attached at boot. Plug another in during play to join. The remaining players move up when a pad leaves. Unplugging the last pad leaves the lead on screen. Play continues. The gray D-pad cycles through available characters. The cycle is Peach, Luigi, Mario, Yoshi, Wario, Waluigi, then Knuckles when enabled. It skips anyone another player is using. With Knuckles enabled, tap left twice from solo Peach for Waluigi or three times for Wario.
 
 Peach floats, Luigi jumps higher, Mario uses standard movement and Yoshi gets one flutter per jump. Hold A as Yoshi starts descending to kick upwards. The game caches Yoshi’s model and animations from the castle grounds. The builder reads the portrait and voice sample from the supplied Kart image.
 
@@ -22,6 +22,25 @@ Peach floats, Luigi jumps higher, Mario uses standard movement and Yoshi gets on
 All four slots participate in the native player collision pass. Each active body can make contact with teammates, enemies, pickups, doors and other interactive objects. The player who touches a star or walks through a warp door can trigger a transition for the group. A character’s special move still takes precedence over a standard punch, including Yoshi’s tongue.
 
 The extra bodies join the player list during collision detection only. The game then restores the original list before updating objects. The punch handler follows the body that was hit, including the lead player whose state is temporarily stored while an extra player moves. The engine still limits each body to four simultaneous contacts.
+
+### Knuckles
+
+Tap **D-pad left** once from Peach to select Knuckles if he is free. The first jump uses the standard jump height. Each player has independent steering and charge state.
+
+| Input | Move |
+| --- | --- |
+| Tap B on the ground | Punch |
+| Keep holding B after the punch | Curl into a spinning ball. Release B to launch. Charge builds for up to about 1.6 seconds. |
+| Crouch and press B while running | Launch immediately without waiting for a full charge |
+| Jump and press B in the air | Glide forward with a slow descent until contact |
+
+Use the stick to steer the glide and rolling attack. The roll uses the game’s ground slide, so a wall can stop it and an edge can interrupt it.
+
+![Knuckles beside Mario at normal gameplay size](screenshots/glider.png)
+
+[Close-up with the model enlarged for inspection](screenshots/glider-detail.png). The emulator harness selected Knuckles with the D-pad and tested the punch, glide, charged launch and running crouch launch in each slot. Wii testing is pending.
+
+The builder reads the life icon and palette from a local Genesis cartridge image. The model uses a new low-poly mesh on the existing skeleton. The audio combines a synthesized jump chirp with spin and launch effects. The [Sonic Retro disassembly](https://github.com/sonicretro/skdisasm/blob/master/sonic3k.asm) documents the cartridge layout. No cartridge image is included.
 
 ### Shared coins
 
@@ -108,12 +127,12 @@ Build the standard co-op image with build.py first. Use the same US Mario Kart 6
 
 ```sh
 sh make-live.sh
-python3 install.py standard.z64 live.z64 kart.z64 party3.z64
+python3 install.py standard.z64 live.z64 kart.z64 party3.z64 "Sonic & Knuckles.bin"
 python3 adapter.py boot.dol join.dol
 python3 check.py
 ```
 
-Keep a copy of the stock launcher. Run live.z64 with join.dol as the launcher and 8 MiB of emulated RDRAM. The adapter only reports wired ports to an image carrying the matching request word. Without that signal the game defaults to two players. Use a fresh boot for each build. Loading an older emulator state can restore older code.
+The optional final input is the standalone 2 MiB US Genesis Sonic & Knuckles dump. Omit it for the six-character roster. Keep a copy of the stock launcher. Run live.z64 with join.dol as the launcher and 8 MiB of emulated RDRAM. The adapter only reports wired ports to an image carrying the matching request word. Without that signal the game defaults to two players. Use a fresh boot for each build. Loading an older emulator state can restore older code.
 
 ## Test sequence
 

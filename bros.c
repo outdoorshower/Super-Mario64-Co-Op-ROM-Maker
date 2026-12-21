@@ -14,13 +14,13 @@ typedef unsigned char u8;
 #define YAW H(P + 46)
 
 u32 icon(u8 id) {
-  static const u32 icons[] = {0x02007000, 0x02007200, 0x02018a10,
-                              0x807e7200, 0x805a4000, 0x805a4200};
-  return icons[id < 6 ? id : 0];
+  static const u32 icons[] = {0x02007000, 0x02007200, 0x02018a10, 0x807e7200,
+                              0x805a4000, 0x805a4200, 0x805a4600};
+  return icons[id < 7 ? id : 0];
 }
 static int model(u32 graph, int i) {
   u8 id = B(AV + i);
-  H(graph + 30) = id >= 3 ? id - 1 : id;
+  H(graph + 30) = id == 6 ? 5 + B(META(i) + 44) : id >= 3 ? id - 1 : id;
   return 0;
 }
 int select1(int run, u32 graph) { return model(graph, 0); }
@@ -58,15 +58,144 @@ static int jump(u32 act) {
   unsigned n = act & 511;
   return (n >= 0x80 && n <= 0x88) || n == 0x8c;
 }
+#define DIVE 0x0188088a
+#define ROLL 0x0080045a
+#define PUNCH 0x00800380
+#define IDLE 0x0c400201
+#define CHARGE B(a + 40)
+#define SPIN H(a + 42)
+#define BALL B(a + 44)
+#define POWER B(a + 45)
+static void effect(u32 sound) {
+  ((void (*)(u32, u32))0x8031eb00)(sound, W(P + 136) + 84);
+}
+static void steer(u32 a, int limit) {
+  int diff = (short)(H(P + 36) - DIR);
+  if (F(P + 32) > 5)
+    DIR += diff > limit ? limit : diff < -limit ? -limit : diff;
+  YAW = DIR;
+}
+static void drive(float v) {
+  SPEED = v;
+  H(P + 56) = YAW;
+  F(P + 72) = F(P + 88) = v * F(0x80386000u + (YAW >> 4) * 4);
+  F(P + 80) = F(P + 92) = v * F(0x80387000u + (YAW >> 4) * 4);
+}
+static void rollStart(u32 a, int level) {
+  DIR = YAW;
+  POWER = level;
+  DASH = 15 + level / 2;
+  CHARGE = 0;
+  action(ROLL);
+  effect(0x04568081);
+}
+static void glider(u32 a, u32 ctrl) {
+  int held = H(ctrl + 16), pressed = H(ctrl + 18);
+  u32 act = ACT;
+  int crouch = (act & 0x8000) || act == 0x04808459;
+  int ground = act == WALK || act == IDLE || act == PUNCH || act == BASH ||
+               act == 0x04000442 || (act & 0x400000) || act == 0x0c000203;
+  BALL = 0;
+  if (W(P + 124) || act & (0x1000 | 0x2000 | 0x4000 | 0x20000)) {
+    CHARGE = DASH = 0;
+    return;
+  }
+  if (act != ROLL)
+    DASH = 0;
+  if (jump(act) && (pressed & 0x4000)) {
+    action(DIVE);
+    H(ctrl + 18) &= ~0x4000;
+  }
+  if (ACT == DIVE) {
+    if (LAST != DIVE) {
+      DIR = YAW;
+      effect(0x04568081);
+    }
+    CHARGE = 0;
+    steer(a, 870);
+    drive(42);
+    VY = -3.5f;
+    H(P + 44) = 0;
+    return;
+  }
+  if (!DASH && (pressed & 0x4000) && (ground || crouch) && !(act & 0x800)) {
+    if (crouch || (held & 0x2000)) {
+      rollStart(a, 24);
+      H(ctrl + 18) &= ~0x4000;
+    } else {
+      CHARGE = 1;
+      if (act == WALK && SPEED > 12) {
+        action(BASH);
+        H(P + 24) = 1;
+        H(ctrl + 18) &= ~0x4000;
+      }
+    }
+  }
+  if (CHARGE) {
+    if (!ground || (pressed & 0x8000))
+      CHARGE = 0;
+    else if (!(held & 0x4000)) {
+      if (CHARGE >= 10)
+        rollStart(a, CHARGE);
+      CHARGE = 0;
+    } else {
+      if (CHARGE < 48)
+        CHARGE++;
+      if (CHARGE >= 10) {
+        if (CHARGE == 10)
+          DIR = YAW;
+        if ((CHARGE == 10 || CHARGE == 22 || CHARGE == 34 || CHARGE == 47))
+          effect(0x04378081);
+        if (ACT != IDLE)
+          action(IDLE);
+        drive(0);
+        steer(a, 1800);
+        H(ctrl) = H(ctrl + 2) = 0;
+        F(ctrl + 4) = F(ctrl + 8) = F(ctrl + 12) = 0;
+      }
+    }
+  }
+  if (DASH && ACT == ROLL) {
+    steer(a, 700);
+    drive(43 + POWER * .55f + DASH * .55f);
+    FLAGS |= 0x200000;
+    impactEnemies(0);
+  }
+}
+static void glidePose(u32 a, u32 obj) {
+  if (ACT == DIVE) {
+    VY = -3.5f;
+    H(obj + 26) = 0;
+    H(P + 44) = 0;
+  }
+  if (ACT != ROLL)
+    DASH = 0;
+  if (CHARGE >= 10 && ACT != IDLE)
+    CHARGE = 0;
+  BALL = DASH || CHARGE >= 10;
+  if (BALL) {
+    SPIN += DASH ? 12500 : 2600 + CHARGE * 170;
+    H(obj + 26) = SPIN;
+    H(obj + 28) = DIR;
+    F(obj + 36) = F(P + 64) + 51;
+    FX |= 1;
+  }
+  if (DASH && !--DASH) {
+    drive(24);
+    action(WALK);
+  }
+}
+
 void moves(int i, u32 ctrl) {
   u32 a = META(i);
   int id = B(AV + i);
   if (CHAR != id || W(a) != W(P + 136)) {
-    DASH = PHASE = LAST = 0;
+    BALL = CHARGE = DASH = PHASE = LAST = 0;
     CHAR = id;
   }
   if (!(ACT & 0x800))
     USED = 0;
+  if (id == 6) glider(a, ctrl);
   if (id == 5 && !USED && jump(ACT) && (H(ctrl + 18) & 0x8000)) {
     USED = 1;
     action(0x03000881);
@@ -203,6 +332,7 @@ void extras(u32 obj, int i) {
   if (id >= 4) {
     jumpPhysics(id, a);
   }
+  if (id == 6) glidePose(a, obj);
   style(obj, a, id);
 }
 

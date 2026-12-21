@@ -173,7 +173,7 @@ def life_icon(pixels, width, height):
     return struct.pack(">256H", *out)
 
 
-def install(d, k, art, fn, party):
+def install(d, k, art, fn, party, genesis=None):
     assert not any(d[0xA10000:0xA70000])
     bank = bytearray(0x40000)
     code = Path("bros.bin").read_bytes()
@@ -203,4 +203,8 @@ def install(d, k, art, fn, party):
             life_icon(waluigi_face(mp), 24, 30) if j else portrait(art, "wario")
         )
     d[0x977200:0x977400] = portrait(art, "yoshi")
+    if genesis:
+        from glide import add_glider
+
+        add_glider(d, bank, genesis, life_icon)
     d[0xA10000:0xA50000] = bank

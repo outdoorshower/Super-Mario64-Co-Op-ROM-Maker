@@ -12,6 +12,8 @@ This unofficial **Nintendo 64 mod builder** produces a single 16 MiB image for l
 
 [Build the experimental one-to-four player version](HOTPLUG.md). Start solo as Peach or plug in up to four wired GameCube controllers. The lowest port leads. The other players move up when someone leaves. The shared star total sits above the first portrait. Back up saves before testing because this build applies 120 stars to File A.
 
+With a local Sonic & Knuckles cartridge dump, [Knuckles](HOTPLUG.md#knuckles) can glide, charge a spin dash and steer while rolling.
+
 The experimental roster includes [Wario and Waluigi](HOTPLUG.md#wario-and-waluigi). Their models and textures come from your Mario Party 3 image. Run and press **B** for Wario’s shoulder charge. As Waluigi, tap **A** again in midair for an extra jump.
 
 As Yoshi, tap **B** to [pick up or swap a rider](HOTPLUG.md#riding-yoshi), or aim at an enemy to swallow it. [Crouch and press B](HOTPLUG.md#crouch-crawl-and-flip) for a tail spin. When his cheeks puff up, tap **B** again for [three-way fire](HOTPLUG.md#yoshis-b-attack).
