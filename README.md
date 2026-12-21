@@ -1,4 +1,4 @@
-# Mario 2 Jugadores
+# Super Mario64 Co-Op ROM Maker!
 
 **Two players · one camera · Peach, Luigi and Mario**
 
