@@ -26,6 +26,8 @@ typedef struct {
   u32 yaw, owner, body;
   Shot fire[3];
   u32 eaten, shots, charge, queued;
+  u32 bumped;
+  float originX, originY, originZ, extent;
 } Attack;
 #define A (*(volatile Attack *)0x80594000u)
 static float absolute(float f) { return f < 0 ? -f : f; }
@@ -102,6 +104,7 @@ static void release(void) {
   if (active(A.held) && W(A.held + 0x110) == TAG)
     H(A.held + 0x74) = 0;
   A.held = 0;
+  A.extent = 0;
   A.phase = 0;
   A.queued = 0;
 }
@@ -236,6 +239,10 @@ static void lash(float x, float y, float z) {
     cheeks(A.filled ? 8 : 0);
     return;
   }
+  A.originX = x;
+  A.originY = y;
+  A.originZ = z;
+  A.extent = t <= 8 && mine(A.tongue) ? len : 0;
   if (mine(A.tongue)) {
     u32 o = A.tongue;
     position(o, x + 32 * A.dx, y + 134, z + 32 * A.dz);
@@ -298,6 +305,7 @@ void yoshiInput(u32 ctrl, u32 body, int slot) {
         scale(A.tongue, 1);
       }
       sound(0x306e2080, body);
+      A.bumped = 0;
       A.phase = 1;
     }
   }
@@ -402,12 +410,38 @@ static void snapshot(u32 body, int slot) {
   if (S.passenger)
     seat(S.riderBody);
 }
+// Only touch a teammate during their own turn. Never use a damage action,
+// and leave the seat, pickups, scripted movement and fire projectiles alone.
+void stopBumps(void) { A.bumped = 15; }
+static void tongueBump(int slot) {
+  if (A.ready != TAG || !A.phase || A.extent <= 0 || A.area != W(P + 0x90) ||
+      A.owner == slot || B(AVATARS + A.owner) != 3 ||
+      (A.bumped & (1u << slot)) || (S.valid && S.passenger == slot + 1) ||
+      !eligible() || W(P + 12) == 0x008008a9 || H(P + 0x26))
+    return;
+  float x = F(P + 60) - A.originX, z = F(P + 68) - A.originZ;
+  float forward = x * A.dx + z * A.dz;
+  if (forward < 20 || forward > A.extent + 68 ||
+      absolute(x * A.dz - z * A.dx) > 68 ||
+      absolute(F(P + 64) - A.originY) > 110)
+    return;
+  A.bumped |= 1u << slot;
+  W(P + 0x10) = W(P + 12);
+  W(P + 12) = FREEFALL;
+  W(P + 0x18) = W(P + 0x1c) = 0;
+  H(P + 0x2e) = A.yaw;
+  F(P + 0x54) = 15;
+  F(P + 0x48) = A.dx * 15;
+  F(P + 0x50) = A.dz * 15;
+  F(P + 0x4c) = 22;
+}
 int rideAction(u32 ctrl, u32 body, int slot) {
   if (B(AVATARS + slot) == 3) {
     int result = safeAction();
     snapshot(body, slot);
     return result;
   }
+  tongueBump(slot);
   if (!S.valid)
     return safeAction();
   if (++S.age > 6 || B(AVATARS + S.mount) != 3 || S.area != W(P + 0x90)) {

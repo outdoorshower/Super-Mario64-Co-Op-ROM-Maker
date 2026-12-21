@@ -120,7 +120,9 @@ static void getYoshi(void) {
   YOK = VALID;
 }
 // Snapshot every outgoing player before moving survivors to lower HUD slots.
+extern void stopBumps(void);
 static void layout(u8 mask) {
+  stopBumps(); // Ignore an in-flight tongue when ports change.
   W(0x80594100) = 0; // Drop the passenger before controller slots move.
   u8 bits[4], ids[4], used = 0, rest = mask;
   for (int i = 0; i < 4; i++) {
@@ -202,6 +204,7 @@ static void before(u32 obj, int i) {
   if (W(info) == obj && W(obj + 20) == YG) {
     W(obj + 20) = W(info + 4);
     copy(obj + 0x38, info + 8, 24);
+    copy(obj + 44, info + 40, 12);
   }
   W(info) = 0;
 }
@@ -221,19 +224,45 @@ static void after(u32 obj, int i, u32 ctrl) {
   W(info) = obj;
   W(info + 4) = W(obj + 20);
   copy(info + 8, obj + 0x38, 24);
+  copy(info + 40, obj + 44, 12);
   W(obj + 20) = YG;
   int moving = (H(ctrl) | H(ctrl + 2)) != 0, air = W(P + 12) & 0x800;
   if (!air)
     B(info + 32) = 0;
-  if (air && F(P + 0x4c) < 0 && H(ctrl + 16) & 0x8000 && B(info + 32) < 14) {
+  int stomp = W(P + 12) == 0x008008a9;
+  int impact = W(P + 12) == 0x0080023c;
+  if (!stomp && air && F(P + 0x4c) < 0 && H(ctrl + 16) & 0x8000 && B(info + 32) < 14) {
     B(info + 32)++;
     F(P + 0x4c) = B(info + 32) < 4 ? -2 : 8;
   }
-  int a = moving || air ? 1 : 0;
+  // Keep both boots planted in the idle pose through descent and impact.
+  int a = (moving || air) && !stomp && !impact;
   u32 anim = 0x80000000u | W(YS + 0x241e8 + a * 4);
   W(obj + 0x38) = 0;
   W(obj + 0x3c) = anim;
   u16 t = H(info + 34) + (air ? 2 : 1);
+  // Yoshi renders a separate animation, so the hidden landing animation
+  // never reaches its final frame. Release after the boot compression.
+  if (!impact)
+    B(info + 36) = 0;
+  else if (B(info + 36) >= 5) {
+    W(P + 0x10) = W(P + 12);
+    W(P + 12) = 0x0c400201; // idle
+    W(P + 0x18) = W(P + 0x1c) = W(P + 0x4c) = 0;
+  }
+  if (stomp || impact) {
+    t = 0;
+    H(obj + 0x1a) = 0;
+    H(obj + 0x1e) = 0;
+    if (stomp && !H(P + 0x18))
+      H(obj + 0x1c) += H(P + 0x1a) * 4096;
+    if (impact && B(info + 36) < 5) {
+      float squash = (5 - B(info + 36)++) * 0.045f;
+      F(obj + 48) *= 1 - squash;
+      F(obj + 44) *= 1 + squash * 0.5f;
+      F(obj + 52) *= 1 + squash * 0.5f;
+    }
+  }
   if (t >= H(anim + 8))
     t = 0;
   H(info + 34) = t;

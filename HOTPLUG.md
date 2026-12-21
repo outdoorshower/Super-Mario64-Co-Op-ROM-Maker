@@ -17,6 +17,10 @@ Leave at least one pad attached at boot. Plug another in during play to join. Th
 
 Peach floats, Luigi jumps higher, Mario uses standard movement and Yoshi gets one flutter per jump. Hold A as Yoshi starts descending to kick upwards. The game caches Yoshi’s model and animations from the castle grounds. The builder reads the portrait and voice sample from the supplied Kart image.
 
+## Boots-first stomp
+
+Jump with **A** and press the control mapped to **N64 Z** in midair. Yoshi winds up, drops boots first even if A is held, and compresses on landing. The move uses the regular ground pound for switches, enemies and impact effects. Release the trigger after landing to stand up.
+
 ## Riding Yoshi
 
 Jump onto Yoshi’s back on the way down. One teammate can ride at a time. Yoshi’s player keeps control of walking, jumping, fluttering and the tongue attack. The passenger stays seated even if they hold A during landing. Release A and press it again to jump forward off Yoshi. There is a brief delay before the same saddle can be used again.
@@ -35,7 +39,7 @@ Start on open ground. A controller roster change clears the seat, as do area cha
 | --- | --- |
 | ![Yoshi extending his tongue](screenshots/tongue.png) | ![Yoshi firing three projectiles](screenshots/fire.png) |
 
-The attack targets a list of common enemies, including Goombas and unheld hostile Bob-ombs. The fire visuals have no player damage interaction. The attack skips teammates, bosses, friendly characters and pickups. Swimming, scripted actions and carrying objects keep their normal controls.
+The attack targets a list of common enemies, including Goombas and unheld hostile Bob-ombs. The fire visuals have no player damage interaction. The extending tongue gives an unmounted teammate a short bounce once per swing. The bump itself takes no health, though it can push someone off a ledge. Riders are protected. Bosses, friendly NPCs and pickups cannot be eaten. Swimming, scripted actions and carrying objects keep their normal controls.
 
 In a Mupen64Plus-Next test on Bob-omb Battlefield, an emulator harness positioned enemies for repeatable hits. Each of the four player slots caught a Goomba and fired. A separate four-player test placed a Goomba and two Bob-ombs in the three paths. Three collectible yellow coins appeared and the other players stayed idle. The Wii test and tests of the other enemy types are pending.
 
