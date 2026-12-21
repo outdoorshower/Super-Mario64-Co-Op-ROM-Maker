@@ -8,7 +8,11 @@ Start as Peach and Luigi. Tap left or right on either controller’s D-pad to ta
 
 This unofficial **Nintendo 64 mod builder** produces a single 16 MiB image for local co-op. Earlier builds were played on a Wii through Not64. The latest build was tested with Mupen64Plus-Next. Once built, it runs without a PC server, online account or Lua mod loader.
 
-## Playing together
+## Experimental drop-in co-op
+
+[Build and test the wired controller version](HOTPLUG.md). Start solo as Peach, plug in a second GameCube pad to join, or unplug either pad to let the other player take over. This version displays one shared star total. Simulated controller changes passed on the castle grounds. The first Wii hardware test is pending.
+
+## Playing together in the standard build
 
 Connect both controllers before launching. In an N64 emulator, enable two standard controllers and **8 MiB of RDRAM** (Expansion Pak). Assign a real D-pad to both players. On the Wii setup used here, the controllers were wired GameCube pads in ports 1 and 2. Use the gray D-pad for switching. The yellow C-stick controls the camera.
 

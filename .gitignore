@@ -4,3 +4,10 @@
 !/build.py
 !/screenshots/
 !/screenshots/*.png
+!/HOTPLUG.md
+!/live.c
+!/pads.s
+!/adapter.py
+!/install.py
+!/check.py
+!/make-live.sh
