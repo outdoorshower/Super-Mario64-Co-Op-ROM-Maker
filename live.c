@@ -1,4 +1,4 @@
-// Port 1 is mask bit 1. Port 2 is bit 0. Keep the lead until it leaves.
+// Physical ports 1 through 4 are bits 3 through 0. Slots are ordered by port.
 typedef unsigned int u32;
 typedef unsigned short u16;
 typedef unsigned char u8;
@@ -9,7 +9,7 @@ typedef unsigned char u8;
 #define Q 0x807ff100u
 #define PAD 0x8033af90u
 #define AV 0x8025b5dcu
-#define BOX 0x8025b570u
+#define BOX 0x807e5000u
 #define DUAL B(0x802ac590u)
 #define OWNER B(0x802ac591u)
 #define LAST B(0x802ac592u)
@@ -35,10 +35,41 @@ static void follow(u32 dst, u32 src) {
   W(dst + 0x14) = W(dst + 0x18) = W(dst + 0x1c) = 0;
   W(dst + 0x78) = W(dst + 0x7c) = W(dst + 0x80) = 0;
 }
+#define PARTNER B(0x802ac595u)
+#define SEEDED B(0x802ac596u)
+static u8 first(u8 bits) {
+  return bits & 8 ? 8 : bits & 4 ? 4 : bits & 2 ? 2 : bits & 1;
+}
+static u32 keys(u8 bit) {
+  return bit ? W(BOX + (bit == 8 ? 8 : bit == 4 ? 12 : bit == 2 ? 16 : 20)) : 0;
+}
+// Install an unlock profile into the live working copy of File A on each boot.
+// Leave the backup and other files intact. Preserve coin records.
+static void unlock(void) {
+  u32 file = 0x80207700u;
+  if (SEEDED || H(file + 52) != 0x4441)
+    return;
+  W(file + 8) = 0x1f10ffcf;
+  for (int i = 0; i < 15; i++)
+    B(file + 12 + i) = i ? 255 : 127;
+  for (int i = 15; i < 24; i++)
+    B(file + 12 + i) = i == 18 ? 3 : i == 15 ? 129 : 1;
+  int sum = 0;
+  for (int i = 0; i < 54; i++)
+    sum += B(file + i);
+  H(file + 54) = sum;
+  SEEDED = 1;
+}
+static void sync_body(u32 who) {
+  u32 body = W(who + 0x88);
+  for (int i = 0; i < 12; i += 4)
+    W(body + 0x20 + i) = W(body + 0xa0 + i) = W(who + 0x3c + i);
+}
 void poll(void) {
+  unlock();
   u32 report = W(BOX + 4);
-  if (report >> 16 == 0xa501) {
-    u8 mask = report & 3;
+  if (report >> 16 == 0xa504) {
+    u8 mask = report & 15;
     if (mask != LAST) {
       LAST = mask;
       COUNT = 0;
@@ -47,38 +78,40 @@ void poll(void) {
       COUNT++;
     if (COUNT == 3) {
       COUNT = 4;
-      if (mask && !(mask & OWNER)) {
-        if (DUAL && OWNER)
-          CHANGE = 2;
-        OWNER = mask & 2 ? 2 : 1;
-      }
-      if (mask == 3 && !DUAL && !CHANGE)
-        CHANGE = 1;
-      if (!mask && DUAL)
-        CHANGE = 0;
-      DUAL = mask == 3;
-    }
-    if (W(P + 0x9c) == PAD && W(Q + 0x88) && W(P + 0x88)) {
-      if (CHANGE) {
-        if (CHANGE == 2) {
-          u8 old = B(AV);
+      u8 lead = first(mask), other = first(mask ^ lead);
+      if (lead != OWNER || other != PARTNER) {
+        int promote = lead && PARTNER && lead == PARTNER;
+        int demote = other && other == OWNER;
+        if (promote || demote) {
+          u8 temp = B(AV);
           B(AV) = B(AV + 1);
-          B(AV + 1) = old;
-          follow(P, Q);
-        } else {
-          follow(Q, P);
-          *(volatile float *)(Q + 0x3c) += 165.0f;
+          B(AV + 1) = temp;
         }
-        u32 who = CHANGE == 2 ? P : Q;
-        u32 body = W(who + 0x88);
-        for (int i = 0; i < 12; i += 4)
-          W(body + 0x20 + i) = W(body + 0xa0 + i) = W(who + 0x3c + i);
-        CHANGE = 0;
+        CHANGE = promote ? (other ? 4 : 2) : demote ? 3 : other ? 1 : 0;
+        OWNER = lead;
+        PARTNER = other;
+        DUAL = other != 0;
       }
     }
-    u32 a = W(BOX + 8), b = W(BOX + 12);
-    route(0, OWNER == 1 ? b : a);
-    route(1, DUAL ? (OWNER == 1 ? a : b) : 0);
+    if (CHANGE && W(P + 0x9c) == PAD && W(Q + 0x88) && W(P + 0x88)) {
+      if (CHANGE == 2 || CHANGE == 4) {
+        follow(P, Q);
+        sync_body(P);
+      }
+      if (CHANGE == 3) {
+        follow(Q, P);
+        *(volatile float *)(P + 0x3c) -= 165.0f;
+        sync_body(P);
+        sync_body(Q);
+      } else if (CHANGE != 2) {
+        follow(Q, P);
+        *(volatile float *)(Q + 0x3c) += 165.0f;
+        sync_body(Q);
+      }
+      CHANGE = 0;
+    }
+    route(0, keys(OWNER));
+    route(1, keys(PARTNER));
   }
   ((void (*)(void))0x80248498)();
 }

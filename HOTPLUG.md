@@ -1,6 +1,10 @@
 # Experimental wired controller support
 
-Use GameCube ports 1 and 2. Start with at least one pad attached. A second pad can join without pressing Start. Unplug either pad to go solo. The survivor keeps their character and becomes the lead. Plug the other pad back in to join nearby. The shared star count remains at the upper right. The face counters show health.
+Use any two wired GameCube ports. The lowest numbered connected port takes the left HUD slot. Additional pads beyond the first two are ignored. Start with at least one pad attached. A second pad can join without pressing Start. Unplug either pad to go solo. The survivor keeps their character and becomes the lead. Plug the other pad back in to join nearby. The shared star count remains above the left health counter. The face counters show health.
+
+## File A
+
+This experimental build applies a completed 120-star unlock profile to File A in memory at startup. It enables the cap switches, cannons and door flags. Regular in-game saving can persist these changes. Back up your save before testing. Files B through D remain untouched by the profile.
 
 ## Local build
 
@@ -17,7 +21,7 @@ Keep a copy of the stock launcher. Run live.z64 with join.dol as the launcher an
 
 ## How to test
 
-1. Start with each port separately. Leave the pad idle and verify the character stays visible.
+1. Start with each port separately. Check that the top left shows 120 stars. Leave the pad idle and verify the character stays visible.
 2. On open level ground connect the other pad. Check movement, jumps and switching independently.
 3. Disconnect the original pad. Check that the survivor keeps their location and takes the left HUD slot. Reconnect and repeat in reverse.
 4. Record the location, controller order and last action for any problem.
@@ -26,4 +30,4 @@ The Wii adapter reads physical presence separately from button input. The game w
 
 ## Evidence
 
-Mupen64Plus-Next with simulated reports exercised solo starts, joins, handoffs and reconnects on the castle grounds. The PowerPC test runs the compiled input routine with simulated hardware calls. It compares 2,048 cases against the stock mapping and checks both input words and the connection bits. Physical hot-plug on Wii remains unverified. Please include the emulator revision in reports.
+Mupen64Plus-Next with simulated reports exercised solo starts, joins, handoffs and reconnects on the castle grounds. The PowerPC test runs the compiled input routine with simulated hardware calls. It compares 16,384 cases against the stock mapping and checks four input words and the connection bits. A Wii player confirmed hot-plug on the earlier two-port build and reported a camera lock after reconnect. The new build always requests a shared camera in co-op. The revised adapter and camera still need a Wii test. Please include the emulator revision in reports.

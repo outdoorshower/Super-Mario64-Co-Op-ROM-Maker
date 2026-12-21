@@ -1,40 +1,42 @@
 .text
 # GetKeys(port, output, config). Only publish inputs when the game requests them.
-lis 6,0x804c
-lwz 7,0x2b70(6)
+lis 6,0x80a5
+lwz 7,-14848(6)
 xoris 7,7,0x4a32
 cmplwi 7,0x4750
 bne normal
-cmplwi 3,1
-bgt normal
 stwu 1,-40(1)
 mflr 0
 stw 0,44(1)
-stmw 27,20(1)
-addi 27,6,0x2b70
+stmw 26,16(1)
+addi 27,6,-14848
 mr 28,3
 mr 29,4
 mr 30,5
 scan:
 nop
-srwi 3,3,30
-oris 3,3,0xa501
+srwi 3,3,28
+oris 3,3,0xa504
 stw 3,4(27)
-li 3,0
-addi 4,27,8
+li 26,0
+li 31,0
+each:
+mr 3,26
+slwi 4,26,2
+add 4,4,27
+addi 4,4,8
 mr 5,30
 bl normal
-mr 31,3
-li 3,1
-addi 4,27,12
-mr 5,30
-bl normal
-or 3,3,31
+or 31,31,3
+addi 26,26,1
+cmpwi 26,4
+blt each
+mr 3,31
 slwi 28,28,2
 addi 28,28,8
 lwzx 4,27,28
 stw 4,0(29)
-lmw 27,20(1)
+lmw 26,16(1)
 lwz 0,44(1)
 mtlr 0
 addi 1,1,40

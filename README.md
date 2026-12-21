@@ -10,7 +10,7 @@ This unofficial **Nintendo 64 mod builder** produces a single 16 MiB image for l
 
 ## Experimental drop-in co-op
 
-[Build and test the wired controller version](HOTPLUG.md). Start solo as Peach, plug in a second GameCube pad to join, or unplug either pad to let the other player take over. This version displays one shared star total. Simulated controller changes passed on the castle grounds. The first Wii hardware test is pending.
+[Build and test the wired controller version](HOTPLUG.md). Start solo as Peach, plug in a second GameCube pad to join, or unplug either pad to let the other player take over. This version displays one shared star total. Simulated controller changes passed on the castle grounds. The original hot-plug build worked on Wii, with a reported camera issue on reconnect. The revised build supports any two ports and includes a 120-star File A profile. Back up saves before testing.
 
 ## Playing together in the standard build
 
@@ -63,7 +63,7 @@ Use an existing working Not64 setup. Back up your saves, copy the output to the 
 | Wii with Not64 and two wired GameCube controllers | Hands-on play of earlier co-op builds confirmed shared-screen play, Peach’s float and player-two switching. The latest revision still needs a Wii playthrough. |
 | Portable builder | Reproduced the latest emulator-tested image byte for byte and rejected an existing output path. |
 
-The screenshots are emulator captures. Frame rate and latency have yet to be benchmarked. Original N64 hardware, late controller insertion, other emulators, long sessions and a complete campaign remain unverified. A useful smoke test is to enter the castle grounds, swap until each player has tried all three characters, then let Luigi fall asleep and check his eyes.
+The screenshots are emulator captures. Frame rate and latency have yet to be benchmarked. Original N64 hardware, other emulators, long sessions and a complete campaign remain unverified. A useful smoke test is to enter the castle grounds, swap until each player has tried all three characters, then let Luigi fall asleep and check his eyes.
 
 ## Lineage and credits
 
