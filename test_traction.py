@@ -60,3 +60,22 @@ write(0x805a8018,33,'B')
 assert step()==(0,1)
 assert step(0x8000)==(0,0) and read(P+76,'f')==52
 print('Repeat ram, bike, board, skates, ceiling release, grip and spin jumps passed.')
+
+# No trigger or attack button needed on ordinary contact.
+for act in (WALK,0x0c400201,0x03000880,0x0100088c,0x0188088a,0x0c400209):
+    reset(6)
+    write(P+68,48 if act==0x0188088a else 74,'f')
+    write(P+12,act)
+    for off in (72,76,80,88,92):write(P+off,42,'f')
+    for _ in range(25):
+        assert step(mag=0)==(0,3)
+        assert all(read(P+off,'f')==0 for off in (72,76,80,84,88,92))
+    assert step(0x8000,0)==(0,0)
+    assert step(mag=0)==(0,0)
+reset(6)
+write(P+68,2,'f')
+assert step()==(0,0)
+reset(2)
+write(P+68,74,'f')
+assert step()==(0,0)
+print("Automatic walking, idle, airborne and swept glide contacts and hands-free hold passed.")

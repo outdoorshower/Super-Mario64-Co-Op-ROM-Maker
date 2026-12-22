@@ -90,6 +90,17 @@ static void release(int i,int jump) {
   SPEED=jump?36:8;
   VY=jump&&!top?52:-12;
 }
+// Cover the gap between a glide step and the engine's wall collision.
+// The near probe remains authoritative while hanging. A far hit only
+// advances part of the current stride, never beyond the near probe.
+static int __attribute__((noinline)) gripContact(int yaw) {
+  if(ahead(yaw,66)||ahead(yaw,116))return 1;
+  if(SPEED<18 && ACT!=DIVE)return 0;
+  float x=26*sn(yaw),z=26*cs(yaw);
+  if(!wall(F(P+60)+x+32*sn(yaw),F(P+64)+66,F(P+68)+z+32*cs(yaw)))return 0;
+  F(P+60)+=x; F(P+68)+=z;
+  return 1;
+}
 static int traverse(int i,u32 ctrl) {
   int tap=H(ctrl+18), mag=F(ctrl+12)>8;
   int grip=R.surface==GRIP;
@@ -109,12 +120,18 @@ static int traverse(int i,u32 ctrl) {
     if(mag) R.heading=yaw+=diff>1700?1700:diff< -1700?-1700:diff;
     YAW=yaw; SPEED=42; VY=5;
   } else {
-    if(!ahead(yaw,66)) {
+    if(grip){
+      // A dive and a running slide both leave velocity in two places.
+      F(P+72)=F(P+80)=F(P+88)=F(P+92)=0;
+      SPEED=VY=0;
+      H(P+44)=0;
+    }
+    if(!ahead(yaw,66)&&(!grip||!ahead(yaw,116))) {
       R.surface=R.spin=BALL=0; R.cool=5;
       YAW=yaw; VY=32; SPEED=28; return 1;
     }
-    if(W(P+100)&&F(P+108)-F(P+64)<195) {
-      if(grip){VY=-6;SPEED=0;return 1;}
+    if(W(P+100)&&F(P+108)-F(P+64)<195 && (!grip||(short)H(ctrl+2)>=-12)) {
+      if(grip){R.climb=0;return 1;}
       // Crest an inside corner by reversing direction onto its underside.
       R.surface=CEILING; R.heading=yaw+32768;
       YAW=R.heading; SPEED=38; VY=5; return 1;
@@ -271,11 +288,13 @@ int rideInput(int i,u32 ctrl) {
   int spin=id==6&&ACT==ROLL&&DASH;
   int moving=(R.mode==BOARD||R.mode==SKATES)&&F(ctrl+12)>8&&
       (ACT==WALK||ACT==FALL||(ACT&0x800))&&SPEED>8;
-  int grab=id==6&&(ACT==DIVE||ACT==BASH||ACT==0x00800380||
-      ((tap&0x4000)&&(ACT==WALK||ACT==IDLE||(ACT&0x800))));
-  if(!R.cool&&(spin||moving||grab)&&ahead(YAW,66)){
-    R.heading=YAW; R.surface=spin||moving?VERTICAL:GRIP;
-    R.spin=spin?DASH:0; R.climb=4; DASH=B(META+40)=0;
+  int grab=id==6&&(R.mode==FOOT||(R.mode==SKATES&&ACT==DIVE))&&!spin&&
+      (ACT==WALK||ACT==IDLE||ACT==BASH||ACT==0x00800380||
+       ACT==0x0c400209||ACT==0x00880456||ACT==0x04000442||
+       ((ACT&0x800)&&!(ACT&0x20000)&&ACT!=0x008008a9));
+  if(!R.cool&&((grab&&gripContact(YAW))||((spin||moving)&&ahead(YAW,66)))){
+    R.heading=YAW; R.surface=grab?GRIP:VERTICAL;
+    R.spin=spin?DASH:0; R.climb=0; DASH=BALL=B(META+40)=0;
     return traverse(i,ctrl);
   }
   if(R.mode==SKATES)R.speed=SPEED;
@@ -340,8 +359,9 @@ int ridePose(int i,u32 body,u32 a) {
   if(R.surface){
     int top=R.surface==CEILING;
     H(body+28)=R.heading;
-    H(body+26)=top?0:-16384; H(body+30)=top?32768:0;
-    if(top) F(body+36)=F(P+108)-4;
+    H(body+26)=top||R.surface==GRIP?0:-16384; H(body+30)=top?32768:0;
+    if(R.surface==GRIP) F(body+36)+=12;
+    else if(top) F(body+36)=F(P+108)-4;
     else {
       F(body+36)+=64;
       F(body+32)+=38*sn(R.heading);
@@ -352,6 +372,7 @@ int ridePose(int i,u32 body,u32 a) {
   if(v){
     int wave=(int)(sn(FRAME*3600)*5800);
     int grip=R.surface==GRIP;
+    if(grip&&SPEED==0&&VY==0)wave=0;
     H(v+2)=R.mode==BOARD?220:160;
     ROT(2,2)=grip?2700:4900;
     for(int j=4;j<=8;j+=4){

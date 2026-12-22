@@ -42,7 +42,7 @@ Jump and press **Z** in the air to slam. Six basketballs spread out on landing, 
 
 ### Knuckles
 
-Tap **D-pad right** six times from solo Peach to select Knuckles if he is free. The first jump uses the standard jump height. Each player has independent steering and charge state.
+Tap **D-pad right** four times from solo Peach to select Knuckles if he is free. The first jump uses the standard jump height. Each player has independent steering and charge state.
 
 | Input | Move |
 | --- | --- |
@@ -51,7 +51,7 @@ Tap **D-pad right** six times from solo Peach to select Knuckles if he is free. 
 | Crouch and press B while running | Launch immediately without waiting for a full charge |
 | Jump and press B in the air | Glide forward with a slow descent until contact |
 
-Use the stick to steer the glide and rolling attack. The roll uses the game’s ground slide, so a wall can stop it and an edge can interrupt it.
+Walk, jump or glide into a wall on foot to grab it automatically. Center the stick to hang without holding a button. Move up, down or sideways to climb. Tap **B** for a climbing boost or **A** to jump away. Spin attacks and vehicle traversal keep their own wall movement.
 
 ![Knuckles beside Mario at normal gameplay size](screenshots/glider.png)
 
