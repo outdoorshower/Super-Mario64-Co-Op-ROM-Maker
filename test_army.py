@@ -25,14 +25,16 @@ for k in range(6):
   for _ in range(3):step(2048)
  write(ctrl+16,0x4000,'H');write(ctrl+18,0x4000,'H')
  call('playHoop',0,ctrl,0,0)
- assert read(base+880+4*k)==(7 if k==3 else 1),k
+ if k==5:assert read(0x8058f800+1008)==1
+ else:assert read(base+880+4*k)==(7 if k==3 else 1),k
  assert read(ray+20)==0x807b6100+32*k
  if k==3:assert read(P+76,'f')==38 and read(P+84,'f')==-32
  write(ray+0x20c,0x80002a48)
  write(pool+0x74,1,'H');write(pool+2,1,'H');write(pool+0x20c,0x8000472c);write(pool+0x134,0)
  write(pool+168,135,'f');write(pool+164,26,'f')
  sim.barrier=900
- call('armyTick')
+ if k==5:write(pool+92,-500,'f');call('itemTick')
+ else:call('armyTick')
  assert read(pool+0x134)==0xc001,k
  if k in (1,2,4):assert read(ray+20)==0x807b61c0
 print('All six projectile types, impacts, shotgun recoil and blast nodes passed')

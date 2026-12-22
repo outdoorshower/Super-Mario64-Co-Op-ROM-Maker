@@ -1,6 +1,7 @@
 """Mounted input tests for all four virtual controllers."""
 from test_trio import call,read,write,m,g,ctrl,P,obj,who,ray
 from pathlib import Path
+m.mem_write(0x780000,Path("wing.bin").read_bytes())
 art=0x80764000
 m.mem_write(art&0x7fffff,Path("cruiser.bin").read_bytes())
 for n in range(4):
@@ -39,11 +40,11 @@ for i,id in enumerate((4,10,11,12)):
                 assert item in range(0x80581140,0x805811a0,32)
                 items.append(item)
             else:
-                assert read(ray+20)=={10:0x80610e00,11:0x805e5000,12:0x80610e20}[id]
+                assert read(ray+20)=={10:read(0x80780004) if mode==4 else 0x80610e00,11:0x805e5000,12:0x80610e20}[id]
             step(held=0x4000)
             assert read(g)==count+(id!=4)
     if id==4:
-        assert len(set(items))==3
+        assert items.count(0x80581160)>16 and items.count(0x80581140)<=1 and items.count(0x80581180)<=1
         continue
     write(ctrl+12,64,"f")
     for n in range(14):step(held=0x8000)

@@ -19,3 +19,13 @@ From the first 1080° rider use Down three times for Slash or four for Nancy. Oc
 The six drivers in racing karts use B for a random five-second Star, homing red shell, or Lightning. Red shells seek the nearest active eligible enemy first and another player second. Empty courses allow straight shots. Lightning hits active ordinary enemies and other vulnerable players in the loaded area. Stars protect against items and ordinary contact. Bosses, scenery, sleeping objects and pickups are excluded by the normal combat filter.
 
 Use a big-endian RDRAM capture of the first four-rider US demo race at frame 1680 with the default costume order. Run `python3 kids_art.py demo.ram` in the source directory with NumPy before installing. The converter reads the original joint transforms, vertex buffers, palettes and triangle commands. Keep the dump, converted assets, and built game private.
+
+## Aircraft and kart balance
+
+Hold **B** in a plane as the black-shirt pilot or 20Bot to alternate green twin and blue hyper lasers every four game ticks. The gunship also supports held fire. Other pilots tap **B** for their own projectile. Aircraft fire travels up to 5,952 game units, or 6,720 for lasers. Each pilot can have five shots in flight. Further shots replace the oldest. Wall impacts stop shots.
+
+Shots track the closest visible eligible enemy, then a visible, vulnerable teammate outside the shooter's crew. They continue straight along their current path when there is no target. Visibility uses the last rendered camera coordinates and an approximate 4:3 view. A wall can still block a shot at a target inside that view.
+
+Kart **B** rolls 80% red shells, 16% stars and 4% lightning. A star lasts five seconds and cannot refresh while active. Lightning has a shared 900-tick cooldown, about 30 seconds at full speed. Unavailable rolls become red shells.
+
+Rebuild wing.bin with wing.py and the supplied US revision 1 flight cartridge. It converts the common segment twin and hyper beam meshes and textures as well as the plane. Keep the results private. The item code ends before 0x8058f400, followed by 1 KiB of targeting scratch and 2 KiB of item and flight state.

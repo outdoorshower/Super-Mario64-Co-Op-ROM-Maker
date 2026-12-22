@@ -133,7 +133,7 @@ silk_voice.install(d)
 d[0xADE300:0xADE580]=d[0xADE000:0xADE040]*10
 assert not any(d[0xcb0000:0xcbf000])
 copy("kids",0xcb0000,0xa000)
-copy("items",0xcba000,0x4800)
+copy("items",0xcba000,0x4400)
 import bow
 assert not any(d[0xc30000:0xcb0000])
 bow.install(d)

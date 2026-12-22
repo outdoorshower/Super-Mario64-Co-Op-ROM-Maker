@@ -25,7 +25,8 @@ def shot(kind,enemy=True,friend=True):
  if kind<3:assert step(2048)[0]==1
  for n in range(1,200):
   r=n^(n<<13);r^=r>>17;r^=r<<5
-  if r%3==kind%3:break
+  result=3+r%3 if kind>=3 else 2 if r%100<4 else 0 if r%100<20 else 1
+  if result==kind:break
  write(base,n)
  write(ctrl+18,0x4000,'H')
  call('playHoop',0,ctrl,0,0)

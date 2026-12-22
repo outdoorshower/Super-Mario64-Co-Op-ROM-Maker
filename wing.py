@@ -2,9 +2,9 @@
 from pathlib import Path
 from struct import pack,pack_into,unpack_from
 import sys
-def mio(src):
+def mio(src,expected=0x19df0):
     tag,size,copy,raw=unpack_from('>4sIII',src)
-    assert tag==b'MIO0' and size==0x19df0
+    assert tag==b'MIO0' and size==expected
     data=bytearray()
     for i in range(size):
         if src[16+i//8] & (128>>(i%8)):
@@ -31,7 +31,7 @@ def emit(a,b):
 def read(fmt,a):
     return unpack_from('>'+fmt,src,a&0xffffff)
 def identity(v):return v
-def render(a,transform):
+def render(a,transform,laser=False):
     points={}
     verts=[]
     tris=[]
@@ -62,6 +62,7 @@ def render(a,transform):
                 x,y,z,_,u,v,nx,ny,nz,_=read('hhhHhhbbbB',arg+i*16)
                 X,Y,Z=transform((x,y,z))
                 lum=min(255,215+round((transform((nx,ny,nz))[1]-transform((0,0,0))[1])*.32))
+                if laser:lum=255
                 points[i+((word>>17)&127)]=pack('>hhhHhhBBBB',round(X*2.0),round(42+Y*2.0),round(Z*2.0),0,u,v,lum,lum,lum,255)
         else:
             assert op in (0xfd,0xf5,0xe6,0xf3,0xe7,0xf2,0xe8),hex(op)
@@ -102,5 +103,24 @@ emit(0xfcffffff,0xfffe793c)
 emit(0xb7000000,0x22000)
 emit(0xb8000000,0)
 pack_into('>I',bank,0,add(dl))
+# Common segment, US rev 1. The shot origin is already above the plane.
+src=mio(Path(sys.argv[1]).read_bytes()[0x873cb0:],0x32c10)
+textures={}
+for index,mesh in enumerate((0x101aed0,0x101ad20)):
+    dl.clear()
+    emit(0xe7000000,0)
+    emit(0xb6000000,0x23000)
+    emit(0xbb000001,0xffffffff)
+    emit(0xfc127e24,0xfffff9fc)
+    for side in (-1,1):
+        render(mesh,lambda v:(v[0]+side*15,v[1]-21,-v[2]*1.15),True)
+    emit(0xe7000000,0)
+    emit(0xbb000000,0)
+    emit(0xfcffffff,0xfffe793c)
+    emit(0xb7000000,0x22000)
+    emit(0xb8000000,0)
+    address=add(dl)
+    node=base+len(bank)
+    pack_into('>I',bank,4+4*index,add(pack('>8I',0x001b0101,node,node,0,0,address,0,0)))
 assert len(bank)<0x10000
 Path("wing.bin").write_bytes(bank)

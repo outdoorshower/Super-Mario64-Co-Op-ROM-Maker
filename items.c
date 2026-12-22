@@ -35,7 +35,9 @@ typedef struct {
 enum { STAR, RED, BOLT, BOMB, ICEBALL, CHUTE };
 typedef struct {u32 obj,area,life,kind,owner;float x,y,z,dx,dz;} Shot;
 typedef struct {u32 body,area,id,star,freeze,floatTime,shock,spin,action,boost;} Status;
-typedef struct {u32 seed,used[6];Status p[4];Shot shots[20];} Items;
+typedef struct {u32 obj,area,pilot,life;float x,y,z,dx,dy,dz,speed;} Beam;
+typedef struct {u32 seed,used[6];Status p[4];Shot shots[20];
+ u32 bolt,last[4],fired[4];Beam air[20];} Items;
 #define I (*(volatile Items*)0x8058f800u)
 _Static_assert(sizeof(Items)<2048,"item pool");
 extern int wall(float,float,float);
@@ -53,10 +55,12 @@ static void clear(volatile Shot *q){
  q->obj=0;
 }
 void itemReset(void){
+ for(int i=0;i<20;i++)if(ours(I.air[i].obj))retire(I.air[i].obj);
  for(int i=0;i<20;i++)clear(&I.shots[i]);
  for(u32 n=0;n<sizeof(Items);n+=4)W(0x8058f800u+n)=0;
 }
 static float sq(float x,float y,float z){return x*x+y*y+z*z;}
+#include "air.inc"
 static void strike(int owner,int k,float x,float y,float z,float range){
  for(u32 o=POOL;o<END;o+=0x260){
   if(!hostile(o))continue;
@@ -99,7 +103,13 @@ static void roll(int i,int kid){
  u32 r=I.seed;
  if(!r)r=0x9e3779b9u^(FRAME*1664525u)^(i<<17);
  r^=r<<13;r^=r>>17;r^=r<<5;I.seed=r;
- spawn(i,(kid?BOMB:STAR)+r%3);
+ if(kid){spawn(i,BOMB+r%3);return;}
+ // Ineligible rolls become shells. Cooldown is shared by all four karts.
+ unsigned pick=r%100;
+ if(pick<4 && (!I.used[BOLT] || FRAME-I.bolt>=900)){
+   I.bolt=FRAME;spawn(i,BOLT);
+ }else if(pick>=4 && pick<20 && !I.p[i].star)spawn(i,STAR);
+ else spawn(i,RED);
 }
 int itemProtected(int i){return I.p[i].body==BODY&&I.p[i].area==AREA&&I.p[i].id==B(AV+i)&&I.p[i].star;}
 int itemInput(int i,u32 ctrl,int kart,int enabled){
@@ -125,6 +135,12 @@ int itemInput(int i,u32 ctrl,int kart,int enabled){
    if(s->shock)s->shock--;
    F(ctrl+12)=0;H(ctrl+18)&=~0xe000;
    F(P+84)=0;
+   return 1;
+ }
+ int pilot=ON_TOP(i)?SEATED(i).carrier:(u32)i;
+ if(enabled && pilot<4 && B(GEAR(pilot)+28)==PLANE &&
+    vehicle(pilot,pilot==i?BODY:SEATED(i).obj)){
+   airFire(i,id,ctrl,pilot);
    return 1;
  }
  int kid=KIDS(id);
@@ -209,4 +225,4 @@ static void update(volatile Shot *q){
  }
  clear(q);
 }
-void itemTick(void){for(int j=0;j<20;j++)update(&I.shots[j]);}
+void itemTick(void){airTick();for(int j=0;j<20;j++)update(&I.shots[j]);}
