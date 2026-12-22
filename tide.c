@@ -178,6 +178,7 @@ static void servoSound(int i, u32 body, u32 last) {
   }
 }
 
+#include "posture.inc"
 void finishPose(int i, u32 body) {
   volatile View *v = &V(i);
   v->held = W(P + 124);
@@ -190,6 +191,7 @@ void finishPose(int i, u32 body) {
   if (v->timer < 255)
     v->timer++;
   v->last = ACT;
+  posture(i,body,v);
   if (v->id == SWIMMER) {
     arcPose(i,body);
     int slash = ACT == REEF_KICK && FIN(i).kick;

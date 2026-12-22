@@ -77,3 +77,9 @@ Tap B to punch without interrupting a run. Keep B held for the laser. Crouching 
 Install eSpeak NG with its English voices, NumPy and SciPy before running `python3 sonar.py`. The generator makes four short vocal reactions with ring modulation and delayed echoes. Keep speech.bin next to the installer. The flight booster has a louder rising turbine sound under power and a quieter hover. The installer uses a shared instrument bank with separate low keys for the extra reactions.
 
 After compiling, run `python3 test_sonar.py` and `python3 test_servo.py` to check the moving punch, roll axes, folded stance, crawl and sound dispatch.
+
+### Ledges, swimming and recovery
+
+The native climbing clip controls the pull-up timer. Characters with a standard skeleton keep both hands free of custom swing poses during grabs. The alternate rigs use the private animation buffer to lower the visible body below the lip, then raise it through the climb. Swimming blends treading and paddling with forward speed. A rider or an active punch takes priority. The robot's painting-exit landing uses the existing 80-frame sequence and returns to the wheels at frame 68. These offsets leave collision coordinates unchanged.
+
+Run `python3 test_posture.py` after building to exercise all four slots.

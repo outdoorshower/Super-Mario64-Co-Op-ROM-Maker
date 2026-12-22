@@ -449,6 +449,8 @@ void extras(u32 obj, int i) {
     LAST = ACT;
     return;
   }
+  // Leave native two-hand grabs intact, including the racket arm.
+  if ((ACT&511)>=0x14b && (ACT&511)<=0x14f && id!=3) return;
   int swing = id == 5 ? racketPose(i) : 0;
   if (id == 5 && pose != 25 && (swing || !W(P + 124))) {
     u32 v = frame(obj, a);
