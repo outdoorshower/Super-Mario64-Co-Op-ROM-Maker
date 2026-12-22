@@ -1,4 +1,4 @@
-"""Build the thirteen-character roster from the fitted base and local assets."""
+"""Build the fourteen-character roster from the fitted base and local assets."""
 
 from pathlib import Path
 import struct, hashlib, sys
@@ -70,7 +70,7 @@ geo = geo[:12] + root + geo[12:0xCC] + grip + geo[0xCC:]
 assert len(geo) <= 512 and not any(d[base + 0x17C : base + len(geo)])
 d[base : base + len(geo)] = geo
 for i in range(2):
-    put(0x1299B0 + 108 * i, 0x0E00000D, fn["select" + str(i + 1)])
+    put(0x1299B0 + 108 * i, 0x0E00000E, fn["select" + str(i + 1)])
 put(
     0xA16030,
     0x02010000,
@@ -81,6 +81,8 @@ put(
     0x610A00,
     0x02010000,
     0x610C00,
+    0x02010000,
+    0x650000,
     0x05000000,
     0x03000000,
 )
@@ -103,6 +105,35 @@ for site, name in [
     (0x9EC34, "right"),
 ]:
     put(site, 0xC000000 | ((fn[name] >> 2) & 0x3FFFFFF))
+assert not any(d[0xB60000:0xB80000])
+copy("tide", 0xB60000, 0xE000)
+copy("reef", 0xB70000, 0x10000)
+
+
+def hook(site, target, symbol):
+    off = site - 0x80245000
+    assert struct.unpack_from(">I", d, off)[0] == 0x0C000000 | (
+        (target >> 2) & 0x3FFFFFF
+    ), hex(site)
+    put(off, 0x0C000000 | ((fn[symbol] >> 2) & 0x3FFFFFF))
+
+
+hook(0x8027D998, 0x8027DEA8, "character")
+hook(0x8027E0B0, 0x8027DA84, "nativeGrip")
+hook(0x80270938, 0x80378800, "swimStep")
+for addr in (
+    0x8027C1E8,
+    0x8027C30C,
+    0x8027C424,
+    0x8027C544,
+    0x8027C6EC,
+    0x8027C768,
+    0x8027C81C,
+    0x8027C8D4,
+    0x8027CA34,
+    0x8027CEE4,
+):
+    hook(addr, 0x8027B904, "material")
 d[16:24] = checksum(d)
 Path(sys.argv[2]).write_bytes(d)
 print(hashlib.sha256(d).hexdigest())

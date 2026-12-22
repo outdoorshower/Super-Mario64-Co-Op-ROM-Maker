@@ -18,8 +18,8 @@ u32 icon(u8 id) {
   static const u32 icons[] = {0x02007000, 0x02007200, 0x02018a10, 0x807e7200,
                               0x805a4000, 0x805a4200, 0x805a4600, 0x805a4800,
                               0x805a6a00, 0x80571200, 0x80610000, 0x80610200,
-                              0x80610400};
-  return icons[id < 13 ? id : 0];
+                              0x80610400,0x80650200};
+  return icons[id < 14 ? id : 0];
 }
 static int model(u32 graph, int i) {
   u8 id = B(AV + i);

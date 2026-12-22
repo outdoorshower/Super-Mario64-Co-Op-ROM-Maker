@@ -57,21 +57,41 @@ def clip(person, action):
     return data, n
 
 
+def whistle(action):
+    # Three short sweeps with a soft second harmonic and a click-free envelope.
+    n = (8192, 5632, 7680)[action]
+    phase = 0
+    data = bytearray()
+    for i in range(0, n, 16):
+        data.append(12)
+        samples = []
+        for j in range(16):
+            t = (i + j) / n
+            hz = (470 + 1120 * t, 1050 - 690 * t, 720 + 415 * sin(3 * pi * t))[action]
+            phase += 2 * pi * hz / 32000
+            envelope = min(1, t * 16, (1 - t) * 5) * (0.8 + 0.2 * cos(t * 4 * pi))
+            samples.append(round(envelope * (5.6 * sin(phase) + sin(2 * phase))) & 15)
+        data.extend(a * 16 + b for a, b in zip(samples[::2], samples[1::2]))
+    return data, n
+
+
 def install(d):
     # Unused tracks in bank ten. Leave the existing characters' routes intact.
-    events = [16, 18, 19, 20, 23, 33, 40, 56, 57]
+    events = [16, 18, 19, 20, 23, 33, 40, 56, 57, 22, 27, 28]
     base = 0x580E50
     ptr = lambda x: base + unpack_from(">I", d, x)[0]
     seq = 0x7B0980
     for j, event in enumerate(events):
         addr = seq + unpack_from(">H", d, seq + 0xBB4 + event * 2)[0]
         assert d[addr : addr + 3] == bytes([198, 10, 193])
-        inst = d[addr + 3]
+        # Route the swimmer through spare instruments. The original
+        # sequences share instruments with the family voices.
+        inst = d[addr + 3] if j < 9 else (8, 14, 18)[j - 9]
         voice = ptr(base + 4 + inst * 4)
         wave = ptr(voice + 16)
         loop, book = ptr(wave + 8), ptr(wave + 12)
         assert book + 40 <= loop
-        data, n = clip(j // 3, j % 3)
+        data, n = clip(j // 3, j % 3) if j < 9 else whistle(j - 9)
         dest = 0xB30000 + 8192 * j
         assert len(data) <= 8192 and not any(d[dest : dest + len(data)])
         d[dest : dest + len(data)] = data
@@ -86,7 +106,7 @@ def install(d):
         )
     table = 0xADE000
     d[table : table + 384] = d[0xA14400:0xA14580]
-    for j in range(3):
+    for j in range(4):
         for k, event in enumerate(d[0x16400:0x16440]):
             action = 2 if event in (5, 13, 14) else 1 if event in (6, 7) else 0
             d[table + 384 + 64 * j + k] = 15 if event == 15 else events[3 * j + action]

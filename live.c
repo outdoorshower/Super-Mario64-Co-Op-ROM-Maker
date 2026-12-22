@@ -176,18 +176,21 @@ static void layout(u8 mask) {
   PARTNER = bits[1];
   DUAL = bits[1] != 0;
 }
-static void choose(int i, u32 buttons) {
+static void __attribute__((section(".selector"),noinline)) choose(int i, u32 buttons) {
   if (ON_TOP(i) || (W(0x80594100) && W(0x80594108) == i + 1))
     return; // A dismounts before a passenger can change character.
   if (!(buttons & 0x300))
     return;
-  int id = B(SLOTS + 4 + i), n = YOK == VALID ? (B(0x805a45ff) ? 13 : 6) : 3;
+  int id = B(SLOTS + 4 + i), n = YOK == VALID ? (B(0x805a45ff) ? 14 : 6) : 3;
   for (int k = 0; k < n; k++) {
+    // Place Reef between the robot and the three family miniatures.
+    if(n==14) id=id==13?10:id>=10?id+1:id;
     id += buttons & 0x100 ? 1 : -1;
     if (id == n)
       id = 0;
     if (id < 0)
       id = n - 1;
+    if(n==14) id=id==10?13:id>10?id-1:id;
     int ok = 1;
     for (int j = 0; j < 4; j++)
       if (j != i && (j == 0 || B(SLOTS + j)) && B(SLOTS + 4 + j) == id)
@@ -292,11 +295,14 @@ static void pose(u32 obj, int i, u32 ctrl) {
 
 extern void shoulderPose(u32,int);
 extern void alignSeat(int slot);
+extern void prepare(int,u32);
+extern void finishPose(int,u32);
 static void after(u32 obj, int i, u32 ctrl) {
   pose(obj, i, ctrl);
   extras(obj, i);
   shoulderPose(obj,i);
   alignSeat(i);
+  finishPose(i,obj);
 }
 
 extern void starRing(void);
@@ -318,6 +324,7 @@ void poll(void) {
     ((void (*)(u32, u32, u32))0x80278504)(0x805e0000, 0xa80000, 0xaa0000);
     ((void (*)(u32, u32, u32))0x80278504)(0x80571000, 0xaa0000, 0xaaf000);
     ((void (*)(u32, u32, u32))0x80278504)(0x80610000, 0xab0000, 0xae0000);
+    ((void (*)(u32,u32,u32))0x80278504)(0x80640000,0xb60000,0xb80000);
     B(0x802ac597u) = 1;
   }
   unlock();
@@ -445,6 +452,7 @@ static void __attribute__((noinline)) simulate(u32 obj, u32 bank, u32 anchor,
   W(0x8033b088) = X + 0x10000;
   W(0x80361160) = W(0x80361158) = BODY;
   H(P + 0xae) = 0x880;
+  prepare(slot,CTRL);
   yoshiInput(CTRL, BODY, slot);
   rideAction(CTRL, BODY, slot);
   sync_body(P);
@@ -544,6 +552,7 @@ int step(void) {
   getYoshi();
   before(obj, second);
   choose(second, H(W(P + 0x9c) + 18));
+  prepare(second,W(P+0x9c));
   yoshiInput(W(P + 0x9c), obj, second);
   int r = rideAction(W(P + 0x9c), obj, second);
   after(obj, second, W(P + 0x9c));

@@ -46,3 +46,7 @@
 !/shoulders.inc
 !/test_shoulders.py
 !/test_exit.py
+!/tide.c
+!/reef.py
+!/test_tide.py
+!/REEF.md

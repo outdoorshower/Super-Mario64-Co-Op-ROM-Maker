@@ -9,6 +9,8 @@ SECTIONS {
  .flight : { attack.o(.mounted) bros.o(.flight) }
  . = 0x805e0000;
  .hoop : { hoop.o(.text* .rodata*) }
+ . = 0x80640000;
+ .tide : { live.o(.selector) tide.o(.text* .rodata*) }
  . = 0x807e4000;
  .text : {
    live.o(.text .text.poll)

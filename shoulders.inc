@@ -38,7 +38,7 @@ static RIDING void liftUpdate(int slot, u32 ctrl, u32 body) {
   LIFT.z = F(P + 68);
   // Subtract each model's pelvis offset from shoulder height.
   static const short height[] = {128, 126, 126, 91, 125, 124, 126,
-                                 89,  93,  137, 90, 110, 134};
+                                 89,  93,  137, 90, 110, 134, 116};
   LIFT.height = height[LIFT.avatar];
   LIFT.y = F(P + 64) + LIFT.height;
 }

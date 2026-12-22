@@ -48,7 +48,7 @@ def setup(id):
     write(g, 0)
 
 
-for id in range(13):
+for id in range(14):
     if id == 10:
         continue
     setup(id)
@@ -76,7 +76,7 @@ assert turn(1, rider) == 1
 turn(0, obj, 0x800, 0x800)
 assert turn(1, rider) == 2 and not read(l)
 print(
-    "All 12 passengers punched, threw and jumped off. Low ceilings, walls and carrier release passed."
+    "All 13 passengers punched, threw and jumped off. Low ceilings, walls and carrier release passed."
 )
 # The nearest of two eligible teammates wins. A roster reset clears both seats.
 setup(2)

@@ -1,0 +1,268 @@
+// Per-player cap rendering and held-object fallback. No asset mutation.
+typedef unsigned int u32;
+typedef unsigned short u16;
+typedef unsigned char u8;
+#define W(x) (*(volatile u32 *)(x))
+#define H(x) (*(volatile u16 *)(x))
+#define B(x) (*(volatile u8 *)(x))
+#define F(x) (*(volatile float *)(x))
+#define P 0x8033b170u
+#define AV 0x80580004u
+#define FRAME W(0x8032d5d4u)
+#define OBJECT W(0x8032df00u)
+#define ACT W(P + 12)
+#define SWIMMER 13
+#define ART 0x80650000u
+#define ARENA 0x80660000u
+#define MAX 0x20000u
+typedef struct {
+  u32 body, flags, held, tick, id, dive, last, timer, draw, grip, bytes, missed;
+} View;
+#define V(i) (*(volatile View *)(0x8064e000u + 64 * (i)))
+#define SLOT W(0x8064e110u)
+#define CURRENT W(0x8064e114u)
+#define CURSOR W(0x8064e118u)
+#define END W(0x8064e11cu)
+#define MAGIC W(0x8064e120u)
+#define READY 0x52454546
+static float sn(u16 a) { return F(0x80386000u + (a >> 4) * 4); }
+static float cs(u16 a) { return sn(a + 0x4000); }
+static int swim(void) {
+  unsigned n = ACT & 511;
+  return (ACT & 0x2000) &&
+         (n == 0xc0 || n == 0xc2 || n == 0xd0 || n == 0xd1 || n == 0xd2) &&
+         !(W(P + 4) & 4) && !W(P + 124) && !W(P + 132);
+}
+void prepare(int i, u32 ctrl) {
+  if (MAGIC != READY) {
+    for (u32 p = 0x8064e000; p < 0x8064e140; p += 4)
+      W(p) = 0;
+    MAGIC = READY;
+  }
+  SLOT = i;
+  volatile View *v = &V(i);
+  int id = B(AV + i);
+  if (v->body != W(P + 136) || v->id != id || FRAME - v->tick > 2) {
+    v->dive = v->timer = v->last = 0;
+  }
+  v->body = W(P + 136);
+  v->id = id;
+  v->tick = FRAME;
+  unsigned act = ACT & 511;
+  if (id == 11 && (act == 0x20 || act == 0x21) && (H(ctrl + 16) & 0x2000) &&
+      (H(ctrl + 18) & 0x8000) && !W(P + 124) && !W(P + 132)) {
+    ((int (*)(u32, u32, u32))0x80252cf4)(P, 0x01000883, 0);
+    H(ctrl + 18) &= ~0x8000;
+  }
+  if (id != SWIMMER || !swim() || !(H(ctrl + 16) & 0x8000)) {
+    v->dive = 0;
+    return;
+  }
+  if (v->dive < 64)
+    v->dive++;
+  // Pull back to break the surface after the initial roll.
+  int level = (short)H(P + 0x76);
+  if (v->dive >= 10 && (short)H(ctrl + 2) < -32 && F(P + 64) >= level - 96 &&
+      F(P + 108) > level + 120) {
+    ((int (*)(u32, u32, u32))0x80252cf4)(P, 0x01000889, 0);
+    F(P + 76) = 64;
+    F(P + 84) = 42;
+    H(P + 44) = H(P + 48) = 0;
+    v->dive = 0;
+  }
+}
+// Intercept only the displacement copy. The native water step still checks
+// the floor, current, ceiling, surface and walls.
+void swimStep(u32 out, u32 velocity) {
+  for (int j = 0; j < 12; j += 4)
+    W(out + j) = W(velocity + j);
+  if (MAGIC != READY || SLOT > 3 || velocity != P + 72)
+    return;
+  volatile View *v = &V(SLOT);
+  if (v->id != SWIMMER || !v->dive || v->body != W(P + 136) || !swim())
+    return;
+  u16 yaw = H(P + 46);
+  int tilt = (short)H(W(P + 156) + 2);
+  if (tilt > 72)
+    tilt = 72;
+  if (tilt < -72)
+    tilt = -72;
+  float speed = v->dive < 10 ? 18 + v->dive * 3 : 54;
+  float ascent = -tilt * 0.0105f;
+  float planar = speed * (1 - 0.55f * ascent * ascent);
+  F(out) = planar * sn(yaw);
+  F(out + 4) = speed * ascent;
+  F(out + 8) = planar * cs(yaw);
+}
+void finishPose(int i, u32 body) {
+  volatile View *v = &V(i);
+  v->held = W(P + 124);
+  v->flags = W(P + 4) & 14;
+  unsigned act = ACT & 511;
+  if (v->last != ACT)
+    v->timer = 0;
+  if (v->timer < 255)
+    v->timer++;
+  v->last = ACT;
+  if (v->id == SWIMMER) {
+    int t = act == 0x89 ? v->timer : v->dive;
+    int n = act == 0x89 ? 22 : 12;
+    if (t > 0 && t < n) {
+      u16 angle = t * 65536 / n;
+      H(body + 26) += angle;
+      F(body + 36) += 65 * (1 - cs(angle));
+      F(body + 32) -= 65 * sn(angle) * sn(H(body + 28));
+      F(body + 40) -= 65 * sn(angle) * cs(H(body + 28));
+    }
+  }
+  if (v->id == 3 && (act == 0x43 || act == 0x44 || act == 0x45)) {
+    // Lean into a skid before the roll. Native side flips are posed in
+    // yoshiPose.
+    H(body + 30) = v->timer < 9 ? 3600 : 0;
+    H(body + 26) = v->timer < 9 ? 2300 : 0;
+  }
+  if (v->id == 9 &&
+      (act == 0x43 || act == 0x44 || act == 0x45 || act == 0x87)) {
+    H(body + 28) = H(P + 46);
+    if (act != 0x87)
+      H(body + 30) = v->timer < 8 ? 4500 : 0;
+  }
+}
+static u32 ram(u32 p) {
+  if (p >> 24 == 0x80)
+    return p;
+  if ((p >> 24) > 31)
+    return 0;
+  return 0x80000000u | (W(0x8033b400 + 4 * (p >> 24)) + (p & 0xffffff));
+}
+typedef struct {
+  u32 lo, hi, budget, tri, flags;
+} List;
+static void cmd(List *l, u32 a, u32 b) {
+  W(l->lo) = a;
+  W(l->lo + 4) = b;
+  l->lo += 8;
+}
+// Flatten geometry only. Copy the animated vertices to a double-buffered
+// scratch area and shade them without replacing the source model.
+static int geometry(List *l, u32 src, int depth) {
+  if (depth > 8)
+    return 0;
+  u32 p = ram(src);
+  for (; l->budget && p >= 0x80000400u && p <= 0x807ffff8u && !(p & 3);
+       p += 8) {
+    l->budget--;
+    u32 a = W(p), b = W(p + 4), op = a >> 24;
+    if (l->lo + 64 >= l->hi)
+      return 0;
+    if (op == 0xb8)
+      return 1;
+    if (op == 6) {
+      if (!geometry(l, b, depth + 1))
+        return 0;
+      if (a & 0x10000)
+        return 1;
+    } else if (op == 4) {
+      u32 s = ram(b), n = (((a >> 20) & 15) + 1) * 16;
+      if (s < 0x80000400u || s > 0x80800000u - n || (s & 3) ||
+          l->lo + 64 + n >= l->hi)
+        return 0;
+      l->hi -= n;
+      for (u32 j = 0; j < n; j += 16) {
+        u32 d = l->hi + j, q = s + j;
+        W(d) = W(q);
+        W(d + 4) = W(q + 4);
+        W(d + 8) = 0;
+        int y = (short)H(q + 2), x = (short)H(q);
+        int band = (y + x / 3 + (FRAME & 63) * 2) & 127;
+        int k = band < 64 ? band : 127 - band;
+        int c = 77 + k * 2 + (k > 49 ? 42 : 0);
+        W(d + 12) = ((c - 18) << 24) | (c << 16) | ((c + 10) << 8) |
+                    ((l->flags & 2) ? 78 : 255);
+      }
+      cmd(l, a, l->hi);
+    } else if (op == 0xbf) {
+      cmd(l, a, b);
+      l->tri++;
+    }
+  }
+  return 0;
+}
+static void append(u32 dl, int layer) {
+  ((void (*)(u32, int))0x8027b904)(dl, layer);
+}
+void material(u32 dl, int layer) {
+  if (MAGIC == READY && CURRENT && CURRENT <= 4 && layer > 0) {
+    volatile View *v = &V(CURRENT - 1);
+    if ((v->flags & 6) && v->body == OBJECT) {
+      List l = {CURSOR, END, 2048, 0, v->flags};
+      if (l.lo + 80 < l.hi) {
+        cmd(&l, 0xe7000000, 0);
+        cmd(&l, 0xb6000000, 0x23000);
+        cmd(&l, 0xfcffffff, 0xfffe793c);
+        if (geometry(&l, dl, 0) && l.tri) {
+          cmd(&l, 0xb7000000, 0x22000);
+          cmd(&l, 0xb8000000, 0);
+          dl = CURSOR;
+          CURSOR = l.lo;
+          END = l.hi;
+          if (v->flags & 2)
+            layer = 5;
+          v->draw += l.tri;
+          v->bytes = MAX - (END - CURSOR);
+        } else
+          v->missed++;
+      }
+    }
+  }
+  append(dl, layer);
+}
+void nativeGrip(u32 node) {
+  u32 saved = CURRENT;
+  CURRENT = 0;
+  ((void (*)(u32))0x8027da84)(node);
+  CURRENT = saved;
+  if (saved && saved <= 4 && W(node + 28) && W(node + 28) == V(saved - 1).held)
+    V(saved - 1).grip = 1;
+}
+void character(u32 graph) {
+  void (*children)(u32) = (void *)0x8027dea8;
+  u32 body = OBJECT;
+  int i;
+  for (i = 0; i < 4; i++)
+    if (V(i).body == body && FRAME - V(i).tick <= 1)
+      break;
+  if (!body || MAGIC != READY || i == 4) {
+    children(graph);
+    return;
+  }
+  volatile View *v = &V(i);
+  v->grip = v->draw = v->bytes = v->missed = 0;
+  CURRENT = i + 1;
+  CURSOR = ARENA + ((FRAME & 1) * 4 + i) * MAX;
+  END = CURSOR + MAX;
+  children(graph);
+  CURRENT = 0;
+  static const u8 height[] = {140, 150, 132, 142, 130, 165, 128,
+                              165, 145, 116, 142, 134, 91,  135};
+  if (v->id >= sizeof(height))
+    return;
+  if (v->flags & 8)
+    append(W(ART + 0x400 + v->id * 4), 1);
+  u32 held = v->held;
+  if (!v->grip && held >= 0x8033d488u && held < 0x80360e88u && !(held & 3) &&
+      H(held + 0x74) & 1 && W(held + 20) && W(body + 80)) {
+    // Reuse the game's held-object renderer at the player's local grip.
+    u32 node[10];
+    for (int k = 0; k < 10; k++)
+      node[k] = 0;
+    node[7] = held;
+    // Most grabbables have a bottom origin. Keep the center near
+    // chest level instead of covering the face.
+    int y = height[v->id] * 7 / 20;
+    node[8] = y * 4;
+    node[9] = (v->id == 12 ? 54 : 78) << 18;
+    ((void (*)(u32))0x8027da84)((u32)node);
+    v->grip = 2;
+  }
+}

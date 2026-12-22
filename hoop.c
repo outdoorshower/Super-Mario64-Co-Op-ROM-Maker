@@ -594,7 +594,7 @@ int nearbyRider(int slot) {
   int found = -1;
   for (int j = 0; j < 4; j++) {
     volatile Player *p = &G.p[j];
-    if (j == slot || p->id >= 13 || !p->body || p->area != AREA || p->mounted ||
+    if (j == slot || p->id >= 14 || !p->body || p->area != AREA || p->mounted ||
         p->id != B(AV + j) || (j && !B(0x80580000 + j)) ||
         (W(0x80594100) && W(0x80594108) && W(0x80594104) == j))
       continue;

@@ -48,7 +48,7 @@ The robot uses the owner's miniature two-material print with its wheeled base an
 
 The source model is [Superman(no rig)](https://sketchfab.com/3d-models/supermanno-rig-913ad9e322a64158b0b83d2200b4d80b) by [abimanyuraeshaka4](https://sketchfab.com/abimanyuraeshaka4), credited under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) in the supplied GLB. The conversion reduces the mesh, maps the parts to the existing skeleton, repairs missing boot colors, samples the original material for the face, chest and HUD tile, and adjusts scale and eye height. The cape moves with the torso. It has no separate cloth simulation.
 
-## Reproducing the thirteen-character build
+## Reproducing the fourteen-character build
 
 1. Build the [nine-character input at 2f933f4](https://github.com/outdoorshower/Super-Mario64-Co-Op-ROM-Maker/blob/2f933f4/MODEL.md) in a separate checkout with your local inputs. Keep its fitted ROM.
 2. On this branch, use the same Python dependencies, Clang and big-endian MIPS binutils. Supply the miniature's uncompressed binary STL parts named `chest20_white.stl` and `chest20_black.stl` in one directory. These files are specific to this conversion.
@@ -59,6 +59,7 @@ sh make-live.sh
 python3 robot_mesh.py /path/to/parts
 python3 flight_model.py /path/to/hero.glb hero.bin
 python3 trio.py /path/to/individual-prints
+python3 reef.py
 python3 install_robot.py /path/to/fitted.z64 game-with-robot.z64
 ```
 

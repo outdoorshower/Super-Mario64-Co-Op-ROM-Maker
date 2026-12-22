@@ -45,3 +45,7 @@ for act, n in [(0x01000883, 17), (0x008008A9, 9)] * 2:
     angles = [r[3] for r in rig(act, n + 3)]
     assert len(set(angles)) == n and angles[n - 1 :] == [0] * 4, angles
 print("R2c idle, head-led punch, backflip and repeat ground-pound rotation passed.")
+
+roll = [r[5] for r in rig(0x01000887, 24)]
+assert len(set(roll)) == 20 and roll[19:] == [0] * 5
+print("20Bot completed a full side flip and settled upright.")

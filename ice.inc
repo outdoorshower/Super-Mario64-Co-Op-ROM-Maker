@@ -268,7 +268,15 @@ static void robotRig(u32 a, u32 obj, int pose) {
       B(a + 56)--;
     return;
   }
-  if (ACT == GP || ACT == BACK) {
+  if ((ACT&511)==0x87) {
+    int t=ACT==LAST?B(a+59):0;
+    B(a+59)=t<20?t+1:20;
+    ROT(0,2)=(t+1)*65536/20;
+    if(t==20)ROT(0,2)=0;
+    ROT(2,0)=1900;
+    ROT(5,2)=5800;
+    ROT(6,2)=-5800;
+  } else if (ACT == GP || ACT == BACK) {
     // Backflip does not advance the action timer on every frame.
     int n = ACT == GP ? 9 : 17;
     int tick = ACT == LAST ? B(a + 59) : 0;
