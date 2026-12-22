@@ -160,30 +160,102 @@ int silkInput(int i,u32 ctrl){
  return 1;
 }
 #define ROT(j,k) H(v+6+6*(j)+2*(k))
+// The cartridge rig has longer forearms and lower legs than the stock rig.
+// Set both bend axes, including the end joints, on a private pose.
+static void basePose(u32 v,int height,int lean){
+ for(int j=0;j<63;j++)H(v+2*j)=0;
+ H(v+2)=height;
+ ROT(0,1)=16384;
+ ROT(1,2)=16384;
+ ROT(2,2)=lean;
+ ROT(3,2)=-lean;
+ for(int j=4;j<=8;j+=4){
+   ROT(j,2)=-16384-lean;
+   ROT(j+8,2)=-16384;
+ }
+}
+static void arm(u32 v,int j,int spread,int shoulder,int elbow){
+ ROT(j,0)=j==4?-spread:spread;
+ ROT(j+1,2)=shoulder;
+ ROT(j+2,2)=elbow;
+}
+static void leg(u32 v,int j,int spread,int hip,int knee){
+ ROT(j,0)=j==12?-spread:spread;
+ ROT(j+1,2)=hip;
+ ROT(j+2,2)=knee;
+ ROT(j+3,2)=-32768-hip-knee;
+}
+#include "vehicle.h"
+void silkRide(u32 v,int mode){
+ if(mode==BOARD){
+   int balance=(int)(sn(FRAME*1200)*650);
+   basePose(v,218,3600);
+   arm(v,4,9700+balance,-22000,-3900);
+   arm(v,8,10500-balance,-10700,-4400);
+   leg(v,12,900,-26100,13200);
+   leg(v,16,900,-20100,13200);
+ }else{
+   int plane=mode==PLANE;
+   basePose(v,plane?265:241,plane?1900:3400);
+   H(v+4)=plane?-30:-72;
+   for(int j=4;j<=8;j+=4){
+     arm(v,j,plane?800:4300,plane?-19400:-20100,plane?-14300:-17000);
+     leg(v,j+8,plane?5300:4700,plane?-32100:-29300,plane?15200:12400);
+   }
+ }
+}
 int silkPose(int i,u32 body,u32 a){
  int mode=S.mode;
+ if(S.body!=body||S.area!=W(P+144)||FRAME!=S.tick)return 0;
  if(!mode&&!S.shot&&S.stage!=LIFT)return 0;
  u32 v=frame(body,a);
  if(!v)return 0;
  if(mode==CLING||mode==ROOF){
-   int t=(int)(sn(FRAME*3600)*4800);
-   H(body+26)=mode==CLING?-16384:32768;
-   if(mode==CLING){H(body+28)=S.heading;F(body+36)+=65;}
-   else F(body+36)=F(P+108)-5;
-   ROT(5,2)=7000+t;ROT(9,2)=7000-t;
-   ROT(13,2)=22600-t;ROT(17,2)=22600+t;ROT(14,2)=ROT(18,2)=10300;
+   int t=(SPEED||VY>5||VY<0)?(int)(sn(FRAME*3600)*3100):0;
+   basePose(v,120,1900);
+   H(body+26)=mode==CLING?0:-16384;
+   if(mode==CLING){
+     H(body+28)=S.heading;
+     F(body+32)+=15*sn(S.heading);F(body+40)+=15*cs(S.heading);
+   }
+   else F(body+36)=F(P+108)-44;
+   for(int j=4;j<=8;j+=4){
+     int phase=j==4?t:-t;
+     arm(v,j,5100,19600+phase,10500);
+     leg(v,j+8,6200,-25300-phase,14400);
+   }
  }else if(mode==KICK||(mode==STRIKE&&S.combo)){
-   ROT(2,2)-=4300;ROT(13,2)=24200;ROT(14,2)=0;
-   ROT(17,2)=20100;ROT(18,2)=14300;
+   basePose(v,175,-3600);
+   arm(v,4,8200,-9800,-6100);
+   arm(v,8,7100,-18900,-8700);
+   leg(v,12,1200,-26800,600);
+   leg(v,16,2300,-25300,16600);
  }else if(mode==SWING||mode==ZIP||S.stage==LIFT){
-   ROT(5,2)=ROT(9,2)=500;ROT(6,2)=ROT(10,2)=0;
-   ROT(13,2)=21100;ROT(14,2)=9800;
-   ROT(17,2)=29300;ROT(18,2)=4000;
- }else{ROT(9,2)=15200;ROT(10,2)=0;}
+   int lift=S.stage==LIFT;
+   int swing=mode==SWING?(int)(sn(S.time*1100)*3100):0;
+   basePose(v,lift?182:162,-900);
+   for(int j=4;j<=8;j+=4){
+     arm(v,j,3000,19500+swing,2400);
+     leg(v,j+8,1500,lift?-20100:j==4?-26800:-14900,lift?7200:j==4?12600:6300);
+   }
+ }else{
+   // Preserve the stride during a ground shot. Replace the complete
+   // shooting chain so a punch cannot twist the wrist behind the head.
+   if(mode==STRIKE){
+     basePose(v,185,1700);
+     arm(v,4,4500,-10500,-9200);
+     leg(v,12,1800,-23000,9800);
+     leg(v,16,2100,-15600,9000);
+   }
+   for(int j=8;j<=11;j++)for(int k=0;k<3;k++)ROT(j,k)=0;
+   ROT(8,2)=-16384-ROT(2,2);
+   arm(v,8,0,-30900,-1800);
+ }
  return 1;
 }
 // Two crossed ribbons in the avatar's local coordinates, buffered per frame.
 void silkDraw(int i,u32 body){
+ if(S.body!=body||FRAME!=S.tick)return;
  if(!S.shot&&S.mode!=SWING&&S.mode!=ZIP&&S.stage!=BOUND)return;
  u32 buf=0x807c0000u+1024*(i+4*(FRAME&1)),d=buf,v=buf+256;
  int up=S.mode==SWING||S.mode==ZIP;

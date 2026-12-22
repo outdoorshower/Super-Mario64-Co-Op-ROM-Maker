@@ -27,11 +27,17 @@ static int match(int i,u32 body) {
 }
 extern u32 frame(u32,u32);
 #define ROT(j,k) H(v+6+6*(j)+2*(k))
+extern void silkRide(u32,int);
 static int bikePose(int i,u32 body,u32 a) {
   if(!match(i,body)) return 0;
   if(R.avatar==3||R.avatar==9)return 0;
   u32 v=frame(body,a);
   if(!v)return 0;
+  if(R.avatar==15){
+    silkRide(v,R.mode);
+    H(body+28)=YAW;H(body+26)=H(body+30)=0;
+    return 1;
+  }
   for(int j=0;j<63;j++) H(v+2*j)=0;
   H(v+2)=R.mode==BIKE && R.avatar<6 ? 236 : 320;
   ROT(0,1)=16384;
@@ -357,7 +363,7 @@ int ridePose(int i,u32 body,u32 a) {
     F(body+36)+=55; return 1;
   }
   if(!R.surface&&R.mode!=BOARD&&!(R.mode==SKATES&&ACT==WALK&&SPEED>8))return 0;
-  if(!R.surface && !(ACT==WALK||ACT==IDLE||ACT==FALL||(ACT&0x800))) return 0;
+  if(!R.surface && R.avatar!=15 && !(ACT==WALK||ACT==IDLE||ACT==FALL||(ACT&0x800))) return 0;
   if(R.surface&&R.mode==BOARD)boardPose(i,body);
   else if(R.surface){
     int top=R.surface==CEILING;
@@ -373,6 +379,11 @@ int ridePose(int i,u32 body,u32 a) {
   }
   u32 v=frame(body,a);
   if(v){
+    if(R.avatar==15&&R.mode==BOARD){
+      if(!R.surface){H(body+26)=H(body+30)=0;H(body+28)=YAW;}
+      silkRide(v,BOARD);
+      return 1;
+    }
     int wave=(int)(sn(FRAME*3600)*5800);
     int grip=R.surface==GRIP;
     if(grip&&SPEED==0&&VY==0)wave=0;

@@ -27,3 +27,9 @@ python3 test_silk.py
 ```
 
 Include the resulting silk.bin, silksound.bin and silkcode.bin with the other local inputs to install_robot.py. Keep all dumps, converted assets, and built games private.
+
+### Vehicle and web poses
+
+The motorcycle, board and plane each use a separate full-body pose. While a vehicle is equipped it takes priority over web actions, including during braking and landing. Swinging, climbing and kicking also initialize the complete joint frame. Ground web shots preserve the walking stride and compensate for torso lean at the shoulder.
+
+Run `python3 test_web_pose.py` after building to check all four slots for stale poses, cross-action rotation leaks and writes outside the joint buffer.
