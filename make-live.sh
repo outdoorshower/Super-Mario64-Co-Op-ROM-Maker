@@ -17,3 +17,4 @@ mips-linux-gnu-objcopy -j .ice -O binary live.elf ice.bin
 
 mips-linux-gnu-objcopy -j .ride -O binary live.elf ride.bin
 python3 cruiser.py
+mips-linux-gnu-objcopy -j .stunt -O binary live.elf stunt.bin

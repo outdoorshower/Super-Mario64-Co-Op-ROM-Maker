@@ -7,6 +7,7 @@ typedef unsigned char u8;
 #define B(x) (*(volatile u8 *)(x))
 #define F(x) (*(volatile float *)(x))
 #include "shoulders.h"
+#include "vehicle.h"
 #define P 0x8033b170u
 #define AVATARS 0x80580004u
 #define POOL 0x8033d488u
@@ -454,6 +455,7 @@ static void lash(float x, float y, float z) {
   }
 }
 void yoshiInput(u32 ctrl, u32 body, int slot) {
+  if (vehicle(slot,body)) return;
   if (ON_TOP(slot) || B(AVATARS + slot) != 3 || W(0x80570ffc) != 0x594f5348)
     return;
   if (A.ready != TAG) {

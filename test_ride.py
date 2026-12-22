@@ -28,20 +28,22 @@ for i in range(4):
         write(0x8032d5d4,read(0x8032d5d4)+1)
         call('rideInput',i,ctrl)
         return m.reg_read(UC_MIPS_REG_V0)
-    assert not step(0x6000,0x4000) # low ceiling
+    assert not step(0x800,0x800) # low ceiling
     write(P+108,500,'f')
     assert not step(0x2000)
-    assert step(0x6000,0x4000)
+    assert not step(0x6000,0x4000)
+    assert step(0x800,0x800)
     assert not read(ctrl+18,'H') and read(ride)==obj
     for _ in range(20):assert step(mag=64)
     assert read(P+84,'f')==49
     for _ in range(20):assert step()
     assert read(P+84,'f')==0 and read(ride)==obj
     assert step(0x8000,0x8000)
-    assert not read(ride) and read(P+76,'f')==46
+    assert not read(ride+28,"B") and read(P+76,'f')==46
     write(P+12,0x04000440)
     assert not step(0x4000,0x4000)
-    assert step(0x6000,0x4000)
+    assert not step(0x6000,0x4000)
+    assert step(0x800,0x800)
     write(P+12,0x300024d2)
     assert not step() and not read(ride)
 print('All slots passed activation, throttle, stop, dismount, low ceiling, water and mesh checks.')

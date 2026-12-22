@@ -14,76 +14,23 @@ typedef unsigned short u16;
 #define IDLE 0x0c400201
 #define FALL 0x0100088c
 #define ART 0x80764000u
-typedef struct { u32 body,area,slot,tick,avatar,roll; float speed; unsigned char mode, surface, cool, arm, air, spin, climb, boost; u16 heading; } Ride;
+typedef struct { u32 body,area,slot,tick,avatar,roll; float speed; unsigned char mode, surface, cool, arm, air, spin, climb, boost; u16 heading,pitch,bank; unsigned char loop,rollTime,right,land,prev; } Ride;
 _Static_assert(sizeof(Ride)<=64,"ride stride");
 #define R (*(volatile Ride *)(0x80763f00u+64*i))
 static void set(u32 act) {
   ((int(*)(u32,u32,u32))0x80252cf4)(P,act,0);
 }
-static int rolling(unsigned act) {
-  return act==FALL || act==IDLE || act==WALK || act==0x0400044a ||
-    act==0x04000445 || act==0x0c00023d || act==0x04000471 ||
-    act==0x0c000232 || act==0x00000443 || act==0x00000444;
-}
 static int match(int i,u32 body) {
   return R.body && R.body==body && R.slot==i && R.avatar==B(0x80580004+i)
     && FRAME-R.tick<=1;
-}
-static int bikeInput(int i,u32 ctrl) {
-  u32 body=W(P+136);
-  u16 tap=H(ctrl+18),down=H(ctrl+16);
-  unsigned a=ACT&511;
-  int crouch=(a>=0x20 && a<=0x24)||a==0x48||a==0x59;
-  if (!match(i,body) || R.area!=W(P+144)) R.body=0;
-  if(W(P+124)||W(P+132)||H(P+174)<0x100 || (R.body&&!rolling(ACT))) {
-    R.body=0;
-    return 0;
-  }
-  if(!R.body) {
-    if(!(tap&0x4000) || (tap&0x8000) ||
-       !(crouch || ((down&0x2000)&&(ACT==IDLE||ACT==WALK)))) return 0;
-    if(F(P+108)-F(P+64)<195) return 0;
-    R.body=body; R.slot=i; R.area=W(P+144);
-    R.avatar=B(0x80580004+i); R.speed=SPEED>0?SPEED:0; R.roll=0;
-    set(IDLE);
-    ((void(*)(u32,u32))0x8031eb00)(0x04568081,body+84);
-  }
-  R.tick=FRAME;
-  H(ctrl+16)&=~0x2000;
-  H(ctrl+18)&=~0x6000;
-  if(tap&0x8000) {
-    R.body=0;
-    H(ctrl+18)&=~0x8000;
-    set(0x03000880);
-    F(P+76)=46;
-    SPEED=R.speed*.75f;
-    return 1;
-  }
-  if(ACT==FALL) return 1;
-  float throttle=F(ctrl+12);
-  float goal=throttle>6 ? throttle*.83f : 0;
-  if(goal>49) goal=49;
-  float speed=R.speed;
-  if(SPEED<2 && speed>12) speed=6;
-  speed=goal>speed? (speed+4<goal?speed+4:goal) : (speed-5>goal?speed-5:goal);
-  if(goal>0) {
-    if(ACT!=WALK) set(WALK);
-    // Let the engine finish steering. Avoid the on-foot skid turn.
-    int diff=(short)(H(P+36)-YAW);
-    if(F(P+32)>4) YAW+=diff>3600?3600:diff< -3600?-3600:diff;
-    if(diff>20500||diff< -20500) speed=12;
-  } else if(speed<=1 && ACT!=IDLE) set(IDLE);
-  R.speed=SPEED=speed;
-  R.roll+=(int)(speed*64);
-  return 1;
 }
 extern u32 frame(u32,u32);
 #define ROT(j,k) H(v+6+6*(j)+2*(k))
 static int bikePose(int i,u32 body,u32 a) {
   if(!match(i,body)) return 0;
-  if((R.avatar==4 && !rolling(ACT)) || W(P+124)||W(P+132)) {R.body=0;return 0;}
+  if(R.avatar==3||R.avatar==9)return 0;
   u32 v=frame(body,a);
-  if(!v){R.body=0;return 0;}
+  if(!v)return 0;
   for(int j=0;j<63;j++) H(v+2*j)=0;
   H(v+2)=320;
   ROT(0,1)=16384;
@@ -125,6 +72,7 @@ static int ahead(int yaw,float h) {
 static void reset(int i,u32 body,int id) {
   R.body=body; R.slot=i; R.avatar=id; R.area=W(P+144);
   R.speed=SPEED>0?SPEED:0; R.roll=0;
+  R.pitch=R.bank=R.loop=R.rollTime=R.land=R.prev=0;
   R.surface=R.cool=R.mode=R.arm=R.air=R.spin=R.climb=R.boost=0;
 }
 static void release(int i,int jump) {
@@ -210,41 +158,86 @@ static int ram(int i,u32 ctrl) {
   }
   return 0;
 }
+#define STUNT __attribute__((section(".stunt"),noinline))
+static STUNT void cycle(int i,int id,int down) {
+  // Skates remain the first selection for the glider.
+  static const unsigned char modes[]={FOOT,SKATES,BIKE,BOARD,PLANE};
+  int k=0;
+  while(k<4 && modes[k]!=(R.mode==WAVE?BIKE:R.mode))k++;
+  do k=(k+(down?4:1))%5;while(k==1&&id!=6);
+  if(R.surface)release(i,0);
+  R.mode=id==14&&k==2?WAVE:modes[k];
+  R.pitch=R.bank=R.loop=R.rollTime=R.land=R.prev=0;
+  R.air=R.boost=R.spin=0;
+  if(id==6)DASH=BALL=B(META+40)=0;
+  if(R.mode==PLANE){R.heading=YAW;R.boost=8;}
+  if(R.mode==BIKE && (ACT&511)>=0x20 && (ACT&511)<=0x24)set(IDLE);
+  R.speed=SPEED>0?SPEED:0;
+}
+static STUNT void aerobatics(int i,u32 ctrl) {
+  // Mask camera buttons while flying. Latch separately because the input
+  // backend normally derives button edges from the previous held mask.
+  int held=H(ctrl+16)&15, press=(held|H(ctrl+18))&15&~R.prev;
+  R.prev=held;
+  H(ctrl+16)&=~15; H(ctrl+18)&=~15;
+  if(press&4){R.land=1;R.loop=R.rollTime=R.boost=0;}
+  if(!R.land&&!R.loop&&!R.rollTime){
+    if(press&8)R.loop=72;
+    else if(press&3){R.rollTime=18;R.right=press&1;}
+  }
+  R.pitch=R.bank=0;
+  if(R.land){
+    VY=-28;
+    SPEED=0;
+    if(F(P+64)-F(P+112)<=32){R.mode=FOOT;R.land=0;}
+  }else if(R.loop){
+    int angle=(73-R.loop)*65536/72;
+    R.pitch=-angle;
+    SPEED=48*cs(angle);
+    VY=58*sn(angle);
+    if(SPEED<0){SPEED=-SPEED;YAW+=32768;}
+    if((VY>0 && F(P+108)-F(P+64)<184) ||
+       (VY<0 && F(P+64)-F(P+112)<42) || ahead(YAW,65)){
+      R.loop=R.pitch=0;SPEED=VY=0;YAW=R.heading;
+    }else R.loop--;
+  }else if(R.rollTime){
+    int angle=(19-R.rollTime)*65536/18;
+    R.bank=R.right?-angle:angle;
+    R.rollTime--;
+    W(P+4)|=0x200000;
+    impactEnemies(0);
+  }
+  F(P+72)=F(P+88)=SPEED*sn(YAW);
+  F(P+80)=F(P+92)=SPEED*cs(YAW);
+}
 int rideInput(int i,u32 ctrl) {
   int id=B(0x80580004+i), tap=H(ctrl+18);
-  int family=id>=10&&id<=12;
+
   u32 body=W(P+136);
-  if(!(family||id==6||id==4)||W(P+124)||W(P+132)||H(P+174)<0x100||
+  if(id>=15||W(P+124)||W(P+132)||H(P+174)<0x100||
       (ACT&0x7000)||(ACT&0x1c0)>=0xc0) {
     R.body=0; R.arm=0; return 0;
   }
   if(!match(i,body)||R.area!=W(P+144))reset(i,body,id);
   R.tick=FRAME; R.arm=0;
   if(R.cool)R.cool--;
-  if(id==4) {
-    if(!R.mode&&!R.air&&!R.boost&&ACT==WALK&&SPEED>=18&&(H(ctrl+16)&0x2000)) {R.body=0;int b=bikeInput(i,ctrl);if(b&&R.body)R.mode=BIKE;return b;}
-    if(R.mode!=BIKE && ram(i,ctrl)) return 1;
-    // The cruiser uses a separate lifetime, ending at dismount.
-    if(R.mode!=BIKE) {
-      if(R.air||R.boost||R.arm)return 0;
-      R.body=0;
-    }
-    int result=bikeInput(i,ctrl);
-    if(result&&R.body)R.mode=BIKE;
-    return result;
+  if((tap&0xc00) && (H(ctrl+16)&0x2402)!=0x2402 &&
+     (R.mode||F(P+108)-F(P+64)>190)){
+    H(ctrl+18)&=~0xc00;
+    cycle(i,id,tap&0x400);
   }
-  if((tap&0x800)&&(!family||R.mode||F(P+108)-F(P+64)>190)){
-    H(ctrl+18)&=~0x800;
-    if(R.surface)release(i,0);
-    R.mode=family?(R.mode==BOARD?PLANE:R.mode==PLANE?FOOT:R.mode+1):R.mode?FOOT:SKATES;
-    if(R.mode==PLANE){R.heading=YAW;R.boost=8;}
-    R.speed=SPEED>0?SPEED:0;
+  if(id==4 && !R.mode)return ram(i,ctrl);
+  if(id==4 && R.mode==BIKE && (tap&0x8000)){
+    R.mode=FOOT;
+    H(ctrl+18)&=~0x8000;
+    set(0x03000880);VY=46;SPEED=R.speed*.75f;
+    return 1;
   }
   if(R.mode==PLANE) {
     // Use the ordinary air step for level geometry and water transitions.
     if(ACT!=FALL)set(FALL);
     float power=F(ctrl+12);
-    if(power>6 && F(P+32)>2) {
+    if(!R.loop && !R.land && power>6 && F(P+32)>2) {
       int turn=(short)(H(P+36)-R.heading);
       R.heading+=turn>2350?2350:turn< -2350?-2350:turn;
     }
@@ -255,13 +248,13 @@ int rideInput(int i,u32 ctrl) {
     else R.speed=R.speed-5>target?R.speed-5:target;
     if(ahead(YAW,65))R.speed=0;
     SPEED=R.speed;
-    F(P+72)=F(P+88)=SPEED*sn(YAW);
-    F(P+80)=F(P+92)=SPEED*cs(YAW);
+
     int keys=H(ctrl+16);
     VY=(keys&0x2000)?-26:(keys&0x8000)||R.boost?32:0;
     if(R.boost)R.boost--;
     if(VY>0 && F(P+108)-F(P+64)<195)VY=0;
     if(VY<=0 && F(P+64)-F(P+112)<30)VY=4;
+    aerobatics(i,ctrl);
     H(ctrl+16)&=~0xa000;
     H(ctrl+18)&=~0xe000;
     return 1;
@@ -278,10 +271,11 @@ int rideInput(int i,u32 ctrl) {
     return traverse(i,ctrl);
   }
   if(R.mode==SKATES)R.speed=SPEED;
-  if(!family||!R.mode)return 0;
+  if(!R.mode||R.mode==SKATES)return 0;
   if(ACT==WALK||ACT==IDLE){
     int board=R.mode==BOARD;
     float goal=F(ctrl+12)*(board?1.06f:.95f);
+    if(id==4 && R.mode==BIKE && goal>49)goal=49;
     if(goal>65)goal=65;
     float step=board?3:6;
     if(R.speed<goal)R.speed=R.speed+step>goal?goal:R.speed+step;
@@ -293,12 +287,32 @@ int rideInput(int i,u32 ctrl) {
     }
     SPEED=R.speed; R.roll+=(int)(R.speed*64);
   }
-  return 0;
+  return 1;
 }
 int ridePose(int i,u32 body,u32 a) {
   if(!match(i,body))return 0;
   if(R.mode==SKATES&&ACT==WALK&&SPEED>10&&F(P+32)>16) {float goal=F(P+32)*1.85f;if(goal>57)goal=57;if(SPEED<goal)SPEED=SPEED+4<goal?SPEED+4:goal;}
-  if(R.mode==BIKE||R.mode==PLANE)return bikePose(i,body,a);
+  if(R.mode==BIKE||R.mode==PLANE){
+    int ok=bikePose(i,body,a);
+    if(R.mode==PLANE){
+      H(body+26)=R.pitch; H(body+30)=R.bank; H(body+28)=R.heading;
+      F(body+36)+=56*(1-cs(R.pitch)*cs(R.bank));
+    }
+    return ok;
+  }
+  if(R.mode==WAVE){
+    u32 v=frame(body,a);
+    if(v){
+      int t=sn(FRAME*2200)*1800;
+      H(v+2)=215+t/120;
+      ROT(2,1)=-5400; ROT(2,2)=2200;
+      ROT(5,1)=-8300; ROT(5,2)=17400+t;
+      ROT(9,1)=2900; ROT(9,2)=18900+t; ROT(10,2)=7400;
+      ROT(11,2)=-9000; ROT(13,1)=5700;ROT(17,1)=-5700;
+      ROT(14,2)=ROT(18,2)=6800;
+    }
+    return 1;
+  }
   if(R.arm && ACT==FALL){
     u32 v=frame(body,a);
     if(v){ROT(2,0)+=6100;ROT(9,1)-=4000;ROT(10,2)-=11900;}
@@ -347,8 +361,9 @@ void rideDraw(int i,u32 body) {
   if(R.mode==BIKE){
     append(W(ART),1);
     append(W(ART+4+4*((R.roll>>10)&3)),1);
-    if(R.avatar==4)append(W(ART+20),1);
-  }else if(R.mode==PLANE)append(W(ART+44),1);
+    if(R.avatar==4){append(W(ART+20),1);append(W(0x80790010),1);}
+  }else if(R.mode==PLANE)append(R.avatar>=10&&R.avatar<=12?W(0x80780000):W(ART+44),1);
+  else if(R.mode==WAVE)append(W(0x80790000+4*((FRAME>>2)&1)),1);
   else if(R.mode==BOARD)append(W(ART+24),1);
   else if(R.mode==SKATES&&!BALL&&(R.surface||R.speed>8))
     append(W(ART+((FRAME&1)?28:40)),1);

@@ -26,8 +26,7 @@ for i,id in enumerate((4,10,11,12)):
         call("rideInput",i,ctrl)
     items=[]
     for mode in ([1] if id==4 else [1,2,4]):
-        if id==4:step(0x4000,0x2000)
-        else:step(0x800)
+        step(0x800)
         assert read(ride+28,"B")==mode
         for j in range(32 if id==4 else 1):
             write(ray+0x114,0)

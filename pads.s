@@ -45,14 +45,47 @@ normal:
 .space 88
 mr 28,3
 li 5,0
-.set idx,0
-.irp bits,0x200,0x100,0x800,0x400,0x8000,0x4000,0x1000,0x20,0x10,0x2000,2,1,8,4
-lwz 8,idx(29)
+# The normal entry saved LR before calling PAD_ButtonsHeld. Use an inline
+# N64 mask table to leave room for the mailbox-only stick aliases.
+bl mapping
+.short 0x200,0x100,0x800,0x400,0x8000,0x4000,0x1000,0x20,0x10,0x2000,2,1,8,4
+mapping:
+mflr 6
+li 7,0
+li 8,14
+mtctr 8
+button:
+lwzx 8,29,7
 lwz 8,4(8)
 andc. 9,8,28
-bne 1f
-oris 5,5,\bits
-1:
-.set idx,idx+4
-.endr
+bne next
+lhz 9,0(6)
+slwi 9,9,16
+or 5,5,9
+next:
+addi 6,6,2
+addi 7,7,4
+bdnz button
+# Only the four co-op port words use this address range.
+lis 8,0x80a5
+addi 8,8,-14840
+subf 9,8,30
+cmplwi 9,12
+bgt store
+# In the wired profile CR points to entry 15. Read the masks of entries
+# 13 and 14 from this same controller table, retaining X and Y bindings.
+lwz 8,44(29)
+lwz 9,0(8)
+cmpwi 9,15
+bne store
+lwz 9,-20(8)
+and. 9,9,28
+beq no_up
+oris 5,5,8
+no_up:
+lwz 9,-8(8)
+and. 9,9,28
+beq store
+oris 5,5,2
+store:
 stw 5,0(30)

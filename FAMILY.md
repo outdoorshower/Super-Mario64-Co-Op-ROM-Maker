@@ -74,9 +74,13 @@ These adaptations use the owner's print files derived from three [CC BY 4.0](htt
 
 ## Vehicles and wall moves
 
-On land, tap **D-pad Up** to cycle between bike, hoverboard, airplane and walking for all three family members. The bike turns sharply and the board takes wider turns. Keep pushing the stick into a wall to ride up it and onto the underside of an overhang. Release the stick to fall or press **A** to launch away. On the plane, steer with the stick, hold A to climb and hold L to descend. Leave both buttons up for level flight. A shoulder passenger keeps riding when the carrier switches equipment. Pickup clears the passenger’s own vehicle.
+On land, tap **D-pad Up** to cycle through bike, hoverboard, aircraft and walking. **D-pad Down** goes in reverse, so one tap on foot selects flight. The three family members pilot the Arwing. Everyone else flies the standard plane. The heavyweight rides a motorcycle and the ocean swimmer rides a wave with a trident in the bike slot. All 15 characters have a hoverboard.
 
-The glider can punch or dive into a wall to grip it. Steer to climb or move sideways, tap **B** for a climbing stroke and press **A** to jump away. D-pad Up toggles flame skates. Skates carry through jumps. A charged spin can climb a wall until its momentum runs out.
+In flight, flick **C-Up** for a tall loop, **C-Left** or **C-Right** for a rolling attack, or **C-Down** to land. Give the loop plenty of vertical clearance. Landing takes priority over an active maneuver.
+
+The bike turns sharply and the board takes wider turns. Keep pushing the stick into a wall to ride up it and onto the underside of an overhang. Release the stick to fall or press **A** to launch away. On the plane, steer with the stick, hold A to climb and hold L to descend. Leave both buttons up for level flight. A shoulder passenger keeps riding when the carrier switches equipment. Pickup clears the passenger’s own vehicle.
+
+The glider can punch or dive into a wall to grip it. Steer to climb or move sideways, tap **B** for a climbing stroke and press **A** to jump away. The glider gets flame skates as an extra step before the bike. Skates carry through jumps. A charged spin can climb a wall until its momentum runs out.
 
 The heavyweight can rebound off a wall during a running shoulder charge. Push forward and tap **B** during the rebound to charge again.
 

@@ -96,6 +96,12 @@ For the optional voice bank, run `python3 heavy_voice.py /path/to/wesnoth/data/c
 
 ### Copper cruiser
 
-The heavy class can summon a teal cruiser on clear ground. Hold the button mapped to N64 Z (full GameCube L) and tap B. Aim with the stick, ease off to brake, and press A to jump clear. The vehicle and open-face helmet share one draw state. The wheel animation follows speed. Knockdowns, swimming, a roster change or an area transition end the ride.
+The heavy class can summon a teal cruiser on clear ground. Tap D-pad Up on foot. D-pad Down cycles in reverse. Aim with the stick, ease off to brake, and press A to jump clear. The vehicle and open-face helmet share one draw state. The wheel animation follows speed. Knockdowns, swimming, a roster change or an area transition end the ride.
 
-The build runs `cruiser.py` for the geometry and links `ride.c` separately. Keep `ride.bin` and `cruiser.bin` with the other local banks when installing. Run `python3 test_ride.py` for the four-slot controls and display-list bounds checks.
+The build runs `cruiser.py` for the geometry and links `ride.c` separately. Keep `stunt.bin`, `ride.bin`, `surf.bin`, `wing.bin` and `cruiser.bin` with the other local banks when installing. Run `python3 test_ride.py` for the four-slot controls and display-list bounds checks.
+
+### Private aircraft conversion
+
+Run `python3 wing.py "/path/to/your/Star Fox 64 (USA) (Rev 1).z64"` before installation. Use an uncompressed big-endian cartridge file. The script reads the compressed aircraft bank, bakes the flight pose, and converts the textured triangles to Fast3D. Only the local build uses the resulting wing.bin. Keep both the original cartridge and generated bank private. Segment reference from [Starship](https://github.com/HarbourMasters/Starship/blob/main/assets/yaml/us/rev1/ast_arwing.yaml).
+
+Use the updated wired adapter for yellow-stick maneuvers. It also recognizes the physical C-stick up and left directions when the wired profile maps those actions to X and Y. The aliases apply only to the four co-op controller words. Run `python3 test_wired.py` with Clang, pyelftools and Unicorn to verify the compiled PowerPC mapping.

@@ -339,6 +339,7 @@ void material(u32 dl, int layer) {
     }
   }
   append(dl, layer);
+  if(CURRENT && CURRENT<=4 && V(CURRENT-1).id==14 && dl==W(0x8062d0c8) && W(0x80763f00+64*(CURRENT-1))==OBJECT && B(0x80763f1c+64*(CURRENT-1))==5)append(W(0x8079000c),1);
 }
 void nativeGrip(u32 node) {
   u32 saved = CURRENT;

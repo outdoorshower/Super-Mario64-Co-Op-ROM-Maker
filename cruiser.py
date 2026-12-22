@@ -184,3 +184,45 @@ for j in range(5):
 snack(3)
 assert len(buf)<0x1c000,len(buf)
 Path('cruiser.bin').write_bytes(buf)
+base=0x80790000
+buf=bytearray(32)
+foam=(206,252,255)
+for phase in range(2):
+    begin()
+    def line(z,y,w):
+        return [(w*t/5,y+5*m.sin(t+phase*2+z/20),z-12*(t/5)**2) for t in range(-5,6)]
+    for a,b,col in [((82,2,26),(30,14,49),(19,139,220)),((30,14,49),(-35,18,59),(26,202,233)),
+                    ((-35,18,59),(-80,55,64),(9,155,227)),((-80,55,64),(-78,72,62),foam),
+                    ((-78,72,62),(-55,67,58),foam),((-78,72,62),(-110,3,50),(20,105,185))]:
+        strip(line(*a),line(*b),col,False)
+    for s in (-1,1):
+        for j in range(4):
+            h=(phase+j)%3*9
+            tube((s*(43+j*4),10,33-j*24),(s*(47+j*6),24+h,18-j*24),4,foam,4)
+    end(phase)
+# A forked spear in wrist-local coordinates, inside the quarter-scale skeleton.
+begin()
+shaft=len(buf)
+brass=(253,182,32)
+tube((36,-290,0),(36,369,0),12,brass,8)
+for s in (-1,0,1):
+    tube((36+s*64,240,0),(36+s*64,354-abs(s)*28,0),10,brass)
+    tube((36,215,0),(36+s*64,240,0),11,brass)
+    h=355-abs(s)*28
+    strip([(36+s*64+22*m.cos(t),h,19*m.sin(t)) for t in range(6)],[(36+s*64,h+58,0)]*6,(255,223,83))
+# The hand's local X is upright during the surf stance.
+from struct import unpack_from
+for vertex in range(shaft,len(buf),16):
+    x,y,z=unpack_from('>hhh',buf,vertex)
+    pack_into('>hhh',buf,vertex,36+y,round((x-36)*1.25),round(z*1.25))
+end(3)
+# Chrome exhausts and a high backrest distinguish the heavy motorcycle.
+begin()
+for s in (-1,1):
+    tube((s*28,26,10),(s*36,55,-107),9,steel)
+    tube((s*36,55,-107),(s*36,56,-110),7,black)
+    tube((s*20,63,-54),(s*20,104,-69),4,steel)
+shape(99,-69,28,12,8,black)
+end(4)
+assert len(buf)<0x8000
+Path("surf.bin").write_bytes(buf)
