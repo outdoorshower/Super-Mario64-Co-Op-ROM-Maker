@@ -104,6 +104,9 @@ if Path("reef_voice.bin").exists():
     reef_voice.install(d, Path("reef_voice.bin").read_bytes())
 import sonar
 sonar.install(d)
+if Path("heavy.bin").exists():
+    import heavy_voice
+    heavy_voice.install(d)
 for site, name in [
     (0x3674, "poll"),
     (0x57A7C, "step"),

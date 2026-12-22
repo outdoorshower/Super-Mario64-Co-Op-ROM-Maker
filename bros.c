@@ -529,9 +529,9 @@ void impactEnemies(int pound) {
     if (!target(o) || W(o + 0x134))
       continue;
     float x = F(o + 160) - F(P + 60), z = F(o + 168) - F(P + 68);
-    if (absolute(F(o + 164) - F(P + 64)) > 140)
+    if (absolute(F(o + 164) - F(P + 64)) > (pound ? 180 : 140))
       continue;
-    if (pound ? (x * x + z * z > 340 * 340)
+    if (pound ? (x * x + z * z > 640 * 640)
               : (x * sx + z * sz < -20 || x * sx + z * sz > 195 ||
                  absolute(x * sz - z * sx) > 105))
       continue;

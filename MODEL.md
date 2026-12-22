@@ -87,3 +87,9 @@ Run `python3 test_posture.py` after building to exercise all four slots.
 ### Floor contact
 
 During grounded knockback, painting-exit landings and prone deaths, the renderer projects the animated vertices onto world up. It lowers the queued joint matrices together when a gap exceeds one unit. The reference brothers retain their native motion. The racket is excluded from the measurement, and the robot keeps its initial bounce and restart hop. The adjustment uses the floor at the player's position. It does not conform individual limbs to uneven slopes. Run `python3 test_contact.py` after building.
+
+### Heavy landing and optional hero voices
+
+The heavy ground pound reaches 640 units horizontally and 180 vertically. It applies the ordinary enemy hit flag, pushes nearby free teammates without subtracting health, and uses an eight-tick camera shake. Bosses, pickups and friendly NPCs remain outside the normal target list. Run `python3 test_tremor.py` to check the compiled hooks.
+
+For the optional voice bank, run `python3 heavy_voice.py /path/to/wesnoth/data/core/sounds` with FFmpeg on PATH before building the ROM. The six recordings are from [The Battle for Wesnoth](https://github.com/wesnoth/wesnoth/tree/master/data/core/sounds), human-hit-3/5/1 and dwarf-hit-4/1/2. See the [project copyright](https://github.com/wesnoth/wesnoth/blob/master/copyright) and [license](https://github.com/wesnoth/wesnoth/blob/master/COPYING). The converter resamples and normalizes the efforts, encodes them for N64 playback and tunes each set separately. The recordings and generated bank are excluded from this source tree.

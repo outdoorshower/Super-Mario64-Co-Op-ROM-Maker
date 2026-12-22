@@ -38,6 +38,7 @@ static int swim(void) {
 #include "water.h"
 #include "shoulders.h"
 #include "field.inc"
+#include "tremor.inc"
 #include "fin.inc"
 #include "water.inc"
 #include "breach.inc"
@@ -70,6 +71,7 @@ void prepare(int i, u32 ctrl) {
   }
   waterInput(i,ctrl,v);
   field(i, ctrl, v);
+  shockTurn(i);
   if (id == SWIMMER)
     attackReef(i, v);
   if (id != SWIMMER || !swim()) {
@@ -184,6 +186,7 @@ static u32 ram(u32 p);
 void finishPose(int i, u32 body) {
   volatile View *v = &V(i);
   v->held = W(P + 124);
+  shockFrame(i,body,v);
   v->flags = W(P + 4) & 14;
   unsigned act = ACT & 511;
   if (v->id == 9)
