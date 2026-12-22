@@ -11,6 +11,8 @@ SECTIONS {
  .hoop : { hoop.o(.text* .rodata*) }
  . = 0x80640000;
  .tide : { live.o(.selector) tide.o(.text* .rodata*) }
+ . = 0x80760000;
+ .ride : { ride.o(.text* .rodata*) }
  . = 0x807e4000;
  .text : {
    live.o(.text .text.poll)

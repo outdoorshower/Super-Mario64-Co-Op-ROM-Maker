@@ -196,6 +196,8 @@ static void glidePose(u32 a, u32 obj) {
 static void flightInput(u32 a, u32 ctrl, int id);
 static void flightPose(u32 a, u32 obj);
 static void flightTick(void);
+extern int rideInput(int,u32);
+extern int ridePose(int,u32,u32);
 void moves(int i, u32 ctrl) {
   u32 a = META(i);
   int id = B(AV + i);
@@ -228,6 +230,7 @@ void moves(int i, u32 ctrl) {
   }
   if (id != 4)
     return;
+  if (rideInput(i,ctrl)) { DASH=0; return; }
   if (ACT == WALK && SPEED >= 18 && !W(P + 124) && (H(ctrl + 18) & 0x4000)) {
     DIR = YAW;
     DASH = 14;
@@ -293,7 +296,7 @@ static void jumpPhysics(int id, u32 a) {
 
 // Make a private pose from the current frame. The player's animation and
 // index table remain intact and are restored before the next simulation step.
-static u32 frame(u32 obj, u32 a) {
+u32 frame(u32 obj, u32 a) {
   u32 src = W(obj + 60), tmp = a + 256, values = tmp + 512, idx = tmp + 64;
   if (src < 0x80000000u || src >= 0x807fffe0u)
     return 0;
@@ -423,6 +426,7 @@ void extras(u32 obj, int i) {
     DASH = CHARGE = BALL = 0;
   }
   int pose = riderPose(obj);
+  if (id==4 && !pose && ridePose(i,obj,a)) { LAST=ACT; return; }
   if (WATER(i).wet && (ACT & 0x2000)) {
     if (WATER(i).punch) pose=WATER(i).punch;
     if (id != 9 && id != 3 && (pose || WATER(i).rider)) {

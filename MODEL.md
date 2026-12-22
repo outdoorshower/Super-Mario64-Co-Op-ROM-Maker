@@ -93,3 +93,9 @@ During grounded knockback, painting-exit landings and prone deaths, the renderer
 The heavy ground pound reaches 640 units horizontally and 180 vertically. It applies the ordinary enemy hit flag, pushes nearby free teammates without subtracting health, and uses an eight-tick camera shake. Bosses, pickups and friendly NPCs remain outside the normal target list. Run `python3 test_tremor.py` to check the compiled hooks.
 
 For the optional voice bank, run `python3 heavy_voice.py /path/to/wesnoth/data/core/sounds` with FFmpeg on PATH before building the ROM. The six recordings are from [The Battle for Wesnoth](https://github.com/wesnoth/wesnoth/tree/master/data/core/sounds), human-hit-3/5/1 and dwarf-hit-4/1/2. See the [project copyright](https://github.com/wesnoth/wesnoth/blob/master/copyright) and [license](https://github.com/wesnoth/wesnoth/blob/master/COPYING). The converter resamples and normalizes the efforts, encodes them for N64 playback and tunes each set separately. The recordings and generated bank are excluded from this source tree.
+
+### Copper cruiser
+
+The heavy class can summon a teal cruiser on clear ground. Hold the button mapped to N64 Z (full GameCube L) and tap B. Aim with the stick, ease off to brake, and press A to jump clear. The vehicle and open-face helmet share one draw state. The wheel animation follows speed. Knockdowns, swimming, a roster change or an area transition end the ride.
+
+The build runs `cruiser.py` for the geometry and links `ride.c` separately. Keep `ride.bin` and `cruiser.bin` with the other local banks when installing. Run `python3 test_ride.py` for the four-slot controls and display-list bounds checks.

@@ -385,6 +385,7 @@ static void blade(int i, u32 body) {
   CURSOR = l.lo;
   append(start, 1);
 }
+extern void rideDraw(int,u32);
 void character(u32 graph) {
   void (*children)(u32) = (void *)0x8027dea8;
   u32 body = OBJECT;
@@ -408,6 +409,7 @@ void character(u32 graph) {
   children(graph);
   CURRENT = 0;
   settle(c);
+  if (v->id==4) rideDraw(i,body);
   static const u8 height[] = {140, 150, 132, 142, 130, 165, 128,
                               165, 145, 116, 142, 134, 91,  135, 156};
   if (v->id >= sizeof(height))
