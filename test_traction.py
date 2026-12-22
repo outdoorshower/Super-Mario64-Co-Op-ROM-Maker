@@ -1,6 +1,18 @@
 """Simulate wall probes and player inputs against the linked MIPS code."""
 from test_flight import m,read,write,obj,ctrl,P,call
 import test_flight as sim
+# The board uses wall normals. Model a single flat wall looking down -Z.
+from unicorn.mips_const import UC_MIPS_REG_A0,UC_MIPS_REG_V0,UC_MIPS_REG_PC,UC_MIPS_REG_RA
+def plane(cpu,pc,size,user):
+    q=cpu.reg_read(UC_MIPS_REG_A0)
+    hit=read(q+8,'f')>=sim.barrier
+    if hit:
+        write(q+20,1)
+        write(q+24,0x80488800)
+        write(0x80488800+36,-1,'f')
+    cpu.reg_write(UC_MIPS_REG_V0,int(hit))
+    cpu.reg_write(UC_MIPS_REG_PC,cpu.reg_read(UC_MIPS_REG_RA))
+m.hook_add(sim.UC_HOOK_CODE,plane,begin=0x80380e8c,end=0x80380e8c)
 gear=0x80763f00
 WALK=0x04000440
 def reset(id):

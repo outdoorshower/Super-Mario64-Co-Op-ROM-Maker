@@ -208,3 +208,9 @@ On the saved wired GameCube profile, hold **Y**, fully click and hold **L**, the
 Any active player can lead the group through a door. The group gathers when the game begins a push, pull, key unlock, star unlock, star entry or warp arrival. The opener controls the normal door animation and any level loading. The group spreads out when the opener finishes. Locked doors still need the usual key or stars.
 
 From on foot, press **D-pad Up** once for a bicycle with the black-shirt rider (black and gold), the blue-dress rider (black and blue) or the red-dress rider (black and red). Motorcycle paint follows the driver. Karts, tanks and the wave keep their existing vehicle slots.
+
+## Hoverboard steering
+
+Ride into a solid wall and keep holding the stick in the approach direction to climb. Turn the stick sideways to cross the wall, steer diagonally, or reverse to ride down. Continuing up an inside corner carries you onto the ceiling. You can steer there and ride back onto a wall. Center the stick to drop or press **A** to jump off. The board needs a continuous collision surface and clearance for the rider.
+
+The lives display chooses the row and column together when the engine swaps controller banks. Run `python3 test_lives.py /path/to/your/build.z64` after compiling to check both bank orders and all four positions.

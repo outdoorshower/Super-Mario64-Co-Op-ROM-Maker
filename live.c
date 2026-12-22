@@ -527,9 +527,15 @@ void faces(int x, int y) {
     draw(242, 210, icon(B(SLOTS + 7)));
 }
 extern void showCount(void);
+// Both native life calls select the column from the currently swapped
+// controller bank. Always select its row from that same column.
+void lifeDigits(int x, int y, u32 str, int value) {
+  int right=DUAL && x>160;
+  ((void (*)(int,int,u32,int))0x802d62d8)(right?274:54,right?209:191,str,value);
+}
 void health(int x, int y, u32 str, int value) {
   void (*num)(int, int, u32, int) = (void *)0x802d62d8;
-  num(x, y, str, value);
+  lifeDigits(x, y, str, value);
   showCount();
   if (ACTIVE) {
     ((void (*)(int, int, u32))0x802d6554)(38, 14, 0x80338384);

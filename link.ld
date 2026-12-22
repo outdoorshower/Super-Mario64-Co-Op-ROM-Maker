@@ -2,7 +2,7 @@ SECTIONS {
  . = 0x80571400;
  .ice : { bros.o(.ice) }
  . = 0x8058b000;
- .items : { items.o(.text* .rodata*) }
+ .items : { items.o(.text* .rodata*) ride.o(.track) }
  . = 0x80590000;
  .attack : { attack.o(.text* .rodata*) }
  . = 0x805a0000;

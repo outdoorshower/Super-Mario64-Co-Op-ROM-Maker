@@ -150,6 +150,7 @@ for site, name in [
     (0xB2C00, "puzzleCount"),
     (0x9EBC0, "faces"),
     (0x9E694, "health"),
+    (0x9E6D4, "lifeDigits"),
     (0x9EC34, "right"),
 ]:
     put(site, 0xC000000 | ((fn[name] >> 2) & 0x3FFFFFF))

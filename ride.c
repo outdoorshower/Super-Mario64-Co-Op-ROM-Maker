@@ -101,6 +101,7 @@ static int __attribute__((noinline)) gripContact(int yaw) {
   F(P+60)+=x; F(P+68)+=z;
   return 1;
 }
+#include "board.inc"
 static int traverse(int i,u32 ctrl) {
   int tap=H(ctrl+18), mag=F(ctrl+12)>8;
   int grip=R.surface==GRIP;
@@ -284,9 +285,10 @@ int rideInput(int i,u32 ctrl) {
     H(ctrl+18)&=~0xe000;
     return 1;
   }
+  if(R.mode==BOARD&&boardStep(i,ctrl))return 1;
   if(R.surface)return traverse(i,ctrl);
   int spin=id==6&&ACT==ROLL&&DASH;
-  int moving=(R.mode==BOARD||R.mode==SKATES)&&F(ctrl+12)>8&&
+  int moving=R.mode==SKATES&&F(ctrl+12)>8&&
       (ACT==WALK||ACT==FALL||(ACT&0x800))&&SPEED>8;
   int grab=id==6&&(R.mode==FOOT||(R.mode==SKATES&&ACT==DIVE))&&!spin&&
       (ACT==WALK||ACT==IDLE||ACT==BASH||ACT==0x00800380||
@@ -356,7 +358,8 @@ int ridePose(int i,u32 body,u32 a) {
   }
   if(!R.surface&&R.mode!=BOARD&&!(R.mode==SKATES&&ACT==WALK&&SPEED>8))return 0;
   if(!R.surface && !(ACT==WALK||ACT==IDLE||ACT==FALL||(ACT&0x800))) return 0;
-  if(R.surface){
+  if(R.surface&&R.mode==BOARD)boardPose(i,body);
+  else if(R.surface){
     int top=R.surface==CEILING;
     H(body+28)=R.heading;
     H(body+26)=top||R.surface==GRIP?0:-16384; H(body+30)=top?32768:0;
