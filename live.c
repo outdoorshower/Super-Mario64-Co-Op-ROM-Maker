@@ -533,6 +533,14 @@ int step(void) {
     W(obj + 0x9c) = 3;
     H(obj + 2) &= ~0x10;
   }
+  // A level change can clear the active animation buffer while leaving
+  // its ROM address cached. A cache hit would then give the renderer a
+  // zero-length index table (observed on the death exit, action 0x1928).
+  // Invalidate just that entry before the engine selects the next pose.
+  u32 buffer = W(0x8033b088);
+  if (buffer >= 0x80000000u && buffer <= 0x807fffecu && !(buffer & 3) &&
+      (!W(buffer + 12) || !W(buffer + 16)))
+    W(0x8033b084) = 0;
   getYoshi();
   before(obj, second);
   choose(second, H(W(P + 0x9c) + 18));

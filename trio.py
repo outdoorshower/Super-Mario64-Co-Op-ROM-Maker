@@ -141,10 +141,22 @@ def model(i, folder, colors):
     t = t[t[:, :, 2].mean(1) > neck - (4.8 if i == 1 else 0)]
     p, j = np.unique(t.reshape(-1, 3), axis=0, return_inverse=True)
     p, f = fs.simplify(
-        (p - origin) * size, j.reshape(-1, 3).astype(np.int32), target_count=196, agg=15
+        (p - origin) * size, j.reshape(-1, 3).astype(np.int32), target_count=384 if i == 1 else 196, agg=15
     )
     if i == 0:
         p, f = hull((np.unique(t.reshape(-1, 3), axis=0) - origin) * size, 140)
+    if i == 1:
+        # Keep a continuous cap under the sculpted locks. The convex face
+        # otherwise protrudes through the simplified strands, especially
+        # around the crown and behind the ears.
+        x, y, z = (face / size).T
+        # Separate the crown and back so a convex surface cannot
+        # bridge the forehead and side locks across the eyes.
+        cover = face[(z > 5.6) | (y > -0.15)]
+        pivot = np.array([0.06, 0.48, 4.9]) * size
+        cap = (cover - pivot) * [1.14, 1.11, 1.105] + pivot
+        for region in (cap[cap[:, 2] > 5.65 * size], cap[cap[:, 1] > -0.3 * size]):
+            head.append(emit(*hull(region, 64), hair))
     head.append(emit(p, f, hair))
     if i == 0:
         head.append(roundpart((-23, -40, 112), (27, 17, 19), (233, 151, 35)))

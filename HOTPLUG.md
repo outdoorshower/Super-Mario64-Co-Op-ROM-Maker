@@ -191,3 +191,9 @@ In all 12 ordered pairs of player slots, the intended target entered knockback a
 Wii performance, audio quality, interior doors, special enemies, water and campaign completion still need testing. Players three and four use additional actor states and a shared level progression system. Their health displays assume the assisted eight-health setting. Lead changes can reset the current action. A new player spawns near the lead, which can be awkward beside a ledge. Start on open ground.
 
 The earlier two-port test source is preserved in [the first hot-plug revision](https://github.com/outdoorshower/Super-Mario64-Co-Op-ROM-Maker/tree/e3b18c4). The [two-player revision with the shared camera](https://github.com/outdoorshower/Super-Mario64-Co-Op-ROM-Maker/tree/e8d6043) uses the same four-port adapter as this build.
+
+## Two-player fall regression
+
+In Cool, Cool Mountain let the red-dress player fall off first, wait for the other player to take over, then jump off with the black-shirt player. Repeat with the controllers reversed. Both players should finish the exit animation at the castle painting, regain control and be able to re-enter the level.
+
+In the emulator the original failure stopped the game timer during action `0x1928`. The current animation's ROM address was cached but the active buffer's index and value pointers were both zero. The renderer tried to read from `0x7ffffffe`. The player step now invalidates an empty entry before selecting an animation. Run `python3 test_exit.py` after building to exercise the compiled check.

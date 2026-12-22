@@ -30,9 +30,16 @@ The carrier steers, jumps and can still throw discs. The rider can tap **B** to 
 
 Yoshi can carry a separate teammate at the same time. Each carrier holds one rider. Low ceilings, controller changes and area transitions can end a ride.
 
+## Blue dress hair update
+
+These emulator views show the revised hair at three times normal size for inspection. The game keeps the original character size.
+
+![Front view of the revised hair](screenshots/hair-front.png)
+![Back view of the revised hair](screenshots/hair-back.png)
+
 ## Detail views
 
-These three emulator captures enlarge the figures to twice their gameplay scale for inspection.
+These three earlier emulator captures enlarge the figures to twice their gameplay scale for inspection.
 
 ![Red flower dress](screenshots/red-dress.png)
 ![Blue dress](screenshots/blue-dress.png)
