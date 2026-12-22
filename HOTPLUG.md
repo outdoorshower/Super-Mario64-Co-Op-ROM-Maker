@@ -33,6 +33,11 @@ From solo Peach, press D-pad left once for 20Bot or twice for the flying hero. J
 
 Tap **D-pad left** three times from solo Peach. Look for the red jersey with a horned crest. Press and release **B** to shoot in the direction you face, on foot or on Yoshi. The usual close-range grab still works. When carrying something, throw it first. Normal basketball shots have an 18-tick cooldown and a limit of three in play. A blocked shot is not queued.
 
+The ball follows the right wrist through turns, jumps and charging. It leaves the hand when you shoot and returns after the cooldown. Picking up another object frees the hand.
+
+![Basketball held on the right](screenshots/grip.png)
+![Preparing a shot](screenshots/charge.png)
+
 Jump and press **Z** in the air to slam. Six basketballs spread out on landing, separately from the three normal shots. A second slam replaces the first burst. The balls push teammates without dealing direct damage. Watch for ledges.
 
 ### Knuckles

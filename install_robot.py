@@ -43,6 +43,23 @@ d[0xA4A800 : 0xA45400 + len(data)] = data[0x5400:]
 put(0xA16C04, 0x3AC0)
 copy("flight", 0xA1C100, 0x3F00)
 copy("hoop", 0xA80000, 0x4000)
+
+# The basketball player's second forearm ends with the right fist.
+# Translate in wrist coordinates, then undo the player's 1/4 model scale.
+base = 0xA16600
+geo = d[base : base + 0x17C]
+assert geo[0xC0:0xCC] == bytes.fromhex("1301006a00000000805ebbc8")
+assert geo[-4:] == bytes.fromhex("03000000")
+root = struct.pack(">II", 0x18000000, fn["palmRoot"])
+grip = struct.pack(
+    ">11I", 0x04000000, 0x110000A8, 0, 0x04000000,
+    0x1D000000, 0x40000, 0x04000000, 0x18000000, fn["palmBall"],
+    0x05000000, 0x05000000,
+) + struct.pack(">I", 0x05000000)
+# Keep a single top-level scale node for the roster switch.
+geo = geo[:12] + root + geo[12:0xCC] + grip + geo[0xCC:]
+assert len(geo) <= 512 and not any(d[base+0x17C:base+len(geo)])
+d[base : base + len(geo)] = geo
 for i in range(2):
     put(0x1299B0 + 108 * i, 0x0E00000A, fn["select" + str(i + 1)])
 put(0xA16030, 0x02010000, 0x571100, 0x05000000, 0x03000000)

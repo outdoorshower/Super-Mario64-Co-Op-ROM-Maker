@@ -24,7 +24,7 @@ extern void position(u32, float, float, float), scale(u32, float),
 extern int target(u32), mine(u32);
 extern u32 effect(u32, u32);
 typedef struct {
-  u32 body, area, id, held, cool, last, ready, pose, ball, mounted, push, lock;
+  u32 body, area, id, held, cool, last, ready, pose, carrying, mounted, push, lock;
   float x, y, z;
 } Player;
 typedef struct {
@@ -36,6 +36,8 @@ typedef struct {
   Player p[4];
   Orb shots[12]; // three ordinary balls, six slam balls, three mounted spells
   u32 touched[12];
+  float root[4][3], release[3];
+  u32 owner, sampled;
 } World;
 _Static_assert(sizeof(World) <= 0x1000, "court state");
 #define G (*(volatile World *)0x805e4000u)
@@ -119,8 +121,6 @@ static void flash(int color) {
 }
 void resetHoops(void) {
   flash(0);
-  for (int i = 0; i < 4; i++)
-    drop(G.p[i].ball);
   for (int i = 0; i < 12; i++)
     drop(G.shots[i].obj);
   for (u32 i = 0x805e4000; i < 0x805e5000; i += 4)
@@ -146,6 +146,12 @@ static int launch(int slot, int id, u16 yaw, int slam) {
     q->x = F(P + 60) + 42 * s;
     q->z = F(P + 68) + 42 * c;
     q->y = F(P + 64) + (slam ? 35 : 91);
+    if (!slam && id == BALL && G.p[slot].carrying && G.owner == BODY &&
+        W(0x8032d5d4) - G.sampled <= 2) {
+      q->x = G.release[0];
+      q->y = G.release[1];
+      q->z = G.release[2];
+    }
     q->dx = s * (slam ? 28 : 39);
     q->dz = c * (slam ? 28 : 39);
     q->dy = slam ? 23 : 5;
@@ -287,8 +293,7 @@ void tickHoops(void) {
   for (int i = 0; i < 4; i++) {
     volatile Player *p = &G.p[i];
     if (!p->ready || p->area != AREA || p->id != B(AV + i)) {
-      drop(p->ball);
-      p->ball = p->body = p->held = 0;
+      p->carrying = p->body = p->held = 0;
       continue;
     }
     p->ready = 0;
@@ -401,8 +406,7 @@ void playHoop(int i, u32 ctrl, int seat, int occupied) {
   volatile Player *p = &G.p[i];
   int id = B(AV + i);
   if (p->body != BODY || p->area != AREA || p->id != id || p->mounted != seat) {
-    drop(p->ball);
-    p->ball = p->held = p->cool = p->pose = p->push = p->lock = p->last = 0;
+    p->carrying = p->held = p->cool = p->pose = p->push = p->lock = p->last = 0;
   }
   p->mounted = seat;
   p->body = BODY;
@@ -470,23 +474,47 @@ void playHoop(int i, u32 ctrl, int seat, int occupied) {
   }
   if (id != BALL)
     return;
-  if (!valid || occupied || p->cool || ACT == LAND ||
-      (seat && !p->held && W(0x80594148))) {
-    drop(p->ball);
-    p->ball = 0;
-    return;
+  p->carrying = !occupied && !p->cool && !W(P + 124) && !W(P + 132) &&
+                !(seat && !p->held && W(0x80594148));
+  if (p->carrying && (ACT == GP || p->held > 10))
+    p->pose = 14;
+}
+
+// The roster allows one basketball player. Sample the model root inside
+// its quarter-scale node, then draw the ball inside the right wrist branch.
+u32 palmRoot(int context, u32 node, float m[4][4]) {
+  if (context == 1) {
+    for (int i = 0; i < 4; i++)
+      for (int j = 0; j < 3; j++)
+        G.root[i][j] = m[i][j];
   }
-  if (!ours(p->ball))
-    p->ball = create(BALL);
-  if (p->ball) {
-    u16 a = H(P + 46);
-    int up = ACT == GP || p->held > 10;
-    float side = up ? 0 : 80, front = up ? 53 : 37;
-    float y = up ? 182 : seat ? 88 : 34 + 74 * sn(H(p->ball + 26) & 0x7fff);
-    position(p->ball, p->x + side * cs(a) + front * sn(a), p->y + y,
-             p->z + front * cs(a) - side * sn(a));
-    H(p->ball + 26) += 0x1000;
-    if (up)
-      p->pose = 14;
+  return 0;
+}
+
+u32 palmBall(int context, u32 node, float m[4][4]) {
+  if (context != 1)
+    return 0;
+  for (int i = 0; i < 4; i++) {
+    volatile Player *p = &G.p[i];
+    if (p->id != BALL || !p->carrying || B(AV + i) != BALL || !p->body)
+      continue;
+    // Project the camera-space displacement onto the player's local axes.
+    // The camera cancels out, so the shot can start at the last drawn grip.
+    float local[3];
+    for (int k = 0; k < 3; k++) {
+      local[k] = 0;
+      for (int j = 0; j < 3; j++)
+        local[k] += (m[3][j] - G.root[3][j]) * G.root[k][j] * 4;
+    }
+    u32 o = p->body;
+    u16 yaw = H(o + 28);
+    G.release[0] = F(o + 32) + local[0] * cs(yaw) + local[2] * sn(yaw);
+    G.release[1] = F(o + 36) + local[1];
+    G.release[2] = F(o + 40) + local[2] * cs(yaw) - local[0] * sn(yaw);
+    G.owner = o;
+    G.sampled = W(0x8032d5d4);
+    H(node + 2) = (H(node + 2) & 255) | 0x100;
+    return W(ART + 32 * BALL + 20);
   }
+  return 0;
 }
