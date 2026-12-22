@@ -60,6 +60,9 @@ python3 robot_mesh.py /path/to/parts
 python3 flight_model.py /path/to/hero.glb hero.bin
 python3 trio.py /path/to/individual-prints
 python3 reef.py
+python3 barrier.py
+# Optional local model conversion
+# python3 reef_upload.py /path/to/reef.zip
 python3 install_robot.py /path/to/fitted.z64 game-with-robot.z64
 ```
 

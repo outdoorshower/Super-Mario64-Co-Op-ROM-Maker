@@ -61,3 +61,52 @@ for i in range(4):
         call("prepare", i, ctrl)
         assert read(P + 12) == 0x01000883
 print("Four slots passed cap state, dive, breach, normal movement and backflips.")
+
+# Cast in every slot. A nearby player must move away without losing health.
+
+from test_flight import ray
+
+for i in range(4):
+    m.mem_write(0x64E000, bytes(0x300))
+    m.mem_write(P & 0x7FFFFF, bytes(0xC0))
+    write(P + 136, obj)
+    write(P + 156, ctrl)
+    write(P + 174, 0x880, "H")
+    write(who + i, 13, "B")
+    write(P + 12, 0xC008220)
+    write(ctrl + 16, 0x6000, "H")
+    write(ctrl + 18, 0x4000, "H")
+    write(ray + 116, 1, "H")
+    write(ray + 2, 1, "H")
+    write(ray + 20, 0x80401100)
+    write(ray + 0x9C, 0)
+    write(0x8033B44C, 0xB0000)
+    write(ray + 0x20C, 0x800B472C)
+    write(ray + 0x134, 0)
+    for k in range(3):
+        write(ray + 160 + 4 * k, 0)
+    call("prepare", i, ctrl)
+    assert read(0x64E030 + 64 * i) == 12 and not read(ctrl + 18, "H")
+    assert read(ray + 0x134) == 0xC004
+    j = (i + 1) % 4
+    write(who + j, 1, "B")
+    write(P + 136, obj + 0x260)
+    write(P + 12, 0xC400201)
+    write(P + 68, 100, "f")
+    write(ctrl + 16, 0, "H")
+    call("prepare", j, ctrl)
+    assert read(P + 84, "f") == 30 and read(P + 174, "H") == 0x880
+    write(P + 136, obj)
+    write(P + 12, 0x380022C0)
+    write(P + 64, -80, "f")
+    write(ctrl + 16, 0x4000, "H")
+    write(ctrl + 18, 0x4000, "H")
+    call("prepare", i, ctrl)
+    call("swimStep", dst, P + 72)
+    assert read(dst + 4, "f") == -24
+    write(ctrl + 16, 0x8010, "H")
+    call("prepare", i, ctrl)
+    assert read(0x64E030 + i * 64) == 2 and not read(0x64E03C + i * 64)
+print(
+    "All slots passed barrier, enemy damage, non-damaging push, sink and swim checks."
+)

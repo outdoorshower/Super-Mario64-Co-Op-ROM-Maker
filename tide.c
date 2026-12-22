@@ -17,7 +17,9 @@ typedef unsigned char u8;
 #define MAX 0x20000u
 typedef struct {
   u32 body, flags, held, tick, id, dive, last, timer, draw, grip, bytes, missed;
+  u32 shield, pushed, wave, sink;
 } View;
+_Static_assert(sizeof(View) == 64, "player view stride");
 #define V(i) (*(volatile View *)(0x8064e000u + 64 * (i)))
 #define SLOT W(0x8064e110u)
 #define CURRENT W(0x8064e114u)
@@ -33,9 +35,10 @@ static int swim(void) {
          (n == 0xc0 || n == 0xc2 || n == 0xd0 || n == 0xd1 || n == 0xd2) &&
          !(W(P + 4) & 4) && !W(P + 124) && !W(P + 132);
 }
+#include "field.inc"
 void prepare(int i, u32 ctrl) {
   if (MAGIC != READY) {
-    for (u32 p = 0x8064e000; p < 0x8064e140; p += 4)
+    for (u32 p = 0x8064e000; p < 0x8064e240; p += 4)
       W(p) = 0;
     MAGIC = READY;
   }
@@ -43,6 +46,7 @@ void prepare(int i, u32 ctrl) {
   volatile View *v = &V(i);
   int id = B(AV + i);
   if (v->body != W(P + 136) || v->id != id || FRAME - v->tick > 2) {
+    v->shield = v->sink = v->pushed = v->wave = 0;
     v->dive = v->timer = v->last = 0;
   }
   v->body = W(P + 136);
@@ -54,15 +58,25 @@ void prepare(int i, u32 ctrl) {
     ((int (*)(u32, u32, u32))0x80252cf4)(P, 0x01000883, 0);
     H(ctrl + 18) &= ~0x8000;
   }
-  if (id != SWIMMER || !swim() || !(H(ctrl + 16) & 0x8000)) {
+  field(i, ctrl, v);
+  if (id != SWIMMER || !swim()) {
+    v->sink = v->dive = 0;
+    return;
+  }
+  if (H(ctrl + 18) & 0x4000 && F(P + 64) >= (short)H(P + 118) - 110) {
+    v->sink = 1;
+    H(ctrl + 18) &= ~0x4000;
+  }
+  if (!(H(ctrl + 16) & 0x8000)) {
     v->dive = 0;
     return;
   }
+  v->sink = 0;
   if (v->dive < 64)
     v->dive++;
   // Pull back to break the surface after the initial roll.
   int level = (short)H(P + 0x76);
-  if (v->dive >= 10 && (short)H(ctrl + 2) < -32 && F(P + 64) >= level - 96 &&
+  if (v->dive >= 12 && (short)H(ctrl + 2) < -32 && F(P + 64) >= level - 96 &&
       F(P + 108) > level + 120) {
     ((int (*)(u32, u32, u32))0x80252cf4)(P, 0x01000889, 0);
     F(P + 76) = 64;
@@ -79,7 +93,19 @@ void swimStep(u32 out, u32 velocity) {
   if (MAGIC != READY || SLOT > 3 || velocity != P + 72)
     return;
   volatile View *v = &V(SLOT);
-  if (v->id != SWIMMER || !v->dive || v->body != W(P + 136) || !swim())
+  if (v->body != W(P + 136) || !swim())
+    return;
+  if (v->pushed && FRAME - v->pushed < 8) {
+    float speed = (8 - (FRAME - v->pushed)) * 4;
+    F(out) = speed * sn(v->wave);
+    F(out + 8) = speed * cs(v->wave);
+    return;
+  }
+  if (v->id == SWIMMER && v->sink) {
+    F(out + 4) = -24;
+    return;
+  }
+  if (v->id != SWIMMER || !v->dive)
     return;
   u16 yaw = H(P + 46);
   int tilt = (short)H(W(P + 156) + 2);
@@ -247,6 +273,8 @@ void character(u32 graph) {
                               165, 145, 116, 142, 134, 91,  135};
   if (v->id >= sizeof(height))
     return;
+  if (v->shield && v->id == SWIMMER)
+    append(W(0x80648000 + 4 * ((FRAME >> 1) & 3)), 5);
   if (v->flags & 8)
     append(W(ART + 0x400 + v->id * 4), 1);
   u32 held = v->held;

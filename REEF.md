@@ -1,24 +1,40 @@
 # Reef and shared power-ups
 
-From Peach, tap **Left** on the gray D-pad four times. In multiplayer, skip anyone already taken. Reef is the turquoise swimmer with a gold fin and goggles, between the black shirt player and 20Bot. Reef runs, jumps and carries objects on land and has three synthesized whistle sounds.
+From Peach, tap **Left** on the gray D-pad four times. In multiplayer, characters already in use are skipped. Reef is between the black shirt player and 20Bot. The supplied Zora Link model now uses the existing animation skeleton. This build retains Reef’s three whistle sounds.
 
-## Swimming
+![The new model enlarged for inspection](screenshots/reef-fin.png)
 
-Hold **A** in open water to roll forward and accelerate. Keep holding A and steer left or right. Push the stick forward to dive and pull it back to climb. Pull back near the surface with room overhead to jump out of the water. Release A to swim normally. Carrying an object or wearing the Metal Cap disables the boost.
+## Swimming and electric barrier
 
-![Reef jumping above the surface](screenshots/breach.png)
+| Input | Effect |
+| --- | --- |
+| B at the surface | Sink. Press A to swim again. |
+| Hold A in water | Roll forward and accelerate. Release A to resume ordinary swimming. |
+| Left or right | Steer while swimming. |
+| Stick forward or back | Dive or climb. Pull back near the surface at speed for a dolphin jump if there is room above. |
+| Hold R while swimming | Surround Reef with an electric barrier. |
+| Crouch with Z and press B | Cast the barrier on land. Hold both to sustain it. R+B also works from a standstill. |
+
+The swimming inputs follow [Nintendo’s N64 manual, page 21](https://www.nintendo.com/eu/media/downloads/games_8/emanuals/nintendo_8/Manual_Nintendo64_TheLegendOfZeldaMajorasMask_EN.pdf). This implementation uses the co-op game’s movement and collision system. The boost is disabled when carrying an object or wearing Metal. The barrier consumes no magic. It pushes nearby teammates away without dealing direct damage and strikes ordinary enemies. Be careful near ledges.
+
+![A barrier hit defeats a Goomba](screenshots/reef-field.png)
+![Reef jumping above the surface](screenshots/reef-leap.png)
+
+## Building with a local model
+
+Follow the [build instructions](MODEL.md#reproducing-the-fourteen-character-build). To use the illustrated model run `python3 reef_upload.py /path/to/reef.zip` after generating the default player and before installing. The converter targets the specific 335-vertex OBJ and PNG texture export by Zerox, with the original folder structure. Only the conversion code is provided. The default swimmer also supports the barrier.
 
 ## Caps
 
 Metal gives the current model moving silver highlights. Vanish makes the body translucent. Wing adds a pair of white wings near the head. All three follow the game's cap flags independently for each controller. Wings use a height offset for each model and can move away from the head during a deep bend. The original cap timers and game physics still apply.
 
-![From left to right, wings, Vanish, Metal and a normal player](screenshots/mixed-caps.png)
+![Earlier build with the default swimmer. From left to right, wings, Vanish, Metal and a normal player](screenshots/mixed-caps.png)
 
 ## Pickups and flips
 
 The renderer draws the game’s held object in front of characters without a working hand attachment. The offset depends on character size. Large items can obscure the player when viewed head-on. Press B to throw as usual.
 
-![Two players carrying live Bob-ombs](screenshots/grip.png)
+![Earlier build with the default swimmer. Two players carrying live Bob-ombs](screenshots/grip.png)
 
 Hold **Z** and press **A** as the blue dress player crouches to backflip. For a side flip, run on level ground, reverse direction and press A during the skid. Yoshi leans before rolling and 20Bot rotates its chassis.
 

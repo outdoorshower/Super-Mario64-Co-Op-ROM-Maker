@@ -106,7 +106,8 @@ for site, name in [
 ]:
     put(site, 0xC000000 | ((fn[name] >> 2) & 0x3FFFFFF))
 assert not any(d[0xB60000:0xB80000])
-copy("tide", 0xB60000, 0xE000)
+copy("tide", 0xB60000, 0x8000)
+copy("barrier", 0xB68000, 0x6000)
 copy("reef", 0xB70000, 0x10000)
 
 

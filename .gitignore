@@ -50,3 +50,6 @@
 !/reef.py
 !/test_tide.py
 !/REEF.md
+!/barrier.py
+!/field.inc
+!/reef_upload.py
