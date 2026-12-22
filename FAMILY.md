@@ -30,6 +30,13 @@ The carrier steers, jumps and can still throw discs. The rider can tap **B** to 
 
 Yoshi can carry a separate teammate at the same time. Each carrier holds one rider. Low ceilings, controller changes and area transitions can end a ride.
 
+## Red dress update
+
+The three flowers on the hem have dark purple petals and plum centers. Both thighs now follow the legs without picking up nearby pieces of the print. These emulator views enlarge the characters for inspection.
+
+![Purple flowers from the front](screenshots/hem-front.png)
+![The hem from behind during a stride](screenshots/hem-run.png)
+
 ## Blue dress hair update
 
 These emulator views show the revised hair at three times normal size for inspection. The game keeps the original character size.

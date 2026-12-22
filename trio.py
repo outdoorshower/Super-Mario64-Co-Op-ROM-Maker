@@ -117,16 +117,29 @@ def model(i, folder, colors):
             mask &= x * side > width
         if axis == "leg" and i == 1:
             mask &= abs(x) < 5.2
+        elif axis == "leg" and i == 2:
+            # The white print includes separate decorations at thigh height.
+            # Only the leg below the skirt is safe to use for skin geometry.
+            mask &= z < 11
         elif not side and width:
             mask &= abs(x) < width
         p = p[mask].copy()
         if len(p) < 10:
             raise ValueError((i, k, lo, hi, len(p)))
+        if i == 2 and axis == "leg" and hi > 11:
+            # Extend the last clean cross-section to the hip inside the dress.
+            ring = p[p[:, 2] > 10.6].copy()
+            ring[:, 2] = hip + 0.3
+            p = np.vstack((p, ring))
         if shift:
             p[:, 0] += shift
         p -= pivot
         p *= scale * np.array(stretch)
-        return emit(*hull(p, n), rgb, axis)
+        vertices, triangles = hull(p, n)
+        if i == 2 and axis == "leg":
+            # Catch outliers from the print or from mesh simplification.
+            assert np.max(np.abs(vertices[:, :2])) < 26
+        return emit(vertices, triangles, rgb, axis)
 
     head = []
     # Fit the face and hair separately. Preserve the silhouette of the buns.
@@ -244,7 +257,7 @@ def model(i, folder, colors):
         torso[0] = emit(np.array(pts), np.array(faces), red)
         for j in [10, 12, 14]:
             x, y, z = pts[2 * count + j]
-            torso.append(roundpart((x, y, z), (11, 11, 11), gold))
+            torso.append(roundpart((x, y, z), (11, 11, 11), (60, 12, 100)))
             for k in range(5):
                 ang = math.tau * k / 5
                 dx = math.cos(ang) * 15
@@ -252,7 +265,7 @@ def model(i, folder, colors):
                     roundpart(
                         (x - dx * y / 100, y + dx * x / 100, z + 15 * math.sin(ang)),
                         (10, 9, 10),
-                        (255, 161, 161),
+                        (106, 34, 178),
                         n=4,
                     )
                 )
