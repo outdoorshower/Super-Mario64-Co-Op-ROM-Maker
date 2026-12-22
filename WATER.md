@@ -19,3 +19,5 @@ Carrying ends when either player leaves normal swimming, switches characters or 
 Supply the C029 rigged Aquaman.glb with its embedded color texture to the [build procedure](MODEL.md#reproducing-the-fifteen-character-build). The converter simplifies the body, fits the limbs to the shared skeleton and creates a transparent portrait. It omits the separate trident. The original model and generated banks are private.
 
 Run `python3 test_water.py` after compiling. This exercises the MIPS hooks with simulated engine calls. The target list excludes bosses and scenery. The bolts use the normal projectile pool, so heavy simultaneous fire can briefly exhaust the available shots.
+
+The C029 converter moves misplaced finger triangles from the torso and thighs into each wrist’s local coordinates after simplification. Run `python3 test_aqua.py` after building aqua.bin to check the glove seams and limb bounds.

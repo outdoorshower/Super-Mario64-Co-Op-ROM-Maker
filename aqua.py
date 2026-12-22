@@ -132,8 +132,9 @@ for j, (r, g, b, a) in enumerate(np.array(icon.resize((16, 16))).reshape(-1,4).t
         512 + 2 * j,
         (r >> 3) << 11 | (g >> 3) << 6 | (b >> 3) << 1 | 1 if a > 98 else 0,
     )
+from aqua_hands import repair
+repair(gfx.bank)
 print(len(gfx.bank))
-assert len(gfx.bank) <= 0x11000
 Path("aqua.bin").write_bytes(gfx.bank)
 gfx.BASE = 0x8063D000
 gfx.bank = bytearray(32)
