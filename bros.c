@@ -459,10 +459,11 @@ void extras(u32 obj, int i) {
                                   -11100, -12700, -7100};
     ROT(9, 0) = 0;
     ROT(9, 1) = swing ? sweep[swing] : 5700;
-    ROT(9, 2) = swing ? -5500 : -15500;
+    // The grip follows the forearm local X axis. Bend forward at rest.
+    ROT(9, 2) = swing ? -5500 : -18000;
     ROT(10, 0) = swing ? 10000 : 7500;
     ROT(10, 1) = 0;
-    ROT(10, 2) = swing ? 3100 : 6700;
+    ROT(10, 2) = swing ? 3100 : -6800;
     ROT(2, 0) += sweep[swing] / 4;
     if (pose)
       mountedStrike(v, pose, 1);
