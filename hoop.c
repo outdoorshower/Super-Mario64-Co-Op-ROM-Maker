@@ -8,6 +8,7 @@ typedef unsigned char u8;
 #define F(x) (*(volatile float *)(x))
 #include "shoulders.h"
 #include "water.h"
+#include "vehicle.h"
 #define P 0x8033b170u
 #define AV 0x80580004u
 #define POOL 0x8033d488u
@@ -45,8 +46,10 @@ typedef struct {
 } World;
 _Static_assert(sizeof(World) <= 0x800, "court state");
 #define G (*(volatile World *)0x805e4000u)
-#define ORB(j) ((j) < 12 ? &G.shots[j] : &G.extra[(j) - 12])
-#define MARK(j) (*((j) < 12 ? &G.touched[j] : &G.marked[(j) - 12]))
+// Two additional in-flight projectiles for each controller.
+#define FAST ((volatile Orb*)0x805e4b00u)
+#define ORB(j) ((j)>=24 ? &FAST[(j)-24] : (j) < 12 ? &G.shots[j] : &G.extra[(j) - 12])
+#define MARK(j) (*((j)>=24 ? (volatile u32*)(0x805e4c80u+4*((j)-24)) : (j) < 12 ? &G.touched[j] : &G.marked[(j) - 12]))
 #define DISC 10
 #define FLOWER 12
 static float sn(u16 a) { return F(0x80386000u + (a >> 4) * 4); }
@@ -132,7 +135,7 @@ static void flash(int color) {
 }
 void resetHoops(void) {
   flash(0);
-  for (int i = 0; i < 24; i++)
+  for (int i = 0; i < 32; i++)
     drop(ORB(i)->obj);
   for (u32 i = 0x805e4000; i < 0x805e5000; i += 4)
     W(i) = 0;
@@ -142,6 +145,15 @@ static int launch(int slot, int id, u16 yaw, int slam) {
   if (id == DISC || id == FLOWER) {
     lo = slam ? 18 : id == DISC ? 12 : 15;
     hi = lo + (slam ? 6 : 3);
+  }
+  int fast=slam==2;
+  if(fast){
+    slam=0; lo=24+slot*2; hi=lo+2;
+    // Replace the older shot on a rapid third press.
+    if(ours(ORB(lo)->obj)&&ours(ORB(lo+1)->obj)){
+      int old=ORB(lo)->life<=ORB(lo+1)->life?lo:lo+1;
+      drop(ORB(old)->obj); ORB(old)->obj=0;
+    }
   }
   for (int j = lo; j < hi; j++) {
     volatile Orb *q = ORB(j);
@@ -181,6 +193,21 @@ static int launch(int slot, int id, u16 yaw, int slam) {
       q->dx = 58*s;
       q->dz = 58*c;
       q->dy = sn(H(P+44))*42;
+    }
+    if(fast){
+      if(id==4){
+        u32 seed=W(0x805e4ca0u)*1664525u+1013904223u+W(0x8032d5d4u);
+        W(0x805e4ca0u)=seed;
+        int last=B(0x805e4ca4u);
+        int food=(seed>>30);
+        if(food+1==last)food=(food+1+((seed>>19)%3))&3;
+        B(0x805e4ca4u)=food+1;
+        W(o+20)=0x80764040u+32*food;
+      }
+      q->life=30;
+      q->dx=96*s; q->dz=96*c;
+      q->dy=F(P+76)*.55f;
+      q->y=F(P+64)+98;
     }
     position(o, q->x, q->y, q->z);
     H(o + 28) = yaw;
@@ -330,7 +357,7 @@ void tickHoops(void) {
   }
   flash(tint);
   int alive = 0;
-  for (int j = 0; j < 24; j++) {
+  for (int j = 0; j < 32; j++) {
     volatile Orb *q = ORB(j);
     u32 o = q->obj;
     if (!o)
@@ -357,7 +384,7 @@ void tickHoops(void) {
     q->x += q->dx;
     q->z += q->dz;
     q->y += q->dy;
-    if (q->id < 13 && (j < 12 || j >= 18))
+    if (q->id < 13 && (j < 12 || (j >= 18 && j < 24)))
       q->dy -= 2.7f;
     reflect(q);
     u32 floor = 0;
@@ -380,7 +407,7 @@ void tickHoops(void) {
       H(o + 28) += 0x700;
     if (q->life < 7)
       scale(o, q->life * .15f);
-    alive |= 1 << j;
+    alive |= 1u << j;
     if (q->id == BALL || !q->id || j >= 12 || q->id >= 13)
       for (int i = 0; i < 4; i++) {
         volatile Player *p = &G.p[i];
@@ -401,8 +428,8 @@ void tickHoops(void) {
   for (u32 m = POOL; m < END; m += 0x260) {
     if (!target(m) || W(m + 0x134))
       continue;
-    for (int j = 0; j < 24; j++) {
-      if (!(alive & (1 << j)))
+    for (int j = 0; j < 32; j++) {
+      if (!(alive & (1u << j)))
         continue;
       volatile Orb *q = ORB(j);
       if (!near(F(m + 160) - q->x, F(m + 164) + 60 - q->y, F(m + 168) - q->z,
@@ -421,7 +448,7 @@ void tickHoops(void) {
         drop(q->obj);
         q->obj = 0;
       }
-      alive &= ~(1 << j);
+      alive &= ~(1u << j);
       break;
     }
   }
@@ -475,6 +502,17 @@ void playHoop(int i, u32 ctrl, int seat, int occupied) {
       F(P + 80) = F(P + 92) = 30 * cs(a);
       p->lock = 20;
     }
+  }
+  int driving=!seat && vehicle(i,BODY);
+  int passenger=seat==2 && ON_TOP(i) && vehicle(SEATED(i).carrier,SEATED(i).obj);
+  if(!wet && valid && (driving||passenger)){
+    p->held=p->cool=0;
+    if(tap && launch(i,id,H(P+46),2))sound(0x04378081,BODY);
+    if(driving) {
+      H(ctrl+18)&=~0x4000;
+      // Keep held B intact. The next controller poll uses it for edge detection.
+    }
+    return;
   }
   if (wet && id >= 13) {
     if (p->cool) p->cool--;

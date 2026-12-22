@@ -1,3 +1,4 @@
+#include "vehicle.h"
 // Capture from the carrier's own bank. Never read a player state that could
 // have been temporarily swapped into another controller slot.
 extern int nearbyRider(int slot);
@@ -14,7 +15,7 @@ static RIDING void liftUpdate(int slot, u32 ctrl, u32 body, int n) {
     LIFT.passenger = 0;
     return;
   }
-  if (H(ctrl + 18) & 0x4000) {
+  if ((H(ctrl + 18) & 0x4000) && (!vehicle(slot,body) || (H(ctrl+16)&0x2000))) {
     if (LIFT.passenger)
       LIFT.drop = 1;
     else {
@@ -138,7 +139,7 @@ static RIDING void shoulderSync(int slot) {
   u32 angle = (LIFT.yaw >> 4) * 4;
   u32 gear=0x80763f00u+64*LIFT.carrier;
   int mode=W(gear)==o ? B(gear+28) : 0;
-  float height=LIFT.height+(mode==1?39:mode==2?14:0);
+  float height=LIFT.height+(mode==BIKE||mode==PLANE?39:mode==BOARD?14:0);
   int surface=mode==2?B(gear+29):0;
   if(surface==1){back=height; height=-12;}
   if(surface==2)height=-height;

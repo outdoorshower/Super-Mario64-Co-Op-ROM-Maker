@@ -129,7 +129,7 @@ for adult in (10, 11):
     turn(0,obj,0x4000,0x4000)
     assert read(seat)==2 and not read(gear+64)
     assert turn(1,rider)==1
-    for mode in (1,2,0):
+    for mode in (1,2,4,0):
         write(P+12,0x0C400201)
         assert not turn(0,obj,0x800,0x800)
         call("rideInput",0,ctrl)

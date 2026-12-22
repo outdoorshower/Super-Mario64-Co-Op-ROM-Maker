@@ -49,7 +49,7 @@ static int bikeInput(int i,u32 ctrl) {
     ((void(*)(u32,u32))0x8031eb00)(0x04568081,body+84);
   }
   R.tick=FRAME;
-  H(ctrl+16)&=~0x6000;
+  H(ctrl+16)&=~0x2000;
   H(ctrl+18)&=~0x6000;
   if(tap&0x8000) {
     R.body=0;
@@ -117,7 +117,7 @@ static int bikePose(int i,u32 body,u32 a) {
 #define cs(y) F(0x80387000u+(((u16)(y))>>4)*4)
 extern int wall(float,float,float);
 extern void impactEnemies(int);
-enum {FOOT,BIKE,BOARD,SKATES};
+#include "vehicle.h"
 enum {GROUND,VERTICAL,CEILING,GRIP};
 static int ahead(int yaw,float h) {
   return wall(F(P+60)+32*sn(yaw),F(P+64)+h,F(P+68)+32*cs(yaw));
@@ -140,7 +140,7 @@ static int traverse(int i,u32 ctrl) {
   int grip=R.surface==GRIP;
   if(ACT!=FALL) set(FALL);
   H(ctrl+18)&=~0xe000;
-  H(ctrl+16)&=~0x6000;
+  H(ctrl+16)&=~0x2000;
   if((tap&0x8000)||(!mag&&!grip&&!R.spin)) {
     release(i,tap&0x8000);
     return 1;
@@ -236,8 +236,35 @@ int rideInput(int i,u32 ctrl) {
   if((tap&0x800)&&(!family||R.mode||F(P+108)-F(P+64)>190)){
     H(ctrl+18)&=~0x800;
     if(R.surface)release(i,0);
-    R.mode=family?(R.mode+1)%3:R.mode?FOOT:SKATES;
+    R.mode=family?(R.mode==BOARD?PLANE:R.mode==PLANE?FOOT:R.mode+1):R.mode?FOOT:SKATES;
+    if(R.mode==PLANE){R.heading=YAW;R.boost=8;}
     R.speed=SPEED>0?SPEED:0;
+  }
+  if(R.mode==PLANE) {
+    // Use the ordinary air step for level geometry and water transitions.
+    if(ACT!=FALL)set(FALL);
+    float power=F(ctrl+12);
+    if(power>6 && F(P+32)>2) {
+      int turn=(short)(H(P+36)-R.heading);
+      R.heading+=turn>2350?2350:turn< -2350?-2350:turn;
+    }
+    YAW=R.heading;
+    float target=power>6?power*1.14f:0;
+    if(target>72)target=72;
+    if(R.speed<target)R.speed=R.speed+6<target?R.speed+6:target;
+    else R.speed=R.speed-5>target?R.speed-5:target;
+    if(ahead(YAW,65))R.speed=0;
+    SPEED=R.speed;
+    F(P+72)=F(P+88)=SPEED*sn(YAW);
+    F(P+80)=F(P+92)=SPEED*cs(YAW);
+    int keys=H(ctrl+16);
+    VY=(keys&0x2000)?-26:(keys&0x8000)||R.boost?32:0;
+    if(R.boost)R.boost--;
+    if(VY>0 && F(P+108)-F(P+64)<195)VY=0;
+    if(VY<=0 && F(P+64)-F(P+112)<30)VY=4;
+    H(ctrl+16)&=~0xa000;
+    H(ctrl+18)&=~0xe000;
+    return 1;
   }
   if(R.surface)return traverse(i,ctrl);
   int spin=id==6&&ACT==ROLL&&DASH;
@@ -271,7 +298,7 @@ int rideInput(int i,u32 ctrl) {
 int ridePose(int i,u32 body,u32 a) {
   if(!match(i,body))return 0;
   if(R.mode==SKATES&&ACT==WALK&&SPEED>10&&F(P+32)>16) {float goal=F(P+32)*1.85f;if(goal>57)goal=57;if(SPEED<goal)SPEED=SPEED+4<goal?SPEED+4:goal;}
-  if(R.mode==BIKE)return bikePose(i,body,a);
+  if(R.mode==BIKE||R.mode==PLANE)return bikePose(i,body,a);
   if(R.arm && ACT==FALL){
     u32 v=frame(body,a);
     if(v){ROT(2,0)+=6100;ROT(9,1)-=4000;ROT(10,2)-=11900;}
@@ -321,7 +348,8 @@ void rideDraw(int i,u32 body) {
     append(W(ART),1);
     append(W(ART+4+4*((R.roll>>10)&3)),1);
     if(R.avatar==4)append(W(ART+20),1);
-  }else if(R.mode==BOARD)append(W(ART+24),1);
+  }else if(R.mode==PLANE)append(W(ART+44),1);
+  else if(R.mode==BOARD)append(W(ART+24),1);
   else if(R.mode==SKATES&&!BALL&&(R.surface||R.speed>8))
     append(W(ART+((FRAME&1)?28:40)),1);
 }

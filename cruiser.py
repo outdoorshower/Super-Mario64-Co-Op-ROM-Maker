@@ -3,7 +3,7 @@ import math as m
 from struct import pack,pack_into
 from pathlib import Path
 base=0x80764000
-buf=bytearray(48)
+buf=bytearray(192)
 def add(b):
     pos=base+len(buf)
     buf.extend(b)
@@ -57,7 +57,7 @@ black=(32,34,45);rubber=(46,49,60);steel=(184,208,220);gold=(245,135,49);sea=(13
 begin()
 for z,r in [(-66,35),(79,32)]:
     def ring(x,q):
-        return [(x,r+q*m.cos(t),z+q*m.sin(t)) for t in (j*m.tau/16 for j in range(16))]
+        return [(x,r+q*m.cos(t),z+q*m.sin(t)) for t in (j*m.tau/12 for j in range(12))]
     strip(ring(-10,r),ring(10,r),black)
     for s in (-1,1):
         for x,a,b,c in [(10,r,r-9,rubber),(12,r-9,r-12,steel),(12,r-12,0,black)]:
@@ -84,7 +84,7 @@ end(0)
 begin()
 # Open-face helmet with a contrasting crown stripe and short peak.
 def cap(h,r):
-    return [(43*r*m.cos(t),h,5+43*r*m.sin(t)) for t in (j*m.tau/16 for j in range(16))]
+    return [(43*r*m.cos(t),h,5+43*r*m.sin(t)) for t in (j*m.tau/12 for j in range(12))]
 for y,r,h,q,c in [(151,1,157,1,black),(157,1,174,.91,sea),(174,.91,187,.59,(24,192,185)),(187,.59,192,0,sea)]:
     strip(cap(y,r),cap(h,q),c)
 for side in [-1,1]:
@@ -126,5 +126,61 @@ for index,length,r in [(8,103,84),(9,78,73)]:
     for x,k,z,q,c in [(-38,0,-12,.82,(182,93,57)),(-12,.82,35,1,(249,166,104)),(35,1,length,.74,(235,145,86)),(length,.74,length+21,0,(199,103,67))]:
         strip(band(x,k),band(z,q),c)
     end(index)
-assert len(buf)<0x1c000
+# Compact swept-wing aircraft. The pilot sits in the open cockpit.
+begin()
+cream=(255,238,202)
+red=(220,52,43)
+def panel(outline,h,color):
+    top=[(x,y+h,z) for x,y,z in outline]
+    mid=tuple(sum(v)/len(top) for v in zip(*top))
+    strip(outline,top,tint(color,.6))
+    strip(top,[mid]*len(top),color)
+    strip(outline,[(mid[0],mid[1]-h,mid[2])]*len(top),tint(color,.76))
+for sign in (-1,1):
+    for w,z,c in [(124,18,sea),(55,-82,cream)]:
+        panel([(sign*9,38,z+22),(sign*w,46,z-19),(sign*w,46,z-42),(sign*9,38,z-35)],7,c)
+    tube((sign*69,49,-6),(sign*69,49,-53),12,black)
+    tube((sign*69,49,-51),(sign*69,49,-59),9,gold)
+    tube((sign*103,52,-18),(sign*103,52,-41),4,cream,4)
+shape(45,-3,31,25,124,sea,8)
+shape(65,0,26,10,49,black,6)
+shape(49,92,21,17,31,gold,6)
+tube((0,43,-88),(0,91,-117),11,red,4)
+tube((0,91,-117),(0,92,-94),7,cream,4)
+end(11)
+
+# Standalone nodes for each thrown snack.
+def snack(n):
+    end(12+n)
+    addr=base+64+32*n
+    pack_into('>5I',buf,64+32*n,0x001b0101,addr,addr,0,0)
+    buf[84+32*n:88+32*n]=buf[48+4*n:52+4*n]
+begin()
+tube((0,-28,0),(0,8,0),6,cream)
+shape(-26,0,10,7,9,cream,5)
+shape(10,0,18,23,17,(198,93,26),7)
+snack(0)
+begin()
+for j in range(6):
+    x=6*j-15
+    tube((x,3,0),(x*1.35,22+(j*7)%11,0),4,(255,205,60),4)
+panel([(-15,-21,-8),(15,-21,-8),(15,-21,8),(-15,-21,8)],28,red)
+for s in (-1,1):
+    tube((0,-13,s*9),(0,-2,s*9),4,gold,4)
+snack(1)
+begin()
+tube((0,-22,0),(0,18,0),15,(30,96,194),8)
+tube((0,-3,0),(0,4,0),16,cream,8)
+tube((0,18,0),(0,22,0),17,cream,8)
+tube((0,22,0),(7,37,0),3,red,4)
+snack(2)
+begin()
+for s in (-1,1):
+    tube((s*9,0,-24),(s*9,0,24),10,(241,160,63))
+tube((0,6,-30),(0,6,30),9,(194,61,24))
+for j in range(5):
+    x=4*(-1)**j
+    tube((x,15,8*j-20),(-x,15,8*j-12),2,(255,228,45),3)
+snack(3)
+assert len(buf)<0x1c000,len(buf)
 Path('cruiser.bin').write_bytes(buf)

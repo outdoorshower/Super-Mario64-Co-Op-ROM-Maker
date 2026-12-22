@@ -42,6 +42,7 @@ for id in (10,11,12,6):
     write(P+100,1);write(P+64,320,'f')
     assert step()==(mode,2)
     assert step(mag=0)==(mode,0) and read(P+76,'f')<0
+    if id!=6:assert step(2048)==(4,0)
     assert step(2048)==(0,0)
 reset(6)
 write(P+68,74,'f')
