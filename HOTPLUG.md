@@ -31,7 +31,7 @@ From solo Peach, press D-pad left four times for 20Bot or five times for the fly
 
 ### Basketball player
 
-Tap **D-pad left** six times from solo Peach. Look for the red jersey with a horned crest. Press and release **B** to shoot in the direction you face, on foot or on Yoshi. The usual close-range grab still works. When carrying something, throw it first. Normal basketball shots have an 18-tick cooldown and a limit of three in play. A blocked shot is not queued.
+Tap **D-pad left** six times from solo Peach. Look for the red jersey with **JESU** on both sides. Press and release **B** to shoot in the direction you face, on foot or on Yoshi. The usual close-range grab still works. When carrying something, throw it first. Normal basketball shots have an 18-tick cooldown and a limit of three in play. A blocked shot is not queued.
 
 The ball follows the right wrist through turns, jumps and charging. It leaves the hand when you shoot and returns after the cooldown. Picking up another object frees the hand.
 

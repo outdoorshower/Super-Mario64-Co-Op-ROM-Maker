@@ -47,6 +47,8 @@ d[0xA4A800 : 0xA45400 + len(data)] = data[0x5400:]
 put(0xA16C04, 0x3AC0)
 copy("flight", 0xA1C100, 0x3F00)
 copy("hoop", 0xA80000, 0x4000)
+import jersey
+jersey.install(d)
 
 # The basketball player's second forearm ends with the right fist.
 # Translate in wrist coordinates, then undo the player's 1/4 model scale.
