@@ -178,6 +178,8 @@ static void servoSound(int i, u32 body, u32 last) {
   }
 }
 
+static u32 ram(u32 p);
+#include "contact.inc"
 #include "posture.inc"
 void finishPose(int i, u32 body) {
   volatile View *v = &V(i);
@@ -192,6 +194,7 @@ void finishPose(int i, u32 body) {
     v->timer++;
   v->last = ACT;
   posture(i,body,v);
+  groundState(i,body,v);
   if (v->id == SWIMMER) {
     arcPose(i,body);
     int slash = ACT == REEF_KICK && FIN(i).kick;
@@ -300,6 +303,8 @@ void material(u32 dl, int layer) {
     volatile View *v = &V(CURRENT - 1);
     if (v->id == SWIMMER && FIN(CURRENT - 1).age && dl == W(ART + 0x440) && dl)
       dl = W(ART + 0x444);
+    volatile Contact *c=&CONTACT(CURRENT-1);
+    if(c->active && v->body==OBJECT) sampleJoint(c,dl);
     u32 flags=v->flags;
     if (v->id==9 && (dl==W(0x80571124u) || dl==W(0x80571144u))) {
       flags |= B(0x805a803du+4096*(CURRENT-1)) << 8;
@@ -390,11 +395,16 @@ void character(u32 graph) {
   }
   volatile View *v = &V(i);
   v->grip = v->draw = v->bytes = v->missed = 0;
+  volatile Contact *c=&CONTACT(i);
+  c->count=0;
+  c->budget=8192;
+  c->gap=1000;
   CURRENT = i + 1;
   CURSOR = ARENA + ((FRAME & 1) * 4 + i) * MAX;
   END = CURSOR + MAX;
   children(graph);
   CURRENT = 0;
+  settle(c);
   static const u8 height[] = {140, 150, 132, 142, 130, 165, 128,
                               165, 145, 116, 142, 134, 91,  135, 156};
   if (v->id >= sizeof(height))

@@ -83,3 +83,7 @@ After compiling, run `python3 test_sonar.py` and `python3 test_servo.py` to chec
 The native climbing clip controls the pull-up timer. Characters with a standard skeleton keep both hands free of custom swing poses during grabs. The alternate rigs use the private animation buffer to lower the visible body below the lip, then raise it through the climb. Swimming blends treading and paddling with forward speed. A rider or an active punch takes priority. The robot's painting-exit landing uses the existing 80-frame sequence and returns to the wheels at frame 68. These offsets leave collision coordinates unchanged.
 
 Run `python3 test_posture.py` after building to exercise all four slots.
+
+### Floor contact
+
+During grounded knockback, painting-exit landings and prone deaths, the renderer projects the animated vertices onto world up. It lowers the queued joint matrices together when a gap exceeds one unit. The reference brothers retain their native motion. The racket is excluded from the measurement, and the robot keeps its initial bounce and restart hop. The adjustment uses the floor at the player's position. It does not conform individual limbs to uneven slopes. Run `python3 test_contact.py` after building.
