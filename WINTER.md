@@ -1,6 +1,6 @@
 ## Water and snow release
 
-D-pad Left and Right cycle groups. Down toggles Luigi and Waluigi, Mario and Wario, the Army squad, or the five snowboarders, skipping occupied members. Other players keep reverse vehicle selection. Up toggles the watercraft in ordinary swimming. Steer with the stick, hold A for throttle and Z for braking. Dismount with Up.
+D-pad Left and Right cycle groups. Down toggles Luigi and Waluigi, Mario and Wario, the Army squad, or the five snowboarders, skipping occupied members. Other players keep reverse vehicle selection. Up toggles the watercraft in ordinary swimming. Steer with the stick. Tap A at the surface to jump and hold A for throttle. Release and press A again for another jump after landing. Z brakes. Tap B to fire immediately or hold B to repeat every four game ticks, including in midair. Dismount with Up.
 
 From Peach go left once for Kensuke, twice for Bowser. B gives Bowser a short flame burst. Z+A on the ground triggers a high jump with enemy damage and friendly knockback. The original three snowboarders use A to jump and attack with a randomized spin, flip or corkscrew.
 

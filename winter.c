@@ -26,7 +26,7 @@ typedef unsigned short u16;
 typedef struct {
  u32 body,area,id,tick,jet,heading,breath,slam,shock,trick,age,seed,ring;
  float speed,bank,heave,drift,px,pz;
- u32 flames[5];
+ u32 flames[5],airborne,repeat,fireNow;
 } State;
 _Static_assert(sizeof(State)<=128,"stride");
 #define S (*(volatile State*)(0x8071f000u+i*128))
@@ -88,6 +88,35 @@ static void steer(int i,u32 ctrl,int water){
  S.speed+=clip(goal-S.speed,goal>S.speed?2.45f:water&&(H(ctrl+16)&0x2000)?5:1.55f);
  YAW=S.heading;
 }
+#define JET_JUMP 0x01000889u
+// A current-frame mount owns attacks, including the native water jump.
+int jetTrigger(int i){
+ if(!S.jet||S.tick!=FRAME||S.body!=BODY||S.area!=AREA)return -1;
+ return S.fireNow;
+}
+static void jetMotion(int i,u32 ctrl,int tap){
+ steer(i,ctrl,1);
+ S.px+=(S.speed*sn(S.heading)-S.px)*.31f;
+ S.pz+=(S.speed*cs(S.heading)-S.pz)*.31f;
+ if(S.repeat)S.repeat--;
+ S.fireNow=(tap&0x4000)||((H(ctrl+16)&0x4000)&&!S.repeat);
+ if(S.fireNow)S.repeat=4;
+ H(ctrl+18)&=~0xe000;
+ int level=(short)H(P+118);
+ if(S.airborne){
+   // Catch the descent just before the engine switches to plunge recovery.
+   if(F(P+76)<=0&&F(P+64)+F(P+76)<=level-76&&F(P+112)<level-80){
+     action(0x380022c0);F(P+64)=level-80;
+     S.airborne=0;S.heave=F(P+76)=0;W(P+8)|=0x40;
+   }
+ }else if((tap&0x8000)&&F(P+64)>=level-112&&F(P+108)>level+120){
+   action(JET_JUMP);S.airborne=1;F(P+76)=52;S.heave=0;
+   sound(0x04378081,BODY);
+ }
+ if(S.airborne){
+   SPEED=S.speed;F(P+72)=F(P+88)=S.px;F(P+80)=F(P+92)=S.pz;
+ }
+}
 int winterInput(int i,u32 ctrl,int wet){
  if(S.body!=BODY||S.area!=AREA||FRAME-S.tick>2){
   clear(i);S.body=BODY;S.area=AREA;S.heading=YAW;S.seed=(FRAME+37)*(i+1);
@@ -96,14 +125,15 @@ int winterInput(int i,u32 ctrl,int wet){
  S.tick=FRAME;
  int tap=H(ctrl+18),held=H(ctrl+16);
  if(S.flames[0]&&(ID!=20||wet||W(P+124)||vehicle(i,BODY))){S.breath=0;fire(i);}
- if(!wet||H(P+174)<0x100||ON_TOP(i))S.jet=0;
+ if(wet)S.airborne=0;
+ if((!wet&&!(S.airborne&&ACT==JET_JUMP))||H(P+174)<0x100||ON_TOP(i)||W(P+124)||W(P+132))
+   S.jet=S.airborne=S.repeat=S.fireNow=0;
  else{
   if((tap&0x800)||((tap&0x400)&&!(ID==1||ID==2||ID==4||ID==5||(ID>=16&&ID!=20)))){
-   S.jet^=1;S.speed=S.bank=S.px=S.pz=S.heave=0;S.heading=YAW;H(ctrl+18)&=~0xc00;
+   S.jet^=1;S.airborne=S.repeat=S.fireNow=0;S.speed=S.bank=S.px=S.pz=S.heave=0;S.heading=YAW;H(ctrl+18)&=~0xc00;
   }
   if(S.jet){
-   steer(i,ctrl,1);H(ctrl+18)&=~0xe000;
-   S.px+=(S.speed*sn(S.heading)-S.px)*.31f;S.pz+=(S.speed*cs(S.heading)-S.pz)*.31f;
+   jetMotion(i,ctrl,tap);
    return 1;
   }
  }
@@ -215,7 +245,7 @@ void winterDraw(int i,u32 body){
  if(S.jet&&ID>=24)append(W(ART+96),1);
  if(S.jet&&ID<24){
   append(W(ART+4*ID),1);append(W(ART+96),1);
-  if(S.speed>12)append(W(ART+100+4*((FRAME>>1)&3)),1);
+  if(!S.airborne&&S.speed>12)append(W(ART+100+4*((FRAME>>1)&3)),1);
  }
  if(ID==20&&S.shock&&!S.ring)append(W(ART+120),1);
  if(ID>=21&&ID<=23){

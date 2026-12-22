@@ -211,6 +211,8 @@ void moves(int i, u32 ctrl) {
   }
   if (!(ACT & 0x800))
     USED = 0;
+  extern int jetTrigger(int);
+  if(jetTrigger(i)>=0)return;
   if (id!=4 && rideInput(i,ctrl)) return;
   if(id==15 && silkInput(i,ctrl)) return;
   flightInput(a, ctrl, id);

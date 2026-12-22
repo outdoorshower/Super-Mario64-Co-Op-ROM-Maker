@@ -511,6 +511,13 @@ void playHoop(int i, u32 ctrl, int seat, int occupied) {
       p->lock = 20;
     }
   }
+  extern int jetTrigger(int);
+  int jet=jetTrigger(i);
+  if(jet>=0){
+    p->held=p->cool=0;
+    if(jet&&!seat&&!occupied&&launch(i,id,H(P+46),2))sound(0x04378081,BODY);
+    return;
+  }
   int driving=!seat && vehicle(i,BODY);
   int passenger=seat==2 && ON_TOP(i) && vehicle(SEATED(i).carrier,SEATED(i).obj);
   extern int itemInput(int,u32,int,int);
