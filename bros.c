@@ -668,9 +668,13 @@ __asm__(".set noreorder\n"
 // Layer the seated legs last so swings and held projectiles keep their
 // existing upper-body channels. Do not copy an already private pose.
 void shoulderPose(u32 obj, int i) {
-  if (!LIFT.passenger || !LIFT.seated)
+  int n=SEAT(1).passenger && (SEAT(1).carrier==i || SEAT(1).passenger==i+1);
+#define LIFT SEAT(n)
+  int wetRide=WATER(i).carrier && FAMILY(WATER(WATER(i).carrier-1).id);
+  int wetLift=WATER(i).rider && FAMILY(WATER(i).id);
+  if (!wetRide && !wetLift && (!LIFT.passenger || !LIFT.seated))
     return;
-  if (LIFT.carrier == i && LIFT.obj == obj) {
+  if (wetLift || (LIFT.carrier == i && LIFT.obj == obj && LIFT.passenger)) {
     // Brace the upper body while the legs and arms run their normal cycles.
     // Avoid letting a somersault or a hard turn pass through the rider.
     u32 a = META(i);
@@ -691,9 +695,20 @@ void shoulderPose(u32 obj, int i) {
     H(obj + 28) = YAW;
     return;
   }
-  if (!ON_TOP(i) || LIFT.body != obj)
+  if (!wetRide && (!ON_TOP(i) || LIFT.body != obj))
     return;
   int id = B(AV + i);
+  if(wetRide) {
+    // At the surface, swim physics clamps both bodies to the waterline.
+    // Avoid repeatedly pushing the carrier forward with the rider's hitbox.
+    W(obj+0x9c)=2;
+    u32 o=WATER(WATER(i).carrier-1).body;
+    H(obj+26)=H(obj+30)=0;
+    H(obj+28)=H(o+28);
+    F(obj+32)=F(o+32)-34*F(0x80386000+(H(o+28)>>4)*4);
+    F(obj+36)=F(o+36)+(id==9?137:115);
+    F(obj+40)=F(o+40)-34*F(0x80387000+(H(o+28)>>4)*4);
+  }
   if (id == 9)
     return; // wheeled base
   u32 a = META(i);
@@ -702,7 +717,7 @@ void shoulderPose(u32 obj, int i) {
     return;
   if (id == 3) {
     F(obj + 48) *= .75f;
-    if (LIFT.punch)
+    if (!wetRide && LIFT.punch)
       H(obj + 26) = powerAt(LIFT.punch) * 470;
     return;
   }

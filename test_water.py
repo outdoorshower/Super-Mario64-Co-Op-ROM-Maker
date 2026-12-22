@@ -39,7 +39,7 @@ for i, id in enumerate([8, 9, 10, 11]):
     turn(i, id, 101, tap=0x4000)
     assert read(state + i * 64 + 16) == j + 1
     turn(j, 12, 101, 88, 0x4000)
-    assert read(dst + 8, "f") == 20 and read(g) == 1
+    assert read(dst + 8, "f") == (-122 if id>=10 else 20) and read(g) == 1
     turn(j, 12, 102, 108, 0x8000)
     assert not read(state + i * 64 + 16) and not read(state + j * 64 + 20)
 for id in (13, 14):

@@ -41,7 +41,7 @@ static void follow(u32 dst, u32 src) {
 static u8 first(u8 bits) {
   return bits & 8 ? 8 : bits & 4 ? 4 : bits & 2 ? 2 : bits & 1;
 }
-static u32 keys(u8 bit) {
+static u32 rawKeys(u8 bit) {
   return bit ? W(BOX + (bit == 8 ? 8 : bit == 4 ? 12 : bit == 2 ? 16 : 20)) : 0;
 }
 // Install an unlock profile into the live working copy of File A on each boot.
@@ -78,6 +78,11 @@ static void copy(u32 dst, u32 src, int count) {
 }
 static u32 state(int i) {
   return i == 0 ? P : i == 1 ? Q : i == 2 ? 0x80500000 : 0x80520000;
+}
+#include "rally.inc"
+static u32 keys(u8 bit) {
+  u32 input=rawKeys(bit);
+  return (input&CHORD)==CHORD?input&~CHORD:input;
 }
 // Cache the castle actor on first arrival. Relocate graphics and animation
 // references so the next area's segment 5 can be loaded independently.
@@ -318,7 +323,7 @@ void poll(void) {
     W(state(2) + 0x88) = W(state(3) + 0x88) = 0;
     W(0x8050f000) = W(0x8052f000) = 0;
     YOK = 0;
-    LIFT.passenger = 0;
+    SEAT(0).passenger = SEAT(1).passenger = 0;
     for (u32 a = 0x80594000; a < 0x80594200; a += 4)
       W(a) = 0;
     ((void (*)(u32, u32, u32))0x80278504)(0x80590000, 0xa00000, 0xa04000);
@@ -343,6 +348,7 @@ void poll(void) {
       COUNT = 4;
       layout(mask);
     }
+    gather();
     route(0, keys(OWNER));
     route(1, keys(PARTNER));
   }

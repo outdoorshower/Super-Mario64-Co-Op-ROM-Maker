@@ -41,7 +41,7 @@ static void waterInput(int i, u32 ctrl, volatile View *v) {
     p->boost = F(ctrl+12) > 5 || (H(ctrl+16)&0x8000);
     if (p->boost) H(ctrl+16) |= 0x8000;
   }
-  if (!(tap & 0x4000)) return;
+  if (!(tap & (FAMILY(id)?0x4800:0x4000))) return;
   H(ctrl+18) &= ~0x4000;
   if (p->rider) {
     releaseWater(i);
@@ -50,7 +50,7 @@ static void waterInput(int i, u32 ctrl, volatile View *v) {
   if (p->punch > 3) return;
   float dx = sn(p->yaw), dz = cs(p->yaw);
   if (!p->carrier && id >= 8 && id <= 11) {
-    float best = 165 * 165;
+    float best = FAMILY(id)?185*185:165*165;
     int slot = -1;
     for (int j=0;j<4;j++) {
       volatile Water *q = &WATER(j);
@@ -58,7 +58,7 @@ static void waterInput(int i, u32 ctrl, volatile View *v) {
         continue;
       float x=q->x-p->x, y=q->y-p->y, z=q->z-p->z;
       float d=x*x+y*y+z*z;
-      if (d<best && x*dx+z*dz>=-8 && !wall(p->x+x*.5f,p->y+55,p->z+z*.5f)) {
+      if (d<best && (FAMILY(id) || x*dx+z*dz>=-8) && !wall(p->x+x*.5f,p->y+55,p->z+z*.5f)) {
         best=d;
         slot=j;
       }
@@ -80,9 +80,10 @@ static int tow(int i,u32 out) {
   volatile Water *p=&WATER(i);
   if (!p->carrier) return 0;
   volatile Water *q=&WATER(p->carrier-1);
-  float x=q->x+108*sn(q->yaw)-F(P+60), z=q->z+108*cs(q->yaw)-F(P+68);
-  float y=q->y+8-F(P+64);
-  if (!present(q)||x*x+y*y+z*z>300*300||wall(q->x+54*sn(q->yaw),q->y+55,q->z+54*cs(q->yaw))) {
+  float reach=FAMILY(q->id)?-34:108;
+  float x=q->x+reach*sn(q->yaw)-F(P+60), z=q->z+reach*cs(q->yaw)-F(P+68);
+  float y=q->y+(FAMILY(q->id)?115:8)-F(P+64);
+  if (!present(q)||x*x+y*y+z*z>300*300||wall(q->x+.5f*reach*sn(q->yaw),q->y+55,q->z+.5f*reach*cs(q->yaw))) {
     releaseWater(i);
     return 0;
   }

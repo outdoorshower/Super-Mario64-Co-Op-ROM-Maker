@@ -20,11 +20,11 @@ Each figure has a transparent life portrait and three synthesized vocal reaction
 
 ## Shoulder rides
 
-As the blond player in the black shirt, stand close to a teammate with room overhead. Tap **Up on the gray D-pad** to lift the nearest available teammate. Tap Up again to set them down, or let the rider press **A** to jump off.
+With the black shirt or blue dress, get close to a teammate with room overhead. Tap **B** or **D-pad Up** to lift the nearest available teammate. Tap again to set them down. The rider can press **A** to jump off. Both adults can carry someone at the same time. See [swimming](WATER.md) for underwater rides.
 
 ![Mario riding on the blond player's shoulders](screenshots/shoulders.png)
 
-The carrier steers, jumps and can still throw discs. The rider can tap **B** to punch or hold **B** for about half a second and release to shoot. The girl shoots flowers and the basketball player keeps his basketball shot. The robot rests on its base and Yoshi bobs forward to attack.
+The carrier steers and jumps. To charge a disc, start holding B away from teammates. The rider can tap **B** to punch or hold **B** for about half a second and release to shoot. The girl shoots flowers and the basketball player keeps his basketball shot. The robot rests on its base and Yoshi bobs forward to attack.
 
 ![Jumping with a teammate](screenshots/shoulder-jump.png)
 

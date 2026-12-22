@@ -1,7 +1,8 @@
 // Capture from the carrier's own bank. Never read a player state that could
 // have been temporarily swapped into another controller slot.
 extern int nearbyRider(int slot);
-static RIDING void liftUpdate(int slot, u32 ctrl, u32 body) {
+#define LIFT SEAT(n)
+static RIDING void liftUpdate(int slot, u32 ctrl, u32 body, int n) {
   if (LIFT.passenger && (LIFT.obj != body || LIFT.carrier != slot))
     LIFT.passenger = 0;
   if (!eligible() && !((W(P + 12) == 0x00800380 || W(P + 12) == 0x00800457) &&
@@ -13,7 +14,7 @@ static RIDING void liftUpdate(int slot, u32 ctrl, u32 body) {
     LIFT.passenger = 0;
     return;
   }
-  if (H(ctrl + 18) & 0x800) {
+  if (H(ctrl + 18) & 0x4800) {
     if (LIFT.passenger)
       LIFT.drop = 1;
     else {
@@ -27,6 +28,7 @@ static RIDING void liftUpdate(int slot, u32 ctrl, u32 body) {
       LIFT.area = W(P + 144);
       LIFT.seated = LIFT.drop = LIFT.side = LIFT.punch = 0;
     }
+    H(ctrl+18) &= ~0x4000;
   }
   if (!LIFT.passenger)
     return;
@@ -44,14 +46,17 @@ static RIDING void liftUpdate(int slot, u32 ctrl, u32 body) {
 }
 
 static RIDING int shoulderTurn(int slot, u32 ctrl, u32 body) {
+  for(int n=0;n<2;n++)
   if (LIFT.passenger &&
-      (B(AVATARS + LIFT.carrier) != 10 || LIFT.area != W(P + 144) ||
+      (B(AVATARS + LIFT.carrier) != 10+n || LIFT.area != W(P + 144) ||
        W(0x8032d5d4) - LIFT.tick > 2))
     LIFT.passenger = 0;
-  if (B(AVATARS + slot) == 10)
-    liftUpdate(slot, ctrl, body);
+  int id=B(AVATARS+slot);
+  if (FAMILY(id) && !ON_TOP(slot))
+    liftUpdate(slot, ctrl, body,id-10);
   if (!ON_TOP(slot))
     return 0;
+  int n=SEAT(1).passenger==slot+1;
   int seated = LIFT.seated;
   if (!eligible() || LIFT.avatar != B(AVATARS + slot) ||
       (seated && (LIFT.body != body || W(P + 12) != FREEFALL)) ||
@@ -106,13 +111,14 @@ static RIDING int shoulderTurn(int slot, u32 ctrl, u32 body) {
     sound(0x306e2080, body);
   }
   if (LIFT.punch >= 7 && LIFT.punch <= 10)
-    strike(1);
+    strike(1+n);
   ((int (*)(u32, int))0x802509b8)(P, 0x8e);
   return 1;
 }
 
 // Draw the two bodies together even if the passenger simulated first.
 static RIDING void shoulderSync(int slot) {
+  int n=SEAT(1).passenger && (SEAT(1).carrier==slot || SEAT(1).passenger==slot+1);
   if (!LIFT.passenger || !LIFT.seated ||
       (slot != LIFT.carrier && !ON_TOP(slot)))
     return;
@@ -134,3 +140,4 @@ static RIDING void shoulderSync(int slot) {
   F(r + 40) = F(o + 40) - back * F(0x80387000u + angle);
   H(r + 28) = LIFT.yaw;
 }
+#undef LIFT

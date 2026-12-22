@@ -386,7 +386,7 @@ void tickHoops(void) {
         volatile Player *p = &G.p[i];
         if ((MARK(j) & (1u << i)) || !p->body || p->mounted || i == q->owner ||
             p->lock || p->push || WATER(q->owner).carrier == i+1 || (G.p[q->owner].mounted == 1 && p->id == 3) ||
-            (ON_TOP(q->owner) && i == LIFT.carrier))
+            (ON_TOP(q->owner) && i == SEATED(q->owner).carrier))
           continue;
         if (near(p->x - q->x, p->y + 72 - q->y, p->z - q->z, 90)) {
           MARK(j) |= 1u << i;
@@ -552,10 +552,10 @@ void playHoop(int i, u32 ctrl, int seat, int occupied) {
     if (p->held >= (id == BALL ? 1 : 15) && !p->cool &&
         launch(i, id, H(P + 46), 0)) {
       if (seat == 2) {
-        LIFT.side = 1;
-        LIFT.punch = 12;
+        SEATED(i).side = 1;
+        SEATED(i).punch = 12;
         for (int k = 0; k < 8; k++)
-          LIFT.hit[k] = ~0u; // Follow through without a second melee hit.
+          SEATED(i).hit[k] = ~0u; // Follow through without a second melee hit.
       }
       p->cool = id == BALL ? 18 : 12;
       if (id == BALL)
@@ -613,11 +613,11 @@ u32 palmBall(int context, u32 node, float m[4][4]) {
 
 // G.p contains the most recent world positions for all four controllers.
 int nearbyRider(int slot) {
-  float best = 155 * 155;
+  float best = 185 * 185;
   int found = -1;
   for (int j = 0; j < 4; j++) {
     volatile Player *p = &G.p[j];
-    if (j == slot || p->id >= 15 || !p->body || p->area != AREA || p->mounted ||
+    if (j == slot || ON_TOP(j) || CARRYING(j) || WATER(j).wet || p->id >= 15 || !p->body || p->area != AREA || p->mounted ||
         p->id != B(AV + j) || (j && !B(0x80580000 + j)) ||
         (W(0x80594100) && W(0x80594108) && W(0x80594104) == j))
       continue;

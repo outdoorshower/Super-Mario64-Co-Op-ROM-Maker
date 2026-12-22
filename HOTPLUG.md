@@ -197,3 +197,8 @@ The earlier two-port test source is preserved in [the first hot-plug revision](h
 In Cool, Cool Mountain let the red-dress player fall off first, wait for the other player to take over, then jump off with the black-shirt player. Repeat with the controllers reversed. Both players should finish the exit animation at the castle painting, regain control and be able to re-enter the level.
 
 In the emulator the original failure stopped the game timer during action `0x1928`. The current animation's ROM address was cached but the active buffer's index and value pointers were both zero. The renderer tried to read from `0x7ffffffe`. The player step now invalidates an empty entry before selecting an animation. Run `python3 test_exit.py` after building to exercise the compiled check.
+
+
+## Regroup
+
+On the saved wired GameCube profile, fully click **L** and press **Y + D-pad Down** together. Any player can call active teammates in the same area. Release the combination before calling again. With standard N64 controls use **Z + C-left + D-pad Down**. The caller stays in place. Space permitting, teammates appear a short distance to either side or behind in world coordinates. Rides end when the group gathers.

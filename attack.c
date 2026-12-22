@@ -296,6 +296,7 @@ static RIDING void recoil(void) {
   F(P + 80) = F(P + 92) = -27 * F(0x80387000u + i);
 }
 static RIDING void strike(int lifted) {
+#define LIFT SEAT((lifted==2))
   volatile u32 *hit = lifted ? LIFT.hit : C.hit;
   float sx = F(0x80386000u + (S.yaw >> 4) * 4),
         sz = F(0x80387000u + (S.yaw >> 4) * 4);
@@ -305,6 +306,7 @@ static RIDING void strike(int lifted) {
     y = LIFT.y;
     z = LIFT.z;
   }
+#undef LIFT
   if (!lifted && C.punch == 10 &&
       (wall(x + 72 * sx, y, z + 72 * sz) ||
        wall(x + 115 * sx, y, z + 115 * sz))) {
@@ -706,7 +708,7 @@ RIDING int rideAction(u32 ctrl, u32 body, int slot) {
     return result;
   }
 
-  if (!S.valid || (LIFT.passenger && LIFT.carrier==slot))
+  if (!S.valid || (CARRYING(slot)))
     return safeAction();
   if (++S.age > 6 || B(AVATARS + S.mount) != 3 || S.area != W(P + 0x90)) {
     S.valid = 0;
@@ -858,8 +860,9 @@ void yoshiPose(u32 obj, u32 info) {
 
 // 1..12 for jabs, 13..24 for the other arm, 25 for holding an enemy.
 RIDING int riderPose(u32 body) {
-  if (LIFT.passenger && LIFT.seated && LIFT.body == body)
-    return LIFT.punch ? LIFT.punch + (LIFT.side ? 0 : 12) : 0;
+  for(int n=0;n<2;n++)
+  if (SEAT(n).passenger && SEAT(n).seated && SEAT(n).body == body)
+    return SEAT(n).punch ? SEAT(n).punch + (SEAT(n).side ? 0 : 12) : 0;
   if (!S.valid || !S.passenger || C.owner != body || S.riderBody != body)
     return 0;
   if (mine(C.hand))

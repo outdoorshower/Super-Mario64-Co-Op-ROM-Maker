@@ -94,3 +94,25 @@ turn(1, rider)
 write(who, 1, "B")
 assert turn(1, rider) == 0 and not read(l)
 print("Nearest selection, reset and carrier character change passed.")
+
+# Either adult can take the other as a rider. A pickup eats the punch,
+# a missed pickup leaves the normal attack available.
+for adult in (10, 11):
+    for id in range(15):
+        if id == adult:
+            continue
+        setup(id)
+        write(who,adult,"B")
+        seat=l+128*(adult-10)
+        turn(0,obj,0x4000,0x4000)
+        assert not read(ctrl+18,"H") and read(seat)==2
+        assert turn(1,rider)==1
+        assert turn(1,rider,0x4000,0x4000)==1
+        assert read(seat+52)==12
+        turn(0,obj,0x4000,0x4000)
+        assert turn(1,rider)==2 and not read(seat)
+setup(2)
+write(P+60,900,"f")
+turn(0,obj,0x4000,0x4000)
+assert read(ctrl+18,"H")==0x4000 and not read(l)
+print("Both adults passed B pickup, rider jab, drop and missed punch.")

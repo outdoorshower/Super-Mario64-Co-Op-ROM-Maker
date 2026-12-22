@@ -36,6 +36,7 @@ static int swim(void) {
          !(W(P + 4) & 4) && !W(P + 124) && !W(P + 132);
 }
 #include "water.h"
+#include "shoulders.h"
 #include "field.inc"
 #include "fin.inc"
 #include "water.inc"
