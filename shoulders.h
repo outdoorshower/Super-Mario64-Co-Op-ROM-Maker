@@ -1,9 +1,9 @@
-// Independent seats for the two adults. No nested carries.
+// Two shared passenger records for shoulder and motorcycle rides. No nested carries.
 // The court reset clears this page when controllers move to different slots.
 typedef struct {
   u32 passenger, carrier, obj, body, area, yaw, floor, tick;
   float x, y, z, ground, height;
-  u32 punch, side, hit[8], seated, drop, avatar;
+  u32 punch, side, hit[8], seated, drop, avatar, rear, boarded;
 } Shoulders;
 #define SEAT(n) (*(volatile Shoulders *)(0x805e4900u + (n)*128))
 _Static_assert(sizeof(Shoulders)<=128,"seat stride");

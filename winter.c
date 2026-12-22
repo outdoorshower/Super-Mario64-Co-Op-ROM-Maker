@@ -26,7 +26,8 @@ typedef unsigned short u16;
 typedef struct {
  u32 body,area,id,tick,jet,heading,breath,slam,shock,trick,age,seed,ring;
  float speed,bank,heave,drift,px,pz;
- u32 flames[5],airborne,repeat,fireNow;
+ u32 flames[5],airborne,repeat,fireNow,scaled;
+ float original[3];
 } State;
 _Static_assert(sizeof(State)<=128,"stride");
 #define S (*(volatile State*)(0x8071f000u+i*128))
@@ -42,7 +43,13 @@ static void endRing(int i){
  if(own(S.ring))retire(S.ring);
  S.ring=0;
 }
+void rearRestore(u32 body,int i){
+ if(S.scaled==0x52454152 && S.body==body && body>=0x80000000u && body<0x807ffda0u)
+   for(int k=0;k<3;k++)F(body+44+k*4)=S.original[k];
+ S.scaled=0;
+}
 static void clear(int i){
+ rearRestore(S.body,i);
  endRing(i);
  for(int j=0;j<5;j++)if(own(S.flames[j]))retire(S.flames[j]);
  for(int j=0;j<128;j+=4)W(0x8071f000u+i*128+j)=0;
@@ -88,6 +95,7 @@ static void steer(int i,u32 ctrl,int water){
  S.speed+=clip(goal-S.speed,goal>S.speed?2.45f:water&&(H(ctrl+16)&0x2000)?5:1.55f);
  YAW=S.heading;
 }
+#include "rear.inc"
 #define JET_JUMP 0x01000889u
 // A current-frame mount owns attacks, including the native water jump.
 int jetTrigger(int i){
@@ -124,6 +132,7 @@ int winterInput(int i,u32 ctrl,int wet){
  if(S.id!=ID){endRing(i);S.breath=S.slam=S.trick=S.shock=0;S.id=ID;if(!S.jet)S.speed=0;}
  S.tick=FRAME;
  int tap=H(ctrl+18),held=H(ctrl+16);
+ if(!wet&&(tap&0x4000)&&rearBoard(i,ctrl))tap&=~0x4000;
  if(S.flames[0]&&(ID!=20||wet||W(P+124)||vehicle(i,BODY))){S.breath=0;fire(i);}
  if(wet)S.airborne=0;
  if((!wet&&!(S.airborne&&ACT==JET_JUMP))||H(P+174)<0x100||ON_TOP(i)||W(P+124)||W(P+132))
@@ -212,6 +221,7 @@ static void boss(int i,u32 body){
 void winterPose(int i,u32 body){
  if(!body||S.body!=body)return;
  if(ID==20)boss(i,body);
+ if(ON_TOP(i)&&SEATED(i).rear){rearPose(i,body,SEAT(1).passenger==i+1);return;}
  if(S.jet){
   F(body+36)+=27+sn(FRAME*4100)*3;
   H(body+26)=-S.speed*13+sn(FRAME*4100)*510;H(body+28)=S.heading;H(body+30)=(int)(S.bank*1900);

@@ -2,6 +2,8 @@
 // Capture from the carrier's own bank. Never read a player state that could
 // have been temporarily swapped into another controller slot.
 extern int nearbyRider(int slot);
+extern int rearValid(int),familySeat(int);
+extern void rearSync(int,int);
 #define LIFT SEAT(n)
 static RIDING void liftUpdate(int slot, u32 ctrl, u32 body, int n) {
   if (LIFT.passenger && (LIFT.obj != body || LIFT.carrier != slot))
@@ -23,6 +25,7 @@ static RIDING void liftUpdate(int slot, u32 ctrl, u32 body, int n) {
       if (other < 0)
         return;
       W(0x80763f00u+64*other)=0;
+      LIFT.rear=0;
       LIFT.passenger = other + 1;
       LIFT.avatar = B(AVATARS + other);
       LIFT.obj = body;
@@ -50,11 +53,11 @@ static RIDING void liftUpdate(int slot, u32 ctrl, u32 body, int n) {
 static RIDING int shoulderTurn(int slot, u32 ctrl, u32 body) {
   for(int n=0;n<2;n++)
   if (LIFT.passenger &&
-      (B(AVATARS + LIFT.carrier) != 10+n || LIFT.area != W(P + 144) ||
+      ((LIFT.rear?!rearValid(n):B(AVATARS + LIFT.carrier) != 10+n) || LIFT.area != W(P + 144) ||
        W(0x8032d5d4) - LIFT.tick > 2))
     LIFT.passenger = 0;
   int id=B(AVATARS+slot);
-  if (FAMILY(id) && !ON_TOP(slot))
+  if (FAMILY(id) && !ON_TOP(slot) && familySeat(id-10))
     liftUpdate(slot, ctrl, body,id-10);
   if (!ON_TOP(slot))
     return 0;
@@ -124,6 +127,7 @@ static RIDING void shoulderSync(int slot) {
   if (!LIFT.passenger || !LIFT.seated ||
       (slot != LIFT.carrier && !ON_TOP(slot)))
     return;
+  if(LIFT.rear){rearSync(n,slot);return;}
   u32 r = LIFT.body, o = LIFT.obj;
 
   if (slot == LIFT.carrier) {

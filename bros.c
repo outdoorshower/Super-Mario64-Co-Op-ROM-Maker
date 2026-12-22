@@ -37,6 +37,8 @@ int select3(int run, u32 graph) {
 }
 
 void unpose(u32 obj, int i) {
+  extern void rearRestore(u32,int);
+  rearRestore(obj,i);
   u32 a = META(i);
   if (W(a) != obj)
     return;

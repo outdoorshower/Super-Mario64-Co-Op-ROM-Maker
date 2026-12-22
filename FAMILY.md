@@ -86,3 +86,9 @@ The heavyweight can rebound off a wall during a running shoulder charge. Push fo
 
 
 On karts, bikes, boards and airplanes, tap **B** for an immediate projectile. A shoulder passenger on a vehicle can fire with B too. Use **L + B** for pickup or release while driving. On foot B still picks up and drops riders. Wario throws a different snack on each B press, chosen from a drumstick, fries, soda and a hot dog.
+
+### Motorcycle passengers
+
+On foot, face a nearby motorcycle driver and press B to hop onto the back. The driver steers. The passenger can fire with B and jump off with A. Switching the driver to another vehicle releases the passenger. Each motorcycle has one rear seat. Two pairs can ride at once.
+
+Only the motorcycle model accepts a passenger this way. Karts, bicycles, tanks and waves keep their existing controls. The family shoulder carry and motorcycle seats share the two passenger records. Run `python3 test_rear.py` after building.
