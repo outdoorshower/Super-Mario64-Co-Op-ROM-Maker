@@ -8,7 +8,8 @@ From Peach, tap D-pad left once in solo play. Occupied characters are skipped in
 | A during a swing, then A again | Jump off, then catch a new line |
 | Airborne Z | Kick diagonally forward and down |
 | Airborne B | Alternate aerial strikes |
-| Z against a wall | Attach and crawl with the stick. Climb into a ceiling to cross it |
+| Jump into a wall | Grab automatically. Steer up, down, sideways or diagonally. Center the stick to hold position. |
+| Z against a wall on foot | Attach manually. Walking alone stays on the ground. Climb into a ceiling to cross it. |
 | Hold Z on the ground, tap B beneath a ceiling | Zip up to the underside |
 | A on a surface | Detach |
 | B facing a normal enemy | Web it, get close, then tap B to lift and B again to throw |
@@ -24,6 +25,7 @@ python3 silk_mesh.py menu.ram
 python3 silk_voice.py menu.ram spider.z64
 bash make-live.sh
 python3 test_silk.py
+python3 test_web_climb.py
 ```
 
 Include the resulting silk.bin, silksound.bin and silkcode.bin with the other local inputs to install_robot.py. Keep all dumps, converted assets, and built games private.

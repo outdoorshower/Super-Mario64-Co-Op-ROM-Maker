@@ -3,7 +3,7 @@
 #define XPOS F(P+60)
 #define YPOS F(P+64)
 #define ZPOS F(P+68)
-static TRACK int boardWall(u16 yaw, float reach, float height, u16 *heading) {
+TRACK int boardWall(u16 yaw, float reach, float height, u16 *heading) {
   // Probe through the next stride. Use the actual face normal even if
   // the board approaches diagonally. Never use a wall behind the rider.
   volatile struct {

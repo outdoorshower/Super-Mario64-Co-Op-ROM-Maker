@@ -97,6 +97,48 @@ static void shoot(int i){
 static void fall(void){
  if(ACT!=FALL)((int(*)(u32,u32,u32))0x80252cf4)(P,FALL,0);
 }
+// Share the board's surface query so diagonal jumps align to the wall.
+extern int boardWall(u16,float,float,u16*);
+static int contact(u16 yaw,u16 *face){
+ return boardWall(yaw,32,66,face)||boardWall(yaw,32,116,face);
+}
+static void crawl(int i,u32 ctrl,int roof){
+ int x=(short)H(ctrl),y=(short)H(ctrl+2);
+ int yaw=S.heading;
+ u16 face;
+ // Consume native air steering and any remaining dive momentum.
+ H(ctrl)=H(ctrl+2)=0;
+ F(ctrl+4)=F(ctrl+8)=F(ctrl+12)=0;
+ F(P+72)=F(P+80)=F(P+88)=F(P+92)=0;
+ H(P+44)=0;
+ YAW=yaw;SPEED=VY=0;
+ if(!contact(yaw,&face)){
+   S.mode=FREE;S.cool=5;
+   if(y>12){VY=28;SPEED=19;}
+   return;
+ }
+ S.heading=YAW=yaw=face;
+ if(roof&&F(P+108)-Y<190&&y>12){
+   S.mode=ROOF;YAW+=32768;VY=5;return;
+ }
+ if(x>=-12&&x<=12)x=0;
+ if(y>=-12&&y<=12)y=0;
+ if(!x&&!y)return;
+ float length;
+ __asm__("sqrt.s %0,%1":"=f"(length):"f"((float)(x*x+y*y)));
+ float scale=14.0f/(length>64?length:64);
+ VY=y*scale;
+ if(VY<0&&Y-F(P+112)<16){
+   S.mode=FREE;S.cool=6;YAW+=32768;SPEED=8;return;
+ }
+ if(x){
+   int side=yaw+(x>0?-16384:16384);
+   if(boardWall(side,32,66,&face)){
+     S.heading=face;side=face+(x>0?-16384:16384);
+   }
+   YAW=side;SPEED=(x<0?-x:x)*scale;
+ }
+}
 int silkInput(int i,u32 ctrl){
  int tap=H(ctrl+18),held=H(ctrl+16),air=ACT&0x800;
  u32 body=W(P+136);
@@ -111,16 +153,19 @@ int silkInput(int i,u32 ctrl){
  if(S.cool)S.cool--;
  if(S.stage==LIFT&&valid(i))position(S.enemy,X+sn(YAW)*56,Y+144,Z+cs(YAW)*56);
  int roof=W(P+100)&&F(P+108)-Y>100&&F(P+108)-Y<2300;
- int near=wall(X+32*sn(YAW),Y+65,Z+32*cs(YAW));
+ u16 face;
  if(!air&&S.mode!=CLING&&S.mode!=ZIP&&S.mode!=ROOF)S.mode=FREE;
  if((tap&0x8000)&&S.mode>=SWING&&S.mode<=ROOF){
    int m=S.mode;S.mode=FREE;S.cool=6;fall();
    if(m==CLING)YAW=S.heading+32768;
    SPEED=m==SWING?54:24;VY=m==ROOF||m==ZIP?-16:46;
- }else if(!S.cool&&near&&(held&0x2000)&&S.mode!=CLING&&S.mode!=ROOF){
-   S.mode=CLING;S.heading=YAW;S.time=0;
+ }else if(!S.cool&&S.mode!=CLING&&S.mode!=ROOF&&S.mode!=ZIP
+     &&((air&&!(ACT&0x20000))||(held&0x2000))&&contact(YAW,&face)){
+   S.mode=CLING;S.heading=face;S.time=0;
  }else if(!air&&(held&0x2000)&&(tap&0x4000)&&roof){
    S.mode=ZIP;S.time=0;
+ }else if(S.mode==CLING||S.mode==ROOF){
+   // Stay attached until a deliberate jump or the end of the surface.
  }else if(air&&(tap&0x8000)){
    S.mode=SWING;S.time=0;
  }else if(air&&(tap&0x2000)){
@@ -142,16 +187,12 @@ int silkInput(int i,u32 ctrl){
    SPEED=S.mode==ROOF&&mag?13:0;
    VY=S.mode==ROOF?5:58;
  }else if(S.mode==CLING){
-   int x=(short)H(ctrl),y=(short)H(ctrl+2);
-   YAW=S.heading;SPEED=0;VY=y>12?13:y< -12?-13:0;
-   if(!wall(X+32*sn(YAW),Y+65,Z+32*cs(YAW))){S.mode=FREE;VY=28;SPEED=19;}
-   else if(roof&&F(P+108)-Y<190&&y>12){S.mode=ROOF;YAW+=32768;}
-   else if(x>15||x< -15){YAW+=x>0?-16384:16384;SPEED=10;}
+   crawl(i,ctrl,roof);
  }else if(S.mode==SWING){
    int turn=(short)(H(P+36)-YAW);
    if(mag)YAW+=turn>1800?1800:turn< -1800?-1800:turn;
    SPEED=40+18*sn(t*1100);VY=12-22*cs(t*1100);
-   if(t>=29||near){S.mode=FREE;VY=37;}
+   if(t>=29){S.mode=FREE;VY=37;}
  }else{
    if(S.mode==KICK){VY=-53;SPEED=38;}
    else if(t>9){S.mode=FREE;return 1;}
