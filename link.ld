@@ -15,6 +15,8 @@ SECTIONS {
  .ride : { ride.o(.text* .rodata*) }
  . = 0x80798000;
  .stunt : { ride.o(.stunt) }
+ . = 0x807b0000;
+ .silk : { silk.o(.text* .rodata*) }
  . = 0x807e4000;
  .text : {
    live.o(.text .text.poll)

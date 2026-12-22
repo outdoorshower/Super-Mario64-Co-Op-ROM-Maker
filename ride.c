@@ -214,7 +214,7 @@ int rideInput(int i,u32 ctrl) {
   int id=B(0x80580004+i), tap=H(ctrl+18);
 
   u32 body=W(P+136);
-  if(id>=15||W(P+124)||W(P+132)||H(P+174)<0x100||
+  if(id>=16||W(P+124)||W(P+132)||H(P+174)<0x100||
       (ACT&0x7000)||(ACT&0x1c0)>=0xc0) {
     R.body=0; R.arm=0; return 0;
   }
@@ -289,8 +289,11 @@ int rideInput(int i,u32 ctrl) {
   }
   return 1;
 }
+extern int silkPose(int,u32,u32);
+extern void silkDraw(int,u32);
 int ridePose(int i,u32 body,u32 a) {
   if(!match(i,body))return 0;
+  if(R.avatar==15&&!R.mode)return silkPose(i,body,a);
   if(R.mode==SKATES&&ACT==WALK&&SPEED>10&&F(P+32)>16) {float goal=F(P+32)*1.85f;if(goal>57)goal=57;if(SPEED<goal)SPEED=SPEED+4<goal?SPEED+4:goal;}
   if(R.mode==BIKE||R.mode==PLANE){
     int ok=bikePose(i,body,a);
@@ -357,6 +360,7 @@ int ridePose(int i,u32 body,u32 a) {
 }
 void rideDraw(int i,u32 body) {
   if(!match(i,body))return;
+  if(R.avatar==15&&!R.mode)silkDraw(i,body);
   void (*append)(u32,int)=(void*)0x8027b904;
   if(R.mode==BIKE){
     append(W(ART),1);

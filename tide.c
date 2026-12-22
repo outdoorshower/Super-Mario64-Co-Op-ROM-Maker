@@ -416,7 +416,7 @@ void character(u32 graph) {
   settle(c);
   rideDraw(i,body);
   static const u8 height[] = {140, 150, 132, 142, 130, 165, 128,
-                              165, 145, 116, 142, 134, 91,  135, 156};
+                              165, 145, 116, 142, 134, 91,  135, 156,130};
   if (v->id >= sizeof(height))
     return;
   if (v->id == SWIMMER)

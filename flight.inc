@@ -22,6 +22,7 @@ static FLY int rayAlive(u32 o) {
 }
 static FLY void flightTick(void) {
   iceTick();
+  extern void silkTick(void); silkTick();
   // Use only the camera's follow target. Native player sync refreshes
   // this field each frame, so the tremor cannot move a body or its hitbox.
   u32 age = NOW - QP.tick, camera = W(P + 0x94);

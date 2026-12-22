@@ -189,16 +189,16 @@ static void __attribute__((section(".selector"),noinline)) choose(int i, u32 but
     return; // A dismounts before a passenger can change character.
   if (!(buttons & 0x300))
     return;
-  int id = B(SLOTS + 4 + i), n = YOK == VALID ? (B(0x805a45ff) ? 15 : 6) : 3;
+  int id = B(SLOTS + 4 + i), n = YOK == VALID ? (B(0x805a45ff) ? 16 : 6) : 3;
   for (int k = 0; k < n; k++) {
     // Place both swimmers between the robot and the family.
-    if(n==15) id=id>=13?id-3:id>=10?id+2:id;
+    if(n==16&&id<15) id=id>=13?id-3:id>=10?id+2:id;
     id += buttons & 0x100 ? 1 : -1;
     if (id == n)
       id = 0;
     if (id < 0)
       id = n - 1;
-    if(n==15) id=id>=12?id-2:id>=10?id+3:id;
+    if(n==16&&id<15) id=id>=12?id-2:id>=10?id+3:id;
     int ok = 1;
     for (int j = 0; j < 4; j++)
       if (j != i && (j == 0 || B(SLOTS + j)) && B(SLOTS + 4 + j) == id)
@@ -333,7 +333,7 @@ void poll(void) {
     ((void (*)(u32, u32, u32))0x80278504)(0x80571000, 0xaa0000, 0xaaf000);
     ((void (*)(u32, u32, u32))0x80278504)(0x80610000, 0xab0000, 0xae0000);
     ((void (*)(u32,u32,u32))0x80278504)(0x80640000,0xb60000,0xb80000);
-    ((void (*)(u32,u32,u32))0x80278504)(0x80760000,0xbb0000,0xbf0000);
+    ((void (*)(u32,u32,u32))0x80278504)(0x80760000,0xbb0000,0xc10000);
     B(0x802ac597u) = 1;
   }
   unlock();
@@ -353,7 +353,7 @@ void poll(void) {
     gather();
     route(0, keys(OWNER));
     route(1, keys(PARTNER));
-  }
+  } else if(!COUNT){layout(8);COUNT=4;}
   ((void (*)(void))0x80248498)();
 }
 // Multiplayer action hooks can overwrite registers preserved by the C ABI.

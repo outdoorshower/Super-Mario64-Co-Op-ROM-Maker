@@ -1,4 +1,4 @@
-"""Build the fifteen-character roster from the fitted base and local assets."""
+"""Build the sixteen-character roster from the fitted base and local assets."""
 
 from pathlib import Path
 import struct, hashlib, sys
@@ -30,7 +30,9 @@ copy("robot", 0xAA0000, 0xF000)
 copy("ice", 0xAA0400, 0x1C00)
 put(0xAA00A0, 0x0A000000, 0x0A000000)
 assert not any(Path("live.bin").read_bytes()[0x1000:0x1018]), "poll overlaps controller mailbox"
-assert not any(d[0xBB0000:0xBF0000])
+assert not any(d[0xBB0000:0xC10000])
+copy("silk",0xBF0000,0x10000)
+copy("silkcode",0xC00000,0xF000)
 copy("ride",0xBB0000,0x3F00)
 copy("cruiser",0xBB4000,0x1C000)
 copy("wing",0xBD0000,0x10000)
@@ -79,7 +81,7 @@ geo = geo[:12] + root + geo[12:0xCC] + grip + geo[0xCC:]
 assert len(geo) <= 512 and not any(d[base + 0x17C : base + len(geo)])
 d[base : base + len(geo)] = geo
 for i in range(2):
-    put(0x1299B0 + 108 * i, 0x0E00000E, fn["select" + str(i + 1)])
+    put(0x1299B0 + 108 * i, 0x0E00000F, fn["select" + str(i + 1)])
 put(
     0xA16030,
     0x02010000,
@@ -94,6 +96,7 @@ put(
     0x650000,
     0x02010000,
     0x62D000,
+    0x02010000, 0x7A0000,
     0x05000000,
     0x03000000,
 )
@@ -115,6 +118,8 @@ sonar.install(d)
 if Path("heavy.bin").exists():
     import heavy_voice
     heavy_voice.install(d)
+import silk_voice
+silk_voice.install(d)
 for site, name in [
     (0x3674, "poll"),
     (0x57A7C, "step"),

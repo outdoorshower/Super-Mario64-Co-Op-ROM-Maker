@@ -42,7 +42,7 @@ static RIDING void liftUpdate(int slot, u32 ctrl, u32 body, int n) {
   LIFT.z = F(P + 68);
   // Subtract each model's pelvis offset from shoulder height.
   static const short height[] = {128, 126, 126, 91, 125, 124, 126,
-                                 89,  93,  137, 90, 110, 134, 116, 113};
+                                 89,  93,  137, 90, 110, 134, 116, 113,128};
   LIFT.height = height[LIFT.avatar];
   LIFT.y = F(P + 64) + LIFT.height;
 }
@@ -134,7 +134,7 @@ static RIDING void shoulderSync(int slot) {
   }
   // Keep the rider's pelvis behind the neck and knees beside the face.
   static const short setback[] = {44, 34, 34, 36, 39, 35, 34,
-                                  32, 31, 16, 0,  36, 38, 36, 34};
+                                  32, 31, 16, 0,  36, 38, 36, 34,34};
   float back = setback[LIFT.avatar]*.38f;
   u32 angle = (LIFT.yaw >> 4) * 4;
   u32 gear=0x80763f00u+64*LIFT.carrier;

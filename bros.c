@@ -19,8 +19,8 @@ u32 icon(u8 id) {
   static const u32 icons[] = {0x02007000, 0x02007200, 0x02018a10, 0x807e7200,
                               0x805a4000, 0x805a4200, 0x805a4600, 0x805a4800,
                               0x805a6a00, 0x80571200, 0x80610000, 0x80610200,
-                              0x80610400,0x80650200,0x8062d200};
-  return icons[id < 15 ? id : 0];
+                              0x80610400,0x80650200,0x8062d200,0x807a0200};
+  return icons[id < 16 ? id : 0];
 }
 static int model(u32 graph, int i) {
   u8 id = B(AV + i);
@@ -196,6 +196,7 @@ static void glidePose(u32 a, u32 obj) {
 static void flightInput(u32 a, u32 ctrl, int id);
 static void flightPose(u32 a, u32 obj);
 static void flightTick(void);
+extern int silkInput(int,u32);
 extern int rideInput(int,u32);
 extern int ridePose(int,u32,u32);
 void moves(int i, u32 ctrl) {
@@ -211,6 +212,7 @@ void moves(int i, u32 ctrl) {
   if (!(ACT & 0x800))
     USED = 0;
   if (id!=4 && rideInput(i,ctrl)) return;
+  if(id==15 && silkInput(i,ctrl)) return;
   flightInput(a, ctrl, id);
   if (id == 11) {
     if (!(ACT & 0x800))
