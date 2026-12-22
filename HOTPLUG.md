@@ -201,4 +201,10 @@ In the emulator the original failure stopped the game timer during action `0x192
 
 ## Regroup
 
-On the saved wired GameCube profile, fully click **L** and press **Y + D-pad Down** together. Any player can call active teammates in the same area. Release the combination before calling again. With standard N64 controls use **Z + C-left + D-pad Down**. The caller stays in place. Space permitting, teammates appear a short distance to either side or behind in world coordinates. Rides end when the group gathers.
+On the saved wired GameCube profile, hold **Y**, fully click and hold **L**, then tap **D-pad Down**. Any player can call active teammates in the same area. Release the combination before calling again. With standard N64 controls use **Z + C-left + D-pad Down**. The caller stays in place. Teammates appear on either side relative to the caller’s facing direction. If there is no safe spot nearby they land at the caller’s feet. Recalled players dismount. The caller keeps their vehicle.
+
+## Doors and bicycles
+
+Any active player can lead the group through a door. The group gathers when the game begins a push, pull, key unlock, star unlock, star entry or warp arrival. The opener controls the normal door animation and any level loading. The group spreads out when the opener finishes. Locked doors still need the usual key or stars.
+
+From on foot, press **D-pad Up** once for a bicycle with the black-shirt rider (black and gold), the blue-dress rider (black and blue) or the red-dress rider (black and red). Motorcycle paint follows the driver. Karts, tanks and the wave keep their existing vehicle slots.

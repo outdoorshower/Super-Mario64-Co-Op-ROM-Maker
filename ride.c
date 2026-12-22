@@ -49,6 +49,13 @@ static int bikePose(int i,u32 body,u32 a) {
     ROT(j+9,2)=-28500;
     ROT(j+10,2)=12100;
     ROT(j+11,2)=16384;
+    if(R.mode==BIKE && R.avatar>=10 && R.avatar<=12){
+      int turn=(R.roll>>10)&3;
+      int pedal=turn==0?s:turn==2?-s:0;
+      ROT(j+9,2)+=pedal*3400;
+      ROT(j+10,2)+=pedal*2300;
+      ROT(j+11,2)-=pedal*5700;
+    }
   }
   H(body+28)=YAW;
   H(body+26)=H(body+30)=0;
@@ -378,8 +385,10 @@ void rideDraw(int i,u32 body) {
       append(W(kart+4+4*R.avatar),1);
       append(W(kart+28+4*phase),1);
     }else{
-      append(W(ART),1);
-      append(W(ART+4+4*phase),1);
+      int cycle=R.avatar>=10 && R.avatar<=12;
+      u32 paint=R.avatar<26?W(ART+4*(53+R.avatar)):0;
+      append(paint?paint:W(ART),1);
+      append(W(ART+4*((cycle?49:1)+phase)),1);
     }
   }else if(R.mode==PLANE)append(R.avatar>=10&&R.avatar<=12?W(0x80780000):W(ART+44),1);
   else if(R.mode==WAVE)append(W(0x80790000+4*((FRAME>>2)&1)),1);

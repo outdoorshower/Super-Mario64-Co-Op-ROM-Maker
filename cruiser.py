@@ -3,7 +3,7 @@ import math as m
 from struct import pack,pack_into
 from pathlib import Path
 base=0x80764000
-buf=bytearray(192)
+buf=bytearray(336)
 def add(b):
     pos=base+len(buf)
     buf.extend(b)
@@ -24,14 +24,21 @@ def strip(a,b,c,closed=True):
     for start in range(0,len(pairs)-1,7):
         pts=pairs[start:start+8]
         block=bytearray()
+        indices={}
+        order=[]
         for k,line in enumerate(pts):
             rgb=tint(c,.86+.14*m.cos((start+k)*m.tau/len(a)))
             for p in line:
-                block.extend(pack('>hhhHhhBBBB',*(round(x) for x in p),0,0,0,*rgb,255))
-        n=len(pts)*2
-        cmd(0x04000000|(n-1)<<20|len(block),add(block))
-        for j in range(0,n-2,2):
-            for x,y,z in [(j,j+1,j+2),(j+1,j+3,j+2)]:cmd(0xbf000000,10*((x<<16)|(y<<8)|z))
+                key=tuple(round(x) for x in p)
+                if key not in indices:
+                    indices[key]=len(indices)
+                    block.extend(pack('>hhhHhhBBBB',*key,0,0,0,*rgb,255))
+                order.append(indices[key])
+        cmd(0x04000000|(len(indices)-1)<<20|len(block),add(block))
+        for j in range(0,len(order)-2,2):
+            a0,b0,a1,b1=order[j:j+4]
+            for x,y,z in [(a0,b0,a1),(b0,b1,a1)]:
+                if len({x,y,z})==3:cmd(0xbf000000,10*((x<<16)|(y<<8)|z))
 def tube(a,b,r,c,n=6):
     def unit(v):
         return [x/m.hypot(*v) for x in v]
@@ -54,6 +61,12 @@ def shape(y,z,rx,ry,rz,c,n=10):
         strip(ring(a),ring(b),tint(c,f))
 dl=bytearray()
 black=(32,34,45);rubber=(46,49,60);steel=(184,208,220);gold=(245,135,49);sea=(13,158,156)
+# SHADE times the driver's primitive color for painted parts only.
+def enamel(on):
+    cmd(0xe7000000,0)
+    if on:cmd(0xfc000000|(4<<20)|(3<<15)|(7<<12)|(7<<9)|(4<<5)|3,0xfffff9fc)
+    else:cmd(0xfcffffff,0xfffe793c)
+white=(255,255,255)
 begin()
 for z,r in [(-66,35),(79,32)]:
     def ring(x,q):
@@ -64,11 +77,15 @@ for z,r in [(-66,35),(79,32)]:
             strip(ring(s*x,a),ring(s*12,b),c)
         strip(ring(s*14,9),ring(s*14,0),gold)
         tube((s*14,r,z),(s*14,99,44) if z>0 else (s*14,32,1),4,steel)
+    enamel(True)
     strip([(x,y+4,w) for x,y,w in ring(-15,r)][-4:]+[(x,y+4,w) for x,y,w in ring(-15,r)][:5],
-          [(x,y+4,w) for x,y,w in ring(15,r)][-4:]+[(x,y+4,w) for x,y,w in ring(15,r)][:5],sea,False)
+          [(x,y+4,w) for x,y,w in ring(15,r)][-4:]+[(x,y+4,w) for x,y,w in ring(15,r)][:5],white,False)
+    enamel(False)
 shape(45,0,25,24,36,black)
 shape(73,-25,27,9,39,black)
-shape(77,29,25,16,30,sea)
+enamel(True)
+shape(77,29,25,16,30,white)
+enamel(False)
 shape(98,60,15,14,13,steel,8)
 shape(99,69,12,11,6,(255,239,155),8)
 for s in (-1,1):
@@ -99,7 +116,9 @@ for frame in range(4):
         for z,r in [(-66,35),(79,32)]:
             for j in range(5):
                 t=m.tau*(j+frame/4)/5
-                tube((13*s,r+7*m.cos(t),z+7*m.sin(t)),(13*s,r+(r-11)*m.cos(t),z+(r-11)*m.sin(t)),2,steel,3)
+                def spoke(q):
+                    return [(13*s,r+q*m.cos(t)+w*m.sin(t),z+q*m.sin(t)-w*m.cos(t)) for w in (-2,2)]
+                strip(spoke(7),spoke(r-11),steel,False)
     end(1+frame)
 # Cut-away deck with two glowing rails.
 begin()
@@ -182,6 +201,54 @@ for j in range(5):
     x=4*(-1)**j
     tube((x,15,8*j-20),(-x,15,8*j-12),2,(255,228,45),3)
 snack(3)
+# Diamond frame and split forks. Animated pedals share a wheel phase.
+begin()
+for z in [-63,63]:
+    def tire(x,r):
+        return [(x,34+r*m.cos(t),z+r*m.sin(t)) for t in (j*m.tau/14 for j in range(14))]
+    strip(tire(-4,34),tire(4,34),black)
+    for side in (-1,1):
+        strip(tire(side*4,34),tire(side*4,29),rubber)
+        strip(tire(side*4,29),tire(side*4,27),steel)
+    tube((-6,34,z),(6,34,z),5,steel,4)
+tube((0,82,-23),(0,92,-23),3,steel,4)
+shape(91,-23,14,4,19,black,6)
+tube((0,89,41),(0,113,36),3,steel,4)
+tube((-33,113,36),(33,113,36),3,black,4)
+for side in [-1,1]:
+    tube((33*side,113,36),(33*side,113,20),4,black,4)
+enamel(True)
+a,b,c,d,e=(0,35,0),(0,82,-23),(0,89,41),(0,73,46),(0,34,-63)
+for u,v in [(a,b),(b,c),(c,d),(d,a),(e,b),(e,a)]:
+    tube(u,v,4,white,4)
+for side in [-1,1]:tube((6*side,34,63),d,3,white,4)
+enamel(False)
+end(48)
+for n in range(4):
+    begin()
+    for z in [-63,63]:
+        for j in range(8):
+            t=m.tau*(j+n/4)/8
+            def bar(q):
+                return [(0,34+q*m.cos(t)+w*m.sin(t),z+q*m.sin(t)-w*m.cos(t)) for w in (-1,1)]
+            strip(bar(2),bar(28),steel,False)
+    for side in [-1,1]:
+        t=n*m.pi/2
+        y,z=35+side*15*m.cos(t),side*15*m.sin(t)
+        tube((7*side,35,0),(9*side,y,z),2,steel,3)
+        tube((9*side,y,z),(25*side,y,z),4,black,4)
+    end(49+n)
+from struct import unpack_from
+# Set the color per draw, never modify a mesh another player is using.
+for rider,paint in {6:0xd92b22,7:0xb31635,8:0xff392a,9:0xe9f3ff,
+    10:0xffc33b,11:0x2267f4,12:0xf11a39,13:0x25dadd,15:0x244bec,
+    20:0x30a548,21:0xf48326,22:0x2479ce,23:0x974de7,24:0xffda23,25:0xff68ae}.items():
+    begin()
+    cmd(0xfa000000,(paint<<8)|255)
+    cmd(0x06000000,unpack_from('>I',buf,4*48 if 10<=rider<=12 else 0)[0])
+    cmd(0xe7000000,0)
+    cmd(0xfa000000,0xffffffff)
+    end(53+rider)
 assert len(buf)<0x1c000,len(buf)
 Path('cruiser.bin').write_bytes(buf)
 base=0x80790000

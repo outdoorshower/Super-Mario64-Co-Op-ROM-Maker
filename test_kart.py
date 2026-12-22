@@ -36,7 +36,7 @@ def draw(m,addr,size,user):
 m.hook_add(UC_HOOK_CODE,draw,begin=0x8027b904,end=0x8027b904)
 for slot in range(4):
     gear=0x80763f00+slot*64
-    for rider in range(15):
+    for rider in [*range(16),*range(20,26)]:
         write(0x80580004+slot,rider,'B')
         write(gear,obj)
         write(gear+8,slot)
@@ -49,9 +49,14 @@ for slot in range(4):
             call('rideDraw',slot,obj)
             if rider<6:assert seen==[lists[0],lists[1+rider],lists[7+phase]]
             elif rider==14:assert seen==[read(0x80790000+4*((read(0x8032d5d4)>>2)&1))]
-            else:assert seen==[read(art),read(art+4+4*phase)]
+            else:
+                cycle=10<=rider<=12
+                wrapper=read(art+4*(53+rider))
+                assert seen==[wrapper,read(art+4*((49 if cycle else 1)+phase))]
+                assert read(wrapper+24)==0xfa000000
+                assert read(wrapper+36)==read(art+(192 if cycle else 0))
         write(0x80580004+slot,255,'B')
         seen.clear()
         call('rideDraw',slot,obj)
         assert not seen
-print('All 240 rider/slot/wheel combinations and stale-slot resets passed.')
+print('All 352 rider/slot/wheel combinations and stale-slot resets passed.')

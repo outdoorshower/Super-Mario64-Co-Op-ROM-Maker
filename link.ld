@@ -16,7 +16,7 @@ SECTIONS {
  . = 0x80719000;
  .winter : { winter.o(.text* .rodata*) }
  . = 0x80760000;
- .ride : { ride.o(.text* .rodata*) }
+ .ride : { ride.o(.text* .rodata*) live.o(.party) }
  . = 0x80798000;
  .stunt : { ride.o(.stunt) }
  . = 0x807b0000;
