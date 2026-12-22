@@ -36,3 +36,8 @@
 !/install_robot.py
 !/test_motion.py
 !test_palm.py
+
+!/trio.py
+!/trio_voice.py
+!/test_trio.py
+!/FAMILY.md

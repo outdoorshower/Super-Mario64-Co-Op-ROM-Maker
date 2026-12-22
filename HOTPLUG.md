@@ -13,7 +13,7 @@ Use one to four wired GameCube controllers. The game reads the ports in numerica
 
   ![Four-player HUD with the portraits and counters at the screen edges](screenshots/corners.png)
 
-Leave at least one pad attached at boot. Plug another in during play to join. The remaining players move up when a pad leaves. Unplugging the last pad leaves the lead on screen. Play continues. The gray D-pad cycles through available characters. The cycle is Peach, Luigi, Mario, Yoshi, Wario, Waluigi, then Knuckles, the basketball player, the flying hero and 20Bot when enabled. It skips anyone another player is using. In the ten-character roster, tap left five times from solo Peach for Waluigi or six times for Wario.
+Leave at least one pad attached at boot. Plug another in during play to join. The remaining players move up when a pad leaves. Unplugging the last pad leaves the lead on screen. Play continues. The gray D-pad cycles through available characters. The cycle is Peach, Luigi, Mario, Yoshi, Wario, Waluigi, then Knuckles, the basketball player, the flying hero, 20Bot, the blond player, the woman and the girl. It skips anyone another player is using. In the thirteen-character roster, tap right five times from solo Peach for Waluigi or four times for Wario. See the [three miniatures and controls](FAMILY.md).
 
 Peach floats, Luigi jumps higher, Mario uses standard movement and Yoshi gets one flutter per jump. Stand still to see Yoshi look around with both boots planted. Tap A for a jump. Hold A as Yoshi starts descending to kick upwards. His legs run at double speed during the flutter, then settle back into a landing pose. The game caches Yoshi’s model and animations from the castle grounds. The builder reads the portrait and voice sample from the supplied Kart image.
 
@@ -27,11 +27,11 @@ The extra bodies join the player list during collision detection only. The game 
 
 [Controls, normal-scale lineup and build steps](MODEL.md)
 
-From solo Peach, press D-pad left once for 20Bot or twice for the flying hero. Jump and press B to fly. Hold B on the ground for the robot's laser or the hero's ice breath.
+From solo Peach, press D-pad left four times for 20Bot or five times for the flying hero. Jump and press B to fly. Hold B on the ground for the robot's laser or the hero's ice breath.
 
 ### Basketball player
 
-Tap **D-pad left** three times from solo Peach. Look for the red jersey with a horned crest. Press and release **B** to shoot in the direction you face, on foot or on Yoshi. The usual close-range grab still works. When carrying something, throw it first. Normal basketball shots have an 18-tick cooldown and a limit of three in play. A blocked shot is not queued.
+Tap **D-pad left** six times from solo Peach. Look for the red jersey with a horned crest. Press and release **B** to shoot in the direction you face, on foot or on Yoshi. The usual close-range grab still works. When carrying something, throw it first. Normal basketball shots have an 18-tick cooldown and a limit of three in play. A blocked shot is not queued.
 
 The ball follows the right wrist through turns, jumps and charging. It leaves the hand when you shoot and returns after the cooldown. Picking up another object frees the hand.
 
@@ -42,7 +42,7 @@ Jump and press **Z** in the air to slam. Six basketballs spread out on landing, 
 
 ### Knuckles
 
-Tap **D-pad left** four times from solo Peach to select Knuckles if he is free. The first jump uses the standard jump height. Each player has independent steering and charge state.
+Tap **D-pad right** six times from solo Peach to select Knuckles if he is free. The first jump uses the standard jump height. Each player has independent steering and charge state.
 
 | Input | Move |
 | --- | --- |

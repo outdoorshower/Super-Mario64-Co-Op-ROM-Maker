@@ -1,5 +1,7 @@
 # Super Mario64 Co-Op ROM Maker!
 
+[Three new playable miniatures and controls](FAMILY.md)
+
 [20Bot and the flying hero — controls, screenshots and build steps](MODEL.md)
 
 **Two players · one camera · Peach, Luigi and Mario**

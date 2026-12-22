@@ -38,9 +38,15 @@ typedef struct {
   u32 touched[12];
   float root[4][3], release[3];
   u32 owner, sampled;
+  Orb extra[12];
+  u32 marked[12], punches[4];
 } World;
-_Static_assert(sizeof(World) <= 0x1000, "court state");
+_Static_assert(sizeof(World) <= 0x800, "court state");
 #define G (*(volatile World *)0x805e4000u)
+#define ORB(j) ((j) < 12 ? &G.shots[j] : &G.extra[(j) - 12])
+#define MARK(j) (*((j) < 12 ? &G.touched[j] : &G.marked[(j) - 12]))
+#define DISC 10
+#define FLOWER 12
 static float sn(u16 a) { return F(0x80386000u + (a >> 4) * 4); }
 static float cs(u16 a) { return F(0x80387000u + (a >> 4) * 4); }
 static int ours(u32 o) { return mine(o) && W(o + 0x114) == TAG; }
@@ -52,7 +58,10 @@ static u32 create(int id) {
   u32 obj = effect(BODY, 0x7a);
   if (obj) {
     W(obj + 0x114) = TAG;
-    W(obj + 20) = ART + 32 * id;
+    W(obj + 20) = id == DISC     ? 0x80610e00
+                  : id == FLOWER ? 0x80610e20
+                  : id >= 8      ? ART
+                                 : ART + 32 * id;
     H(obj + 2) &= ~4;
     scale(obj, 1);
   }
@@ -121,21 +130,25 @@ static void flash(int color) {
 }
 void resetHoops(void) {
   flash(0);
-  for (int i = 0; i < 12; i++)
-    drop(G.shots[i].obj);
+  for (int i = 0; i < 24; i++)
+    drop(ORB(i)->obj);
   for (u32 i = 0x805e4000; i < 0x805e5000; i += 4)
     W(i) = 0;
 }
 static int launch(int slot, int id, u16 yaw, int slam) {
   int lo = slam ? 3 : id == BALL ? 0 : 9, hi = lo + (slam ? 6 : 3);
+  if (id == DISC || id == FLOWER) {
+    lo = slam ? 18 : id == DISC ? 12 : 15;
+    hi = lo + (slam ? 6 : 3);
+  }
   for (int j = lo; j < hi; j++) {
-    volatile Orb *q = &G.shots[j];
+    volatile Orb *q = ORB(j);
     if (ours(q->obj))
       continue;
     u32 o = create(id);
     if (!o)
       return 0;
-    G.touched[j] = 0;
+    MARK(j) = 0;
     q->obj = o;
     q->area = AREA;
     q->id = id;
@@ -155,6 +168,11 @@ static int launch(int slot, int id, u16 yaw, int slam) {
     q->dx = s * (slam ? 28 : 39);
     q->dz = c * (slam ? 28 : 39);
     q->dy = slam ? 23 : 5;
+    if (id == DISC || id == FLOWER) {
+      q->life = slam ? 23 : id == DISC ? 48 : 25;
+      q->y = F(P + 64) + (slam ? 35 : id == DISC ? 94 : 65);
+      q->dy = slam ? 14 : 0;
+    }
     position(o, q->x, q->y, q->z);
     H(o + 28) = yaw;
     G.launches++;
@@ -297,13 +315,13 @@ void tickHoops(void) {
       continue;
     }
     p->ready = 0;
-    if (p->mounted && p->held >= 15 && !(p->held & 4) && p->id != BALL)
+    if (p->mounted && p->held >= 15 && !(p->held & 4) && p->id < BALL)
       tint = p->id + 1;
   }
   flash(tint);
   int alive = 0;
-  for (int j = 0; j < 12; j++) {
-    volatile Orb *q = &G.shots[j];
+  for (int j = 0; j < 24; j++) {
+    volatile Orb *q = ORB(j);
     u32 o = q->obj;
     if (!o)
       continue;
@@ -319,16 +337,18 @@ void tickHoops(void) {
     }
     if (q->owner != R.slot && volley(q->x, q->y, q->z, q->dx, q->dz)) {
       q->owner = R.slot;
-      G.touched[j]=0;
-      q->dx=-q->dx*1.35f;
-      q->dz=-q->dz*1.35f;
-      q->dy=8;
-      if (q->life<36) q->life=36;
+      MARK(j) = 0;
+      q->dx = -q->dx * 1.35f;
+      q->dz = -q->dz * 1.35f;
+      q->dy = 8;
+      if (q->life < 36)
+        q->life = 36;
     }
     q->x += q->dx;
     q->z += q->dz;
     q->y += q->dy;
-    q->dy -= 2.7f;
+    if (j < 12 || j >= 18)
+      q->dy -= 2.7f;
     reflect(q);
     u32 floor = 0;
     float h = ((float (*)(float, float, float, u32 *))0x80381900)(
@@ -339,7 +359,11 @@ void tickHoops(void) {
       G.bounces++;
     }
     position(o, q->x, q->y, q->z);
-    if(q->id!=BALL && melt(q->x,q->y,q->z)){drop(o);q->obj=0;continue;}
+    if (q->id < BALL && melt(q->x, q->y, q->z)) {
+      drop(o);
+      q->obj = 0;
+      continue;
+    }
     if (q->id == BALL)
       H(o + 26) += 0x1140;
     else
@@ -347,15 +371,14 @@ void tickHoops(void) {
     if (q->life < 7)
       scale(o, q->life * .15f);
     alive |= 1 << j;
-    if (q->id == BALL || !q->id)
+    if (q->id == BALL || !q->id || j >= 12)
       for (int i = 0; i < 4; i++) {
         volatile Player *p = &G.p[i];
-        if ((G.touched[j] & (1u << i)) || !p->body || p->mounted ||
-            i == q->owner || p->lock || p->push ||
-            (G.p[q->owner].mounted && p->id == 3))
+        if ((MARK(j) & (1u << i)) || !p->body || p->mounted || i == q->owner ||
+            p->lock || p->push || (G.p[q->owner].mounted && p->id == 3))
           continue;
         if (near(p->x - q->x, p->y + 72 - q->y, p->z - q->z, 90)) {
-          G.touched[j] |= 1u << i;
+          MARK(j) |= 1u << i;
           p->push = direction(q) + 1u;
           G.pushes++;
         }
@@ -367,10 +390,10 @@ void tickHoops(void) {
   for (u32 m = POOL; m < END; m += 0x260) {
     if (!target(m) || W(m + 0x134))
       continue;
-    for (int j = 0; j < 12; j++) {
+    for (int j = 0; j < 24; j++) {
       if (!(alive & (1 << j)))
         continue;
-      volatile Orb *q = &G.shots[j];
+      volatile Orb *q = ORB(j);
       if (!near(F(m + 160) - q->x, F(m + 164) + 60 - q->y, F(m + 168) - q->z,
                 102))
         continue;
@@ -406,6 +429,7 @@ void playHoop(int i, u32 ctrl, int seat, int occupied) {
   volatile Player *p = &G.p[i];
   int id = B(AV + i);
   if (p->body != BODY || p->area != AREA || p->id != id || p->mounted != seat) {
+    G.punches[i] = 0;
     p->carrying = p->held = p->cool = p->pose = p->push = p->lock = p->last = 0;
   }
   p->mounted = seat;
@@ -433,6 +457,42 @@ void playHoop(int i, u32 ctrl, int seat, int occupied) {
       F(P + 80) = F(P + 92) = 30 * cs(a);
       p->lock = 20;
     }
+  }
+  if (id == DISC || id == FLOWER) {
+    if (p->cool)
+      p->cool--;
+    if (id == FLOWER && ACT == LAND && p->last == GP && !seat) {
+      for (int j = 18; j < 24; j++) {
+        drop(ORB(j)->obj);
+        ORB(j)->obj = 0;
+      }
+      for (int k = 0; k < 6; k++)
+        launch(i, id, H(P + 46) + k * 10923, 1);
+      G.slams++;
+      sound(0x502c8080, BODY);
+    }
+    int punch = ACT == 0x00800380 || ACT == 0x00800457;
+    u32 stage = punch ? 1 + (W(P + 28) & 255) : 0;
+    int pressed = H(ctrl + 18) & 0x4000;
+    if (id == DISC) {
+      if (valid && !occupied && (H(ctrl + 16) & 0x4000)) {
+        if (p->held < 12)
+          p->held++;
+        if (p->held >= 12 && !p->cool && launch(i, id, H(P + 46), 0)) {
+          p->cool = 20;
+          sound(0x04378081, BODY);
+        }
+      } else
+        p->held = 0;
+    } else if (valid && !occupied && !p->cool &&
+               ((pressed && (seat || !(ACT & 0x800))) ||
+                (stage && stage != G.punches[i]))) {
+      if (launch(i, id, H(P + 46), 0))
+        p->cool = 5;
+    }
+    G.punches[i] = stage;
+    p->last = ACT;
+    return;
   }
   if (id == TENNIS)
     swing(i, ctrl,

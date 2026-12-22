@@ -1,0 +1,47 @@
+# The three miniatures
+
+![All three beside Luigi at gameplay scale](screenshots/family.png)
+
+Start with one controller as Peach. Tap and release the gray D-pad between presses. In multiplayer, the game skips characters already taken.
+
+| D-pad left | Character | Moves |
+| --- | --- | --- |
+| Once | Girl in the red flower dress | Run at full stick for the fastest foot speed. Punch with B to shoot flowers. Jump and press Z to send six flowers out on landing. She jumps high and drops quickly. |
+| Twice | Woman in the blue dress | Hold A while descending to float for up to 48 ticks. She descends faster than Peach. |
+| Three times | Blond player in the black shirt | Hold B to throw a flying disc and keep holding for repeat throws. Tap A again in midair for a second jump. Crouch and jump to spin down from the top of a backflip. |
+
+![A flying disc in the castle grounds](screenshots/disc.png)
+
+![Six flowers on landing](screenshots/bloom.png)
+
+Flowers and discs hit ordinary enemies and can push teammates. They skip the thrower. The game has room for three moving discs, three punch flowers and six flowers from a ground pound at once. The existing basketball and mounted shots have separate slots.
+
+Each figure has a transparent life portrait and three synthesized vocal reactions. The blond player has a lower voice, the woman has a sharper, rougher attack and the girl has the highest pitch. The faces and clothes use simplified geometry. The dresses are rigid and may intersect the legs in deep bends.
+
+## Detail views
+
+These three emulator captures enlarge the figures to twice their gameplay scale for inspection.
+
+![Red flower dress](screenshots/red-dress.png)
+![Blue dress](screenshots/blue-dress.png)
+![Black shirt](screenshots/black-shirt.png)
+
+## Building locally
+
+Use the [build steps](MODEL.md#reproducing-the-thirteen-character-build). The argument to `trio.py` is a directory containing these sets of binary STL parts from the individual prints. The combined statue cannot substitute for the separate colors.
+
+| Directory | Parts |
+| --- | --- |
+| `person-four-color/sketchfab-v12` | White.stl, Black.stl, Blue.stl, Yellow.stl |
+| `girl-avatar-50mm` | Black.stl, Hair-black.stl, Blue.stl, Red.stl |
+| `bloom-statue-35mm` | White.stl, Orange.stl, Red.stl, Blue.stl |
+
+Run `python3 test_trio.py` after compiling. The simulation tests the disc, extra jump limit, float release, sprint, flower attacks, enemy hits and teammate knockback. The screenshots are from Mupen64Plus-Next. The lineup harness positions the characters together. Physical Wii testing remains open.
+
+## Model credits
+
+These adaptations use the owner's print files derived from three [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) works. The game conversion removes the bases, separates and mirrors limbs, reduces geometry, changes proportions and colors, adds facial details and fits each model to the animation skeleton.
+
+- [Male Tshirt and Shorts – Plain Texture](https://sketchfab.com/3d-models/male-tshirt-and-shorts-plain-texture-06b9009696a64e1f87b5400ddbab1cdd) by kane_sk06 (kanesk06), with a custom portrait in the print.
+- [Black Girl Avatar with Animated Hand Motions](https://sketchfab.com/3d-models/e731f25ce17a48bb9dc26297249dce09) by norrellewalker.
+- [Bloom of Silence – statue](https://sketchfab.com/3d-models/bloom-of-silence-statue-8bddb9d553894871b350411789d8a41d) by Brian Trepanier (CMBC).

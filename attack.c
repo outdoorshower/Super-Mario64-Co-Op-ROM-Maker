@@ -666,8 +666,9 @@ static int pickup(void) {
 // Switch before the first descending air step. The native twirl handles
 // stick input, wall contacts, spin sounds, landing and returning to idle.
 static void luigiTwirl(int slot) {
-  if ((B(AVATARS + slot) != 1 && B(AVATARS + slot) != 5) || W(P + 12) != 0x01000883 ||
-      F(P + 0x4c) > 0)
+  if ((B(AVATARS + slot) != 1 && B(AVATARS + slot) != 5 &&
+       B(AVATARS + slot) != 10) ||
+      W(P + 12) != 0x01000883 || F(P + 0x4c) > 0)
     return;
   // Start directly in the looping pose, at full spin speed.
   ((int (*)(u32, u32, u32))0x80252cf4)(P, 0x108008a4, 1);

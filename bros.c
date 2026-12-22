@@ -15,8 +15,10 @@ typedef unsigned char u8;
 
 u32 icon(u8 id) {
   static const u32 icons[] = {0x02007000, 0x02007200, 0x02018a10, 0x807e7200,
-                              0x805a4000, 0x805a4200, 0x805a4600, 0x805a4800, 0x805a6a00,0x80571200};
-  return icons[id < 10 ? id : 0];
+                              0x805a4000, 0x805a4200, 0x805a4600, 0x805a4800,
+                              0x805a6a00, 0x80571200, 0x80610000, 0x80610200,
+                              0x80610400};
+  return icons[id < 13 ? id : 0];
 }
 static int model(u32 graph, int i) {
   u8 id = B(AV + i);
@@ -199,13 +201,23 @@ void moves(int i, u32 ctrl) {
     BALL = CHARGE = DASH = PHASE = LAST = 0;
     H(a + 46) = H(a + 48) = 0; // Flight, lunge, landing and beam charge
     W(a + 56) = 0;
+    B(a + 60) = 0;
     CHAR = id;
   }
   if (!(ACT & 0x800))
     USED = 0;
   flightInput(a, ctrl, id);
-  if (id == 6) glider(a, ctrl);
-  if (id == 5 && !USED && jump(ACT) && (H(ctrl + 18) & 0x8000)) {
+  if (id == 11) {
+    if (!(ACT & 0x800))
+      B(a + 60) = 0;
+    if (jump(ACT) && VY < -5 && (H(ctrl + 16) & 0x8000) && B(a + 60) < 48) {
+      B(a + 60)++;
+      VY = -5;
+    }
+  }
+  if (id == 6)
+    glider(a, ctrl);
+  if ((id == 5 || id == 10) && !USED && jump(ACT) && (H(ctrl + 18) & 0x8000)) {
     USED = 1;
     action(0x03000881);
     VY = 44;
@@ -240,12 +252,25 @@ static void jumpPhysics(int id, u32 a) {
         VY += (VY + 4) * 0.148f;
       else if (VY > -90)
         VY -= rising ? 1.4f : 3.0f;
+    } else if (id == 10 || id == 11 || id == 12) {
+      if (rising && act != LAST && (act & 511) != 0x8c)
+        VY += id == 10 ? 5 : id == 12 ? 7 : 3;
+      if (!rising && VY > -74 && id != 10)
+        VY -= id == 12 ? 2.4f : 1.2f;
     } else if (id == 5) {
       if (act == BACK && act != LAST && rising)
         VY += 6;
       if (VY < 70)
         VY += 0.28f;
     }
+  }
+  // Boost only a deliberate run. Preserve braking, turns and knockback.
+  if (id == 12 && act == WALK && SPEED > 10 && F(P + 32) > 16) {
+    float goal = F(P + 32) * 1.85f;
+    if (goal > 57)
+      goal = 57;
+    if (SPEED < goal)
+      drive(SPEED + 4 < goal ? SPEED + 4 : goal);
   }
   if (id == 4 && act == LAND && LAST == GP) {
     FX |= 0x50013;
