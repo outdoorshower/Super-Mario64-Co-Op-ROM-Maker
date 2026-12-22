@@ -10,17 +10,18 @@ static RIDING void liftUpdate(int slot, u32 ctrl, u32 body, int n) {
     LIFT.passenger = 0;
     return;
   }
-  if (F(P + 108) - F(P + 64) < 310 || (S.valid && S.passenger == slot + 1)) {
+  if ((F(P + 108) - F(P + 64) < 310 && !(LIFT.passenger && B(0x80763f1d+64*slot))) || (S.valid && S.passenger == slot + 1)) {
     LIFT.passenger = 0;
     return;
   }
-  if (H(ctrl + 18) & 0x4800) {
+  if (H(ctrl + 18) & 0x4000) {
     if (LIFT.passenger)
       LIFT.drop = 1;
     else {
       int other = nearbyRider(slot);
       if (other < 0)
         return;
+      W(0x80763f00u+64*other)=0;
       LIFT.passenger = other + 1;
       LIFT.avatar = B(AVATARS + other);
       LIFT.obj = body;
@@ -133,10 +134,18 @@ static RIDING void shoulderSync(int slot) {
   // Keep the rider's pelvis behind the neck and knees beside the face.
   static const short setback[] = {44, 34, 34, 36, 39, 35, 34,
                                   32, 31, 16, 0,  36, 38, 36, 34};
-  float back = setback[LIFT.avatar];
+  float back = setback[LIFT.avatar]*.38f;
   u32 angle = (LIFT.yaw >> 4) * 4;
+  u32 gear=0x80763f00u+64*LIFT.carrier;
+  int mode=W(gear)==o ? B(gear+28) : 0;
+  float height=LIFT.height+(mode==1?39:mode==2?14:0);
+  int surface=mode==2?B(gear+29):0;
+  if(surface==1){back=height; height=-12;}
+  if(surface==2)height=-height;
+  H(r+26)=surface?H(o+26):0;
+  H(r+30)=surface?H(o+30):0;
   F(r + 32) = F(o + 32) - back * F(0x80386000u + angle);
-  F(r + 36) = F(o + 36) + LIFT.height;
+  F(r + 36) = F(o + 36) + height;
   F(r + 40) = F(o + 40) - back * F(0x80387000u + angle);
   H(r + 28) = LIFT.yaw;
 }

@@ -41,7 +41,7 @@ static void waterInput(int i, u32 ctrl, volatile View *v) {
     p->boost = F(ctrl+12) > 5 || (H(ctrl+16)&0x8000);
     if (p->boost) H(ctrl+16) |= 0x8000;
   }
-  if (!(tap & (FAMILY(id)?0x4800:0x4000))) return;
+  if (!(tap & 0x4000)) return;
   H(ctrl+18) &= ~0x4000;
   if (p->rider) {
     releaseWater(i);
@@ -80,7 +80,7 @@ static int tow(int i,u32 out) {
   volatile Water *p=&WATER(i);
   if (!p->carrier) return 0;
   volatile Water *q=&WATER(p->carrier-1);
-  float reach=FAMILY(q->id)?-34:108;
+  float reach=FAMILY(q->id)?-13:108;
   float x=q->x+reach*sn(q->yaw)-F(P+60), z=q->z+reach*cs(q->yaw)-F(P+68);
   float y=q->y+(FAMILY(q->id)?115:8)-F(P+64);
   if (!present(q)||x*x+y*y+z*z>300*300||wall(q->x+.5f*reach*sn(q->yaw),q->y+55,q->z+.5f*reach*cs(q->yaw))) {

@@ -20,7 +20,7 @@ Each figure has a transparent life portrait and three synthesized vocal reaction
 
 ## Shoulder rides
 
-With the black shirt or blue dress, get close to a teammate with room overhead. Tap **B** or **D-pad Up** to lift the nearest available teammate. Tap again to set them down. The rider can press **A** to jump off. Both adults can carry someone at the same time. See [swimming](WATER.md) for underwater rides.
+With the black shirt or blue dress, get close to a teammate with room overhead. Tap **B** to lift the nearest available teammate. Tap again to set them down. The rider can press **A** to jump off. Both adults can carry someone at the same time. See [swimming](WATER.md) for underwater rides.
 
 ![Mario riding on the blond player's shoulders](screenshots/shoulders.png)
 
@@ -71,3 +71,11 @@ These adaptations use the owner's print files derived from three [CC BY 4.0](htt
 - [Male Tshirt and Shorts – Plain Texture](https://sketchfab.com/3d-models/male-tshirt-and-shorts-plain-texture-06b9009696a64e1f87b5400ddbab1cdd) by kane_sk06 (kanesk06), with a custom portrait in the print.
 - [Black Girl Avatar with Animated Hand Motions](https://sketchfab.com/3d-models/e731f25ce17a48bb9dc26297249dce09) by norrellewalker.
 - [Bloom of Silence – statue](https://sketchfab.com/3d-models/bloom-of-silence-statue-8bddb9d553894871b350411789d8a41d) by Brian Trepanier (CMBC).
+
+## Vehicles and wall moves
+
+On land, tap **D-pad Up** to cycle between bike, hoverboard and walking for all three family members. The bike turns sharply and the board takes wider turns. Keep pushing the stick into a wall to ride up it and onto the underside of an overhang. Release the stick to fall or press **A** to launch away. A shoulder passenger keeps riding when the carrier switches equipment. Pickup clears the passenger’s own vehicle.
+
+The glider can punch or dive into a wall to grip it. Steer to climb or move sideways, tap **B** for a climbing stroke and press **A** to jump away. D-pad Up toggles flame skates. Skates carry through jumps. A charged spin can climb a wall until its momentum runs out.
+
+The heavyweight can rebound off a wall during a running shoulder charge. Push forward and tap **B** during the rebound to charge again.

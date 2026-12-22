@@ -52,7 +52,7 @@ for id in range(14):
     if id == 10:
         continue
     setup(id)
-    assert turn(0, obj, 0x800, 0x800) == 0 and read(l) == 2, id
+    assert turn(0, obj, 0x4000, 0x4000) == 0 and read(l) == 2, id
     assert turn(1, rider) == 1
     assert turn(1, rider, 0x4000, 0x4000) == 1
     assert read(l + 52) == 12
@@ -64,16 +64,16 @@ for id in range(14):
     assert read(l) == 0 and read(P + 76, "f") == 48
 setup(2)
 write(P + 108, 200, "f")
-turn(0, obj, 0x800, 0x800)
+turn(0, obj, 0x4000, 0x4000)
 assert read(l) == 0
 write(P + 108, 1000, "f")
 harness.barrier = 0
-turn(0, obj, 0x800, 0x800)
+turn(0, obj, 0x4000, 0x4000)
 assert read(l) == 0
 harness.barrier = 900
-turn(0, obj, 0x800, 0x800)
+turn(0, obj, 0x4000, 0x4000)
 assert turn(1, rider) == 1
-turn(0, obj, 0x800, 0x800)
+turn(0, obj, 0x4000, 0x4000)
 assert turn(1, rider) == 2 and not read(l)
 print(
     "All 13 passengers punched, threw and jumped off. Low ceilings, walls and carrier release passed."
@@ -84,12 +84,12 @@ write(P + 136, ray)
 write(P + 60, 45, "f")
 call("playHoop", 2, ctrl, 0, 0)
 write(P + 60, 0, "f")
-turn(0, obj, 0x800, 0x800)
+turn(0, obj, 0x4000, 0x4000)
 assert read(l) == 3
 call("resetHoops")
 assert read(l) == 0
 setup(2)
-turn(0, obj, 0x800, 0x800)
+turn(0, obj, 0x4000, 0x4000)
 turn(1, rider)
 write(who, 1, "B")
 assert turn(1, rider) == 0 and not read(l)
@@ -116,3 +116,24 @@ write(P+60,900,"f")
 turn(0,obj,0x4000,0x4000)
 assert read(ctrl+18,"H")==0x4000 and not read(l)
 print("Both adults passed B pickup, rider jab, drop and missed punch.")
+
+# Changing equipment while carrying must never select or drop the passenger.
+for adult in (10, 11):
+    setup(12)
+    write(who,adult,"B")
+    seat=l+128*(adult-10)
+    gear=0x80763f00
+    write(gear,0)
+    write(gear+64,rider)
+    write(gear+64+28,2,"B")
+    turn(0,obj,0x4000,0x4000)
+    assert read(seat)==2 and not read(gear+64)
+    assert turn(1,rider)==1
+    for mode in (1,2,0):
+        write(P+12,0x0C400201)
+        assert not turn(0,obj,0x800,0x800)
+        call("rideInput",0,ctrl)
+        assert read(gear+28,"B")==mode and read(seat)==2
+        write(P+12,0x0100088c)
+        assert turn(1,rider)==1
+print("Passenger dismount and both adult carriers cycling bike, board and foot passed.")

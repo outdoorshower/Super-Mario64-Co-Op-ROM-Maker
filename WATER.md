@@ -7,7 +7,7 @@ In solo play from Peach, tap the gray D-pad left four times for Aquaman, or five
 | Aquaman | Move the stick to swim fast automatically. A also drives forward. Center the stick and release A to slow down. |
 | Reef | Hold A for fast swimming. Z sinks from the surface. B also flashes the electric barrier. Hold R to sustain it. |
 | Either swimmer | Tap B to fire a blue bolt. It knocks teammates back and hits ordinary enemies on the projectile target list. |
-| Black shirt or blue dress | Tap B or D-pad Up near a swimmer for a shoulder ride. Tap again to release. |
+| Black shirt or blue dress | Tap B near a swimmer for a shoulder ride. Tap again to release. |
 | Flying hero and 20Bot | Face another swimmer and tap B within reach to carry them in front. Tap B again to release. |
 | Passenger | A to break free. Use B for an available throw. Hold B for the disc, tap B for flowers or bolts, release B for basketball. |
 | Other custom characters | B punches while swimming. Peach, Luigi and Mario keep their ordinary swimming controls when swimming alone. |

@@ -91,7 +91,7 @@ static void drive(float v) {
 static void rollStart(u32 a, int level) {
   DIR = YAW;
   POWER = level;
-  DASH = 15 + level / 2;
+  DASH = 43 + level / 2;
   CHARGE = 0;
   action(ROLL);
   effect(0x04568081);
@@ -164,7 +164,7 @@ static void glider(u32 a, u32 ctrl) {
   }
   if (DASH && ACT == ROLL) {
     steer(a, 700);
-    drive(43 + POWER * .55f + DASH * .55f);
+    drive(43 + POWER * .55f + DASH * .29f);
     FLAGS |= 0x200000;
     impactEnemies(0);
   }
@@ -210,6 +210,7 @@ void moves(int i, u32 ctrl) {
   }
   if (!(ACT & 0x800))
     USED = 0;
+  if (id!=4 && rideInput(i,ctrl)) return;
   flightInput(a, ctrl, id);
   if (id == 11) {
     if (!(ACT & 0x800))
@@ -270,7 +271,7 @@ static void jumpPhysics(int id, u32 a) {
     }
   }
   // Boost only a deliberate run. Preserve braking, turns and knockback.
-  if (id == 12 && act == WALK && SPEED > 10 && F(P + 32) > 16) {
+  if ((id == 12 || id == 6) && act == WALK && SPEED > 10 && F(P + 32) > 16) {
     float goal = F(P + 32) * 1.85f;
     if (goal > 57)
       goal = 57;
@@ -426,7 +427,7 @@ void extras(u32 obj, int i) {
     DASH = CHARGE = BALL = 0;
   }
   int pose = riderPose(obj);
-  if (id==4 && !pose && ridePose(i,obj,a)) { LAST=ACT; return; }
+  if (!pose && !ON_TOP(i) && ridePose(i,obj,a)) { LAST=ACT; return; }
   if (WATER(i).wet && (ACT & 0x2000)) {
     if (WATER(i).punch) pose=WATER(i).punch;
     if (id != 9 && id != 3 && (pose || WATER(i).rider)) {
@@ -682,6 +683,7 @@ void shoulderPose(u32 obj, int i) {
   if (!wetRide && !wetLift && (!LIFT.passenger || !LIFT.seated))
     return;
   if (wetLift || (LIFT.carrier == i && LIFT.obj == obj && LIFT.passenger)) {
+    if (!wetLift && W(0x80763f00u+64*i) && B(0x80763f1cu+64*i)) return;
     // Brace the upper body while the legs and arms run their normal cycles.
     // Avoid letting a somersault or a hard turn pass through the rider.
     u32 a = META(i);
@@ -712,9 +714,9 @@ void shoulderPose(u32 obj, int i) {
     u32 o=WATER(WATER(i).carrier-1).body;
     H(obj+26)=H(obj+30)=0;
     H(obj+28)=H(o+28);
-    F(obj+32)=F(o+32)-34*F(0x80386000+(H(o+28)>>4)*4);
+    F(obj+32)=F(o+32)-13*F(0x80386000+(H(o+28)>>4)*4);
     F(obj+36)=F(o+36)+(id==9?137:115);
-    F(obj+40)=F(o+40)-34*F(0x80387000+(H(o+28)>>4)*4);
+    F(obj+40)=F(o+40)-13*F(0x80387000+(H(o+28)>>4)*4);
   }
   if (id == 9)
     return; // wheeled base

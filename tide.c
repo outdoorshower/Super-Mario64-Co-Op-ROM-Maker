@@ -304,6 +304,10 @@ static void append(u32 dl, int layer) {
 void material(u32 dl, int layer) {
   if (MAGIC == READY && CURRENT && CURRENT <= 4 && layer > 0) {
     volatile View *v = &V(CURRENT - 1);
+    if (v->id==4 && B(0x80763f00u+64*(CURRENT-1)+31)) {
+      if(dl==W(0x805a509c)) dl=W(0x80764020);
+      else if(dl==W(0x805a50ac)) dl=W(0x80764024);
+    }
     if (v->id == SWIMMER && FIN(CURRENT - 1).age && dl == W(ART + 0x440) && dl)
       dl = W(ART + 0x444);
     volatile Contact *c=&CONTACT(CURRENT-1);
@@ -409,7 +413,7 @@ void character(u32 graph) {
   children(graph);
   CURRENT = 0;
   settle(c);
-  if (v->id==4) rideDraw(i,body);
+  rideDraw(i,body);
   static const u8 height[] = {140, 150, 132, 142, 130, 165, 128,
                               165, 145, 116, 142, 134, 91,  135, 156};
   if (v->id >= sizeof(height))

@@ -5,7 +5,7 @@ from unicorn.mips_const import UC_MIPS_REG_V0
 m.mem_write(0x760000,Path('ride.bin').read_bytes())
 m.mem_write(0x764000,Path('cruiser.bin').read_bytes())
 ride=0x80763f00
-for j in range(5):
+for j in range(11):
     dl=read(0x80764000+j*4)
     assert 0x80764000<dl<0x80780000 and read(dl)==0xe7000000
     while read(dl)!=0xb8000000:
@@ -14,6 +14,7 @@ for j in range(5):
             assert 0x80764000<=read(dl+4)<0x80780000
         dl+=8
 for i in range(4):
+    ride=0x80763f00+64*i
     m.mem_write(P&0x7fffff,bytes(192))
     m.mem_write(ctrl&0x7fffff,bytes(24))
     write(P+136,obj)

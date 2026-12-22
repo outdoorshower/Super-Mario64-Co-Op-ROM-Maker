@@ -3,7 +3,7 @@ import math as m
 from struct import pack,pack_into
 from pathlib import Path
 base=0x80764000
-buf=bytearray(32)
+buf=bytearray(48)
 def add(b):
     pos=base+len(buf)
     buf.extend(b)
@@ -80,6 +80,8 @@ for s in (-1,1):
     tube((s*28,44,0),(s*30,44,0),10,gold,8)
     tube((s*17,30,25),(s*42,30,25),4,black)
     tube((s*12,74,6),(s*15,80,54),3,gold)
+end(0)
+begin()
 # Open-face helmet with a contrasting crown stripe and short peak.
 def cap(h,r):
     return [(43*r*m.cos(t),h,5+43*r*m.sin(t)) for t in (j*m.tau/16 for j in range(16))]
@@ -90,7 +92,7 @@ for side in [-1,1]:
 line=[(161,-38),(176,-34),(189,-19),(194,5),(189,31),(176,45),(160,49)]
 strip([(-5,y,z) for y,z in line],[(5,y,z) for y,z in line],gold,False)
 shape(157,43,32,3,14,black)
-end(0)
+end(5)
 for frame in range(4):
     begin()
     for s in (-1,1):
@@ -99,5 +101,30 @@ for frame in range(4):
                 t=m.tau*(j+frame/4)/5
                 tube((13*s,r+7*m.cos(t),z+7*m.sin(t)),(13*s,r+(r-11)*m.cos(t),z+(r-11)*m.sin(t)),2,steel,3)
     end(1+frame)
+# Cut-away deck with two glowing rails.
+begin()
+def rim(y,k):
+    return [(x*k,y,z*k) for x,z in [(17,78),(31,48),(26,-46),(15,-72),(-15,-72),(-26,-46),(-31,48),(-17,78)]]
+for y,z,a,b,c in [(4,9,.78,1,black),(9,13,1,1,(70,255,255)),(13,17,1,.91,sea),(17,18,.91,0,rubber),(4,4,.78,0,steel)]:
+    strip(rim(y,a),rim(z,b),c)
+for s in (-1,1):
+    tube((s*20,17,-47),(s*20,17,47),3,gold)
+end(6)
+for phase in (0,1):
+    begin()
+    for s in (-1,1):
+        for dx,y,r,l,c in [(0,10,9,65,(22,13,30)),(4,11,7,48,(232,23,36)),(8,11,4,29,(255,105,19))]:
+            x=s*(23+dx)
+            strip([(x+r*m.cos(t),y+r*m.sin(t),8) for t in (j*m.tau/6 for j in range(6))],
+                  [(x+s*8,18,-l-phase*19)]*6,c)
+    end(7+phase*3)
+# Local X points from shoulder to elbow and from elbow to wrist.
+for index,length,r in [(8,103,84),(9,78,73)]:
+    begin()
+    def band(x,k):
+        return [(x,r*k*m.sin(t),r*k*m.cos(t)) for t in (j*m.tau/10 for j in range(10))]
+    for x,k,z,q,c in [(-38,0,-12,.82,(182,93,57)),(-12,.82,35,1,(249,166,104)),(35,1,length,.74,(235,145,86)),(length,.74,length+21,0,(199,103,67))]:
+        strip(band(x,k),band(z,q),c)
+    end(index)
 assert len(buf)<0x1c000
 Path('cruiser.bin').write_bytes(buf)

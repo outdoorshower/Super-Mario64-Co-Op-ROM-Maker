@@ -128,7 +128,7 @@ static void getYoshi(void) {
 // Snapshot every outgoing player before moving survivors to lower HUD slots.
 extern void resetPickup(void);
 static void __attribute__((section(".selector"),noinline)) layout(u8 mask) {
-  W(0x80763f00u)=0;
+  for(int k=0;k<4;k++) W(0x80763f00u+64*k)=0;
   resetPickup(); // Ignore an in-flight tongue when ports change.
   W(0x80594100) = 0; // Drop the passenger before controller slots move.
   u8 bits[4], ids[4], rest = mask;
