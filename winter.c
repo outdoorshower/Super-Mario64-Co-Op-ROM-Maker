@@ -95,7 +95,9 @@ static void steer(int i,u32 ctrl,int water){
  S.speed+=clip(goal-S.speed,goal>S.speed?2.45f:water&&(H(ctrl+16)&0x2000)?5:1.55f);
  YAW=S.heading;
 }
+#include "party.inc"
 #include "rear.inc"
+#include "mounts.inc"
 #define JET_JUMP 0x01000889u
 // A current-frame mount owns attacks, including the native water jump.
 int jetTrigger(int i){
@@ -132,13 +134,13 @@ int winterInput(int i,u32 ctrl,int wet){
  if(S.id!=ID){endRing(i);S.breath=S.slam=S.trick=S.shock=0;S.id=ID;if(!S.jet)S.speed=0;}
  S.tick=FRAME;
  int tap=H(ctrl+18),held=H(ctrl+16);
- if(!wet&&(tap&0x4000)&&rearBoard(i,ctrl))tap&=~0x4000;
+ if((!wet&&(tap&0x4000)&&rearBoard(i,ctrl))||mountInput(i,ctrl,wet))tap&=~0x4000;
  if(S.flames[0]&&(ID!=20||wet||W(P+124)||vehicle(i,BODY))){S.breath=0;fire(i);}
  if(wet)S.airborne=0;
  if((!wet&&!(S.airborne&&ACT==JET_JUMP))||H(P+174)<0x100||ON_TOP(i)||W(P+124)||W(P+132))
    S.jet=S.airborne=S.repeat=S.fireNow=0;
  else{
-  if((tap&0x800)||((tap&0x400)&&!(ID==1||ID==2||ID==4||ID==5||(ID>=16&&ID!=20)))){
+  if(tap&0x800){
    S.jet^=1;S.airborne=S.repeat=S.fireNow=0;S.speed=S.bank=S.px=S.pz=S.heave=0;S.heading=YAW;H(ctrl+18)&=~0xc00;
   }
   if(S.jet){
@@ -221,6 +223,7 @@ static void boss(int i,u32 body){
 void winterPose(int i,u32 body){
  if(!body||S.body!=body)return;
  if(ID==20)boss(i,body);
+ if(ROOF_NPC.rider==i+1){roofPose(i,body);return;}
  if(ON_TOP(i)&&SEATED(i).rear){rearPose(i,body,SEAT(1).passenger==i+1);return;}
  if(S.jet){
   F(body+36)+=27+sn(FRAME*4100)*3;
@@ -276,3 +279,4 @@ u32 renderLink(u32 pool,int bytes){
  if(pos<16||pos+bytes>0x3000)pos=16;
  W(scratch)=pos+bytes;return scratch+pos;
 }
+#include "wardrobe.inc"

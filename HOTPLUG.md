@@ -214,3 +214,11 @@ From on foot, press **D-pad Up** once for a bicycle with the black-shirt rider (
 Ride into a solid wall and keep holding the stick in the approach direction to climb. Turn the stick sideways to cross the wall, steer diagonally, or reverse to ride down. Continuing up an inside corner carries you onto the ceiling. You can steer there and ride back onto a wall. Center the stick to drop or press **A** to jump off. The board needs a continuous collision surface and clearance for the rider.
 
 The lives display chooses the row and column together when the engine swaps controller banks. Run `python3 test_lives.py /path/to/your/build.z64` after compiling to check both bank orders and all four positions.
+
+### Shared controls and riding
+
+* Any connected player can use Start during gameplay. Move the stick to Exit Course and press A to return the whole group to the sun in the castle lobby. Dialogs and active transitions retain their pause guards.
+* A solo cannon uses first person while aiming. Adding a player restores the shared camera. Returning to one player restores aiming.
+* On foot, face a nearby adult carrier or player dinosaur and tap B, or land on their back. The carrier steers. A jumps off. On shoulders, use the passenger stick as you fire to aim sideways, up, down or diagonally. Center it for the ordinary shot.
+* The blue dinosaur on the castle roof accepts the same boarding inputs. The rider steers and A dismounts.
+* D-pad Down cycles the existing character group or, for a character without alternates, three color variations and the original look. D-pad Up cycles vehicles.

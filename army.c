@@ -39,7 +39,7 @@ void armyReset(void){
  for(int i=0;i<20;i++)if(ours(A.q[i].obj))retire(A.q[i].obj);
  for(u32 j=0;j<sizeof(Army);j+=4)W(0x807bf200u+j)=0;
 }
-static int fire(int k,int a,int spread,int down){
+static int fire(int i,int k,int a,int spread,int down){
  for(int j=0;j<20;j++){
   volatile Shot *q=&A.q[j];if(q->obj)continue;
   u32 o=effect(BODY,0x7a);if(!o)return 0;
@@ -52,6 +52,7 @@ static int fire(int k,int a,int spread,int down){
   q->y=F(P+64)+(k==GUNSHIP?55:k==SHELL?78:85);
   q->vx=speed*sn(a+spread*820);q->vz=speed*cs(a+spread*820);
   q->vy=down?-65:k==SHOTGUN?(spread%3)*3:k==GRENADE?25:k==GUNSHIP?-5:0;
+  extern void aimShot(int,u32,volatile float*);aimShot(i,W(P+156),&q->vx);
   position(o,q->x,q->y,q->z);A.fired[k]++;return 1;
  }
  return 0;
@@ -67,11 +68,11 @@ void armyInput(int i,u32 ctrl,int id,int mode,int seat){
  if(!tap&&(!(held&0x4000)||(k!=MG&&k!=GUNSHIP)))return;
  if(now-g->last<g->cool)return;
  int a=H(P+46),down=k==SHOTGUN&&!mode&&!seat&&air&&(held&0x2000);
- if(!fire(k,a,0,down))return;
+ if(!fire(i,k,a,0,down))return;
  g->last=now;g->cool=k==MG||k==GUNSHIP?5:k==SHOTGUN?21:26;
  sound(k==MG||k==GUNSHIP?0x04378081:0x306e2080,BODY);
  if(k!=SHOTGUN)return;
- for(int n=1;n<=3;n++){fire(k,a,n,down);fire(k,a,-n,down);}
+ for(int n=1;n<=3;n++){fire(i,k,a,n,down);fire(i,k,a,-n,down);}
  if(seat||mode)return;
  if(!air)((int(*)(u32,u32,u32))0x80252cf4)(P,0x0100088c,0);
  float speed=down?-8:-32;

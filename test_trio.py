@@ -61,10 +61,10 @@ from test_flight import hook, UC_HOOK_CODE, pool
 
 # Unicorn MIPS32 lacks the N64 SDL/SDR zero and radius store pair.
 code = Path("hoop.bin").read_bytes()
-off = code.index(bytes.fromhex("b3c1008c"))
-assert code[off + 8 : off + 12] == bytes.fromhex("b7c10093")
-m.mem_write(0x5E0000 + off, bytes.fromhex("afc0008c"))
-m.mem_write(0x5E0000 + off + 8, bytes.fromhex("afc10090"))
+off = code.index(bytes.fromhex("b3c10094"))
+assert code[off + 8 : off + 12] == bytes.fromhex("b7c1009b")
+m.mem_write(0x5E0000 + off, bytes.fromhex("afc00094"))
+m.mem_write(0x5E0000 + off + 8, bytes.fromhex("afc10098"))
 for pc in [0x80380E8C, 0x80381900]:
     m.hook_add(UC_HOOK_CODE, hook, begin=pc, end=pc)
 for id in (10, 12):

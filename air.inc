@@ -36,6 +36,7 @@ static void airFire(int i,int id,u32 ctrl,int pilot){
  q->speed=laser?168:124;
  u16 yaw=H(P+46);
  q->dx=sn(yaw);q->dz=cs(yaw);q->dy=0;
+ extern void aimShot(int,u32,volatile float*);aimShot(i,ctrl,&q->dx);
  q->x=F(P+60)+80*q->dx;q->y=F(P+64)+85;q->z=F(P+68)+80*q->dz;
  H(o+28)=yaw;
  position(o,q->x,q->y,q->z);

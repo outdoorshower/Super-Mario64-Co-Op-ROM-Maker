@@ -168,6 +168,16 @@ def hook(site, target, symbol):
     put(off, 0x0C000000 | ((fn[symbol] >> 2) & 0x3FFFFFF))
 
 
+# Keep the ordinary native exit warp. The castle has no course score table.
+for site,word in [(0x802dcb00,0x19e0000a),(0x802dcb0c,0x10200007),
+                  (0x802dcb74,0),(0x802496f0,0x15200014)]:
+    off=site-0x80245000
+    if word:
+        assert struct.unpack_from(">I",d,off)[0]==word
+    put(off,0)
+hook(0x802f9694,0x802f9054,"roofActor")
+hook(0x802f96a4,0x802f8f08,"roofActor")
+hook(0x802dcb50,0x802db760,"pauseTitle")
 hook(0x8027B92C, 0x80278AB8, "renderLink")
 hook(0x8027D998, 0x8027DEA8, "character")
 hook(0x8027E0B0, 0x8027DA84, "nativeGrip")

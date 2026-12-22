@@ -38,9 +38,13 @@ for i in range(4):
             write(v+16,id)
             write(P+12,action)
             m.mem_write(fixed&0x7fffff,bytes(64))
+            write(obj+64,30,'H');write(obj+36,0,'f')
             call('finishPose',i,obj)
             call('character',dl)
             correct=id>2 and action in (*range(0x20460,0x20468),0x21315,0x21316)
+            if id==10 and action==0x20467:
+                assert read(obj+36,"f")==-24
+                correct=False
             for k,amount in [(26,16),(28,12)]:
                 delta=read(fixed+k,'h')+read(fixed+k+32,'H')/65536
                 assert abs(delta+(amount if correct else 0))<.001,(i,action,id,k,delta)

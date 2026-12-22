@@ -20,7 +20,7 @@ static void groundState(int i,u32 body,volatile View *v) {
   // Preserve the launch and the small jump during the robot's restart.
   if(v->id==9 && a==0x20467 && (t<16 || t>=57)) return;
   c->floor=F(P+112);
-  c->active=1;
+  c->active=v->id==10?2:1;
 }
 static float vertical(u32 row) {
   return F(row)*F(UP)+F(row+4)*F(UP+4)+F(row+8)*F(UP+8);
@@ -69,7 +69,7 @@ static void sampleJoint(volatile Contact *c,u32 dl) {
 }
 static void settle(volatile Contact *c) {
   float gap=c->gap;
-  if(!c->active || !c->budget || !(gap>1 && gap<95)) return;
+  if(!c->active || !c->budget || !((gap>1 && gap<95)||(c->active==2 && gap< -1 && gap> -140))) return;
   c->shift=gap;
   for(int j=0;j<3;j++) {
     int delta=(int)(gap*F(UP+4*j)*65536.f);

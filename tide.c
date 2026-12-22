@@ -45,6 +45,7 @@ static int swim(void) {
 #include "water.inc"
 #include "breach.inc"
 void prepare(int i, u32 ctrl) {
+  if(B(0x805a45ff)&&W(0x80570ffc)==0x594f5348)H(ctrl+18)&=~0x400;
   if (MAGIC != READY) {
     for (u32 p = 0x8064e000; p < 0x8064e700; p += 4)
       W(p) = 0;
@@ -202,6 +203,12 @@ void finishPose(int i, u32 body) {
   v->last = ACT;
   posture(i,body,v);
   groundState(i,body,v);
+  if(v->id==10&&ACT==0x20467&&W(P+104)){
+    CONTACT(i).active=0;
+    int t=(short)H(body+64);
+    float up=t<50?1:t>66?0:(66-t)/16.f;
+    F(body+36)=F(P+64)-24*up;
+  }
   if (v->id == SWIMMER) {
     arcPose(i,body);
     int slash = ACT == REEF_KICK && FIN(i).kick;
@@ -321,6 +328,8 @@ void material(u32 dl, int layer) {
       flags |= B(0x805a803du+4096*(CURRENT-1)) << 8;
       if (dl==W(0x80571124u)) flags |= 0x10000;
     }
+    extern u32 outfit(int,u32);
+    if(!(flags&0xff06)&&v->body==OBJECT)dl=outfit(v->id,dl);
     if ((flags & 0xff06) && v->body == OBJECT) {
       List l = {CURSOR, END, 2048, 0, flags};
       if (l.lo + 80 < l.hi) {
@@ -415,6 +424,7 @@ void character(u32 graph) {
   CURRENT = i + 1;
   CURSOR = ARENA + ((FRAME & 1) * 4 + i) * MAX;
   END = CURSOR + MAX;
+  extern void dressFrame(int,u32,u32);dressFrame(v->id,CURSOR,v->flags);
   children(graph);
   CURRENT = 0;
   settle(c);

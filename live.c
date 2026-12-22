@@ -132,6 +132,7 @@ static void __attribute__((section(".selector"),noinline)) layout(u8 mask) {
   for(int k=0;k<4;k++) W(0x80763f00u+64*k)=0;
   resetPickup(); // Ignore an in-flight tongue when ports change.
   W(0x80594100) = 0; // Drop the passenger before controller slots move.
+  W(0x8071f42c)=0; // Free the rooftop saddle when ports move.
   u8 bits[4], ids[4], rest = mask;
   u32 used=0;
   for (u32 p=0x8064e600;p<0x8064e700;p+=4) W(p)=0;
@@ -204,7 +205,7 @@ static void __attribute__((section(".selector"),noinline)) choose(int i, u32 but
     if(!down)k=(k+(buttons&0x100?1:n-1))%n;
     int a=full?order[k]:k;
     int size=!full?1:a==1||a==2?2:a==16?4:a==21?5:1;
-    if(down&&size==1)return;
+    if(down&&size==1){extern void changeLook(int);changeLook(old);return;}
     for(int j=0;j<size;j++){
       int off=(j+(down?(size==2?old==a?1:0:old-a+1):0))%size;
       int id=off&&size==2?6-a:a+off;
@@ -364,7 +365,8 @@ void poll(void) {
     }
     doors();
     gather();
-    route(0, keys(OWNER));
+    extern u32 partyKeys(u32,u32);
+    route(0, partyKeys(keys(OWNER),mask));
     route(1, keys(PARTNER));
   } else if(!COUNT){layout(8);COUNT=4;}
   ((void (*)(void))0x80248498)();
@@ -589,6 +591,7 @@ int step(void) {
     // Add framing margin before the normal camera applies its base distance.
     if (DUAL)
       F(0x8032df4c) *= 1.30f;
+    extern void cannonView(void);cannonView();
     extra(obj);
     tickShots();
     starRing();

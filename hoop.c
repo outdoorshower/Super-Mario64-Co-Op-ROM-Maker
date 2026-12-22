@@ -187,7 +187,7 @@ static int launch(int slot, int id, u16 yaw, int slam) {
     q->dz = c * (slam ? 28 : 39);
     q->dy = slam ? 23 : 5;
     if (id == DISC || id == FLOWER) {
-      q->life = slam ? 23 : id == DISC ? 48 : 25;
+      q->life = slam ? 23 : 48;
       q->y = F(P + 64) + (slam ? 35 : id == DISC ? 94 : 65);
       q->dy = slam ? 14 : 0;
     }
@@ -213,6 +213,8 @@ static int launch(int slot, int id, u16 yaw, int slam) {
       q->dy=F(P+76)*.55f;
       q->y=F(P+64)+98;
     }
+    extern void aimShot(int,u32,volatile float*);
+    if(!slam&&G.p[slot].mounted==2)aimShot(slot,W(P+156),&q->dx);
     position(o, q->x, q->y, q->z);
     H(o + 28) = yaw;
     G.launches++;
@@ -389,16 +391,17 @@ void tickHoops(void) {
     }
     q->x += q->dx;
     q->z += q->dz;
+    float previous=q->y;
     q->y += q->dy;
-    if (q->id < 13 && (j < 12 || (j >= 18 && j < 24)))
+    if (q->id==FLOWER || (q->id < 13 && (j < 12 || (j >= 18 && j < 24))))
       q->dy -= 2.7f;
     reflect(q);
     u32 floor = 0;
     float h = ((float (*)(float, float, float, u32 *))0x80381900)(
-        q->x, q->y + 35, q->z, &floor);
+        q->x, (previous>q->y?previous:q->y) + 35, q->z, &floor);
     if (floor && q->dy < 0 && q->y < h + 32) {
       q->y = h + 32;
-      q->dy = 19;
+      q->dy = q->id==FLOWER?14:19;
       G.bounces++;
     }
     position(o, q->x, q->y, q->z);
