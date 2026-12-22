@@ -17,10 +17,12 @@ From a standstill, hold **Z** and press **A**. At the top of the backflip Reef a
 | Z at the surface | Sink. Press A to swim again. |
 | Hold A in water | Roll forward and accelerate. Release A to resume ordinary swimming. |
 | Left or right | Steer while swimming. |
-| Stick forward or back | Dive or climb. Pull back near the surface at speed for a dolphin jump if there is room above. |
+| Stick forward or back | Dive or climb. Pull back at speed near the surface to arc out of the water. Keep A held to carry the stroke and speed into the next dive. |
 | Tap B while swimming | Fire a bolt and flash the electric barrier for 12 simulation ticks. |
 | Hold R while swimming | Surround Reef with an electric barrier. |
 | Crouch with Z and press B | Cast the barrier on land. Hold both to sustain it. R+B also works from a standstill. |
+
+For an ordinary water jump, slow down at the surface, then pull back and tap A. For a dolphin jump, first build speed underwater with A. Reef carries his horizontal and upward motion across the surface and pitches forward as he descends. Releasing A in the air restores ordinary water entry. A low ceiling, a passenger grip or recent knockback can prevent a breach.
 
 The swimming inputs follow [Nintendo’s N64 manual, page 21](https://www.nintendo.com/eu/media/downloads/games_8/emanuals/nintendo_8/Manual_Nintendo64_TheLegendOfZeldaMajorasMask_EN.pdf). This implementation uses the co-op game’s movement and collision system. The boost is disabled when carrying an object or wearing Metal. The barrier consumes no magic. It pushes nearby teammates away without dealing direct damage and strikes ordinary enemies. Be careful near ledges.
 
@@ -51,4 +53,4 @@ Hold **Z** and press **A** as the blue dress player crouches to backflip. For a 
 
 The images are emulator captures. The cap test sets the engine flags directly. It checks display and removal separately from finding and opening the boxes. The bomb test places live enemies in reach and sends B inputs. The water test compares swimmers with the same input in Dire, Dire Docks. Physical Wii testing is still open.
 
-Follow the [fifteen-character build instructions](MODEL.md#reproducing-the-fifteen-character-build). Run `python3 test_fin.py` (includes tide tests) and `python3 test_motion.py` after compiling.
+Follow the [fifteen-character build instructions](MODEL.md#reproducing-the-fifteen-character-build). Run `python3 test_breach.py`, `python3 test_fin.py` (includes tide tests) and `python3 test_motion.py` after compiling.

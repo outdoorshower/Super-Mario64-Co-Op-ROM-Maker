@@ -41,7 +41,7 @@ for i in range(4):
     assert read(dst + 4, "f") > 30
     write(P + 64, -80, "f")
     call("prepare", i, ctrl)
-    assert read(P + 12) == 0x01000889 and read(P + 76, "f") == 64
+    assert read(P + 12) == 0x01000889 and 40 < read(P + 76, "f") < 42
     # Keep ordinary movement while carrying an object or wearing Metal.
     for flag, held in [(4, 0), (0, obj)]:
         write(P + 4, flag)

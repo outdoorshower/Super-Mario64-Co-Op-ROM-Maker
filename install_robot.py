@@ -135,6 +135,7 @@ def hook(site, target, symbol):
 hook(0x8027D998, 0x8027DEA8, "character")
 hook(0x8027E0B0, 0x8027DA84, "nativeGrip")
 hook(0x80270938, 0x80378800, "swimStep")
+hook(0x8026C624, 0x802509B8, "breachAnim")
 for addr in (
     0x8027C1E8,
     0x8027C30C,

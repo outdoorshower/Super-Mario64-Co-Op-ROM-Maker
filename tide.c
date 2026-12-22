@@ -39,6 +39,7 @@ static int swim(void) {
 #include "field.inc"
 #include "fin.inc"
 #include "water.inc"
+#include "breach.inc"
 void prepare(int i, u32 ctrl) {
   if (MAGIC != READY) {
     for (u32 p = 0x8064e000; p < 0x8064e700; p += 4)
@@ -49,6 +50,7 @@ void prepare(int i, u32 ctrl) {
   volatile View *v = &V(i);
   int id = B(AV + i);
   if (v->body != W(P + 136) || v->id != id || FRAME - v->tick > 2) {
+    ARC(i).age=ARC(i).blend=0;
     v->shield = v->sink = v->pushed = v->wave = 0;
     v->dive = v->timer = v->last = 0;
   }
@@ -61,11 +63,16 @@ void prepare(int i, u32 ctrl) {
     ((int (*)(u32, u32, u32))0x80252cf4)(P, 0x01000883, 0);
     H(ctrl + 18) &= ~0x8000;
   }
+  if (id==SWIMMER && crossing(i,v,ctrl)) {
+    v->shield = WATER(i).wet = 0;
+    return;
+  }
   waterInput(i,ctrl,v);
   field(i, ctrl, v);
   if (id == SWIMMER)
     attackReef(i, v);
   if (id != SWIMMER || !swim()) {
+    ARC(i).blend=0;
     v->sink = v->dive = 0;
     return;
   }
@@ -74,22 +81,14 @@ void prepare(int i, u32 ctrl) {
     H(ctrl + 18) &= ~0x2000;
   }
   if (!(H(ctrl + 16) & 0x8000)) {
+    ARC(i).blend=0;
     v->dive = 0;
     return;
   }
   v->sink = 0;
   if (v->dive < 64)
     v->dive++;
-  // Pull back to break the surface after the initial roll.
-  int level = (short)H(P + 0x76);
-  if (v->dive >= 12 && (short)H(ctrl + 2) < -32 && F(P + 64) >= level - 96 &&
-      F(P + 108) > level + 120) {
-    ((int (*)(u32, u32, u32))0x80252cf4)(P, 0x01000889, 0);
-    F(P + 76) = 64;
-    F(P + 84) = 42;
-    H(P + 44) = H(P + 48) = 0;
-    v->dive = 0;
-  }
+  launchArc(i,ctrl,v);
 }
 // Intercept only the displacement copy. The native water step still checks
 // the floor, current, ceiling, surface and walls.
@@ -124,16 +123,18 @@ void swimStep(u32 out, u32 velocity) {
   if (v->id != SWIMMER || !v->dive)
     return;
   u16 yaw = H(P + 46);
-  int tilt = (short)H(W(P + 156) + 2);
-  if (tilt > 72)
-    tilt = 72;
-  if (tilt < -72)
-    tilt = -72;
   float speed = v->dive < 10 ? 18 + v->dive * 3 : 54;
-  float ascent = -tilt * 0.0105f;
+  float ascent = climb(W(P+156));
   float planar = speed * (1 - 0.55f * ascent * ascent);
+  float vertical=speed*ascent;
+  volatile Arc *a=&ARC(SLOT);
+  if (a->blend) {
+    float weight=a->blend/9.f;
+    planar+=(a->planar-planar)*weight;
+    vertical+=(a->vertical-vertical)*weight;
+  }
   F(out) = planar * sn(yaw);
-  F(out + 4) = speed * ascent;
+  F(out + 4) = vertical;
   F(out + 8) = planar * cs(yaw);
 }
 // The native voice hook remaps character reactions. Explicit motor cues
@@ -189,9 +190,10 @@ void finishPose(int i, u32 body) {
     v->timer++;
   v->last = ACT;
   if (v->id == SWIMMER) {
+    arcPose(i,body);
     int slash = ACT == REEF_KICK && FIN(i).kick;
-    int t = slash ? FIN(i).kick - 1 : act == 0x89 ? v->timer : v->dive;
-    int n = slash ? 10 : act == 0x89 ? 22 : 12;
+    int t = slash ? FIN(i).kick - 1 : swim() ? v->dive : 0;
+    int n = slash ? 10 : 12;
     if (t > 0 && t < n) {
       u16 angle = t * 65536 / n;
       H(body + 26) += angle;
