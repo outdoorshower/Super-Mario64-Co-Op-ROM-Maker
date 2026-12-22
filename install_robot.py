@@ -168,6 +168,62 @@ def hook(site, target, symbol):
     put(off, 0x0C000000 | ((fn[symbol] >> 2) & 0x3FFFFFF))
 
 
+# Close the two exposed lower edges, bow and transom with a shared
+# double-sided keel. Keep the 24 original per-rider hull lists intact.
+def seal_craft():
+    base=0xc70000
+    def ptr(p):
+        return base+(struct.unpack_from(">I",d,p)[0]&0xffffff)-0x720000
+    def recolor(index,paint):
+        p=ptr(base+4*index)
+        while d[p]!=0xb8:
+            if d[p]==4:
+                src=ptr(p+4)
+                for k in range(src,src+(d[p+1]>>4)*16+16,16):
+                    r,g,b=d[k+12:k+15]
+                    if index==24 and r<180:continue
+                    if index not in (10,24) and b>r and b>g and b<100:continue
+                    gain=max(r,g,b)/210
+                    d[k+12:k+15]=bytes(min(255,round(v*gain)) for v in paint)
+            p+=8
+    for i,rgb in [(9,(250,253,255)),(10,(26,28,33)),(14,(255,115,8)),(24,(36,39,45))]:
+        recolor(i,rgb)
+    points=[(22,40,-114),(16,40,70),(19,86,158),(40,60,-114),
+            (36,86,-92),(25,60,-114),(0,34,-114),(0,34,70)]
+    points+= [(-x,y,z) for x,y,z in points[:6]]
+    faces=[(0,1,7,6),(8,6,7,9),(1,2,7),(9,7,10),(2,10,7),
+           (0,6,8,13,5),(3,11,12,4),(3,5,0),(11,8,13)]
+    start=0x75c900
+    p=base+start-0x720000
+    assert not any(d[p:base+0x3d000])
+    for x,y,z in points:
+        c=12 if y<40 else 22 if y<60 else 32
+        struct.pack_into('>hhhHhhBBBB',d,p,x,y,z,0,0,0,c,c+2,c+6,255)
+        p+=16
+    old=struct.unpack_from(">I",d,base+96)[0]
+    put(base+96,0x80720000+p-base)
+    put(p,0xb6000000,0x23000,0xfcffffff,0xfffe793c,0x04d000e0,start)
+    p+=24
+    for face in faces:
+        for j in range(2,len(face)):
+            put(p,0xbf000000,10*((face[0]<<16)|(face[j-1]<<8)|face[j]))
+            p+=8
+    put(p,0x06010000,old)
+    assert p+8<=base+0x3d000
+seal_craft()
+
+# Fork the native voice event dispatcher for the playable boss. Reuse
+# existing sound IDs in the base game, leaving every other router intact.
+assert not any(d[0x977530:0x977560])
+put(0x1648c,0x081f9d4c)
+put(0x977530,0x240a0014,0x150afff2,0,0x00044402,0x3108003f,
+    0x3c09807e,0x01284821,0x91287560,0x35085000,0x00084400,
+    0x08096d33,0x35048081)
+assert not any(d[0x977560:0x9775a0])
+d[0x977560:0x9775a0]=bytes(6 if k in (10,11,16,20,21,32,35) else
+    0x38 if k in (2,3,4,12,17,18,34) else 8 if k in (6,13,14,15,22,24,27,28,29) else 5
+    for k in range(64))
+
 # Keep the ordinary native exit warp. The castle has no course score table.
 for site,word in [(0x802dcb00,0x19e0000a),(0x802dcb0c,0x10200007),
                   (0x802dcb74,0),(0x802496f0,0x15200014)]:

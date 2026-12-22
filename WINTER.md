@@ -29,3 +29,9 @@ Shots track the closest visible eligible enemy, then a visible, vulnerable teamm
 Kart **B** rolls 80% red shells, 16% stars and 4% lightning. A star lasts five seconds and cannot refresh while active. Lightning has a shared 900-tick cooldown, about 30 seconds at full speed. Unavailable rolls become red shells.
 
 Rebuild wing.bin with wing.py and the supplied US revision 1 flight cartridge. It converts the common segment twin and hyper beam meshes and textures as well as the plane. Keep the results private. The item code ends before 0x8058f400, followed by 1 KiB of targeting scratch and 2 KiB of item and flight state.
+
+### Tail throws and watercraft
+
+On foot, approach the playable boss from behind and face the tail. Press and hold B to grab. Rotate the stick in either direction to build speed and release B to throw. A tap launches forward at 53 units per tick. Full spin reaches about 122. The hold releases automatically after 270 ticks and cancels on a controller change. The existing sound bank supplies reactions, pickup and spin effects.
+
+The installer seals the underside and stern with one shared mesh. 20Bot and rider 25 use white, the black-shirt rider uses black, and the trident swimmer uses orange. Both younger snowboarders stow their boards while riding. Run test_tail.py for grip and launch checks and pass a private built image to test_voice_route.py to check the native voice dispatcher.

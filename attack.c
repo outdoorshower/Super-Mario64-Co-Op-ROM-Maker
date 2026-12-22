@@ -695,6 +695,7 @@ extern void playHoop(int, u32, int, int);
 extern void moves(int slot, u32 ctrl);
 #include "shoulders.inc"
 RIDING int rideAction(u32 ctrl, u32 body, int slot) {
+  if(W(0x8071f550u+4*slot)==body && body)return 0;
   int lifted = shoulderTurn(slot, ctrl, body);
   if (lifted)
     return lifted == 1 ? 0 : safeAction();

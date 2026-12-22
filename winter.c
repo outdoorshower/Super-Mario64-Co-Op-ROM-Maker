@@ -54,7 +54,7 @@ static void clear(int i){
  for(int j=0;j<5;j++)if(own(S.flames[j]))retire(S.flames[j]);
  for(int j=0;j<128;j+=4)W(0x8071f000u+i*128+j)=0;
 }
-void winterReset(void){for(int i=0;i<4;i++)clear(i);}
+void winterReset(void){W(0x8071f500u)=0;for(int i=0;i<4;i++)clear(i);}
 static void hit(float x,float y,float z,float r,int burn){
  for(u32 o=POOL;o<POOL+240*0x260;o+=0x260){
   if(!target(o)||W(o+0x134))continue;
@@ -98,6 +98,7 @@ static void steer(int i,u32 ctrl,int water){
 #include "party.inc"
 #include "rear.inc"
 #include "mounts.inc"
+#include "tail.inc"
 #define JET_JUMP 0x01000889u
 // A current-frame mount owns attacks, including the native water jump.
 int jetTrigger(int i){
@@ -133,6 +134,8 @@ int winterInput(int i,u32 ctrl,int wet){
  }
  if(S.id!=ID){endRing(i);S.breath=S.slam=S.trick=S.shock=0;S.id=ID;if(!S.jet)S.speed=0;}
  S.tick=FRAME;
+ W(0x8071f550u+4*i)=0;
+ if(tailInput(i,ctrl,wet)){W(0x8071f550u+4*i)=BODY;return 1;}
  int tap=H(ctrl+18),held=H(ctrl+16);
  if((!wet&&(tap&0x4000)&&rearBoard(i,ctrl))||mountInput(i,ctrl,wet))tap&=~0x4000;
  if(S.flames[0]&&(ID!=20||wet||W(P+124)||vehicle(i,BODY))){S.breath=0;fire(i);}
@@ -223,12 +226,31 @@ static void boss(int i,u32 body){
 void winterPose(int i,u32 body){
  if(!body||S.body!=body)return;
  if(ID==20)boss(i,body);
+ if(T.owner==i+1&&T.player==body&&ID!=3&&ID!=9&&ID<20){
+  u32 v=W(body+60)==AVATAR+256?AVATAR+768:frame(body,AVATAR);
+  if(v){
+   ROT(2,2)=-1600;
+   for(int j=4;j<=8;j+=4){
+    ROT(j,2)=-16384;ROT(j+1,1)=j==4?4500:-4500;
+    ROT(j+1,2)=18800;ROT(j+2,2)=4200;
+   }
+  }
+ }
  if(ROOF_NPC.rider==i+1){roofPose(i,body);return;}
  if(ON_TOP(i)&&SEATED(i).rear){rearPose(i,body,SEAT(1).passenger==i+1);return;}
  if(S.jet){
   F(body+36)+=27+sn(FRAME*4100)*3;
   H(body+26)=-S.speed*13+sn(FRAME*4100)*510;H(body+28)=S.heading;H(body+30)=(int)(S.bank*1900);
-  if(ID!=20&&ID<21){
+  if(ID==9){
+   // The wheeled rig has seven joints, not the humanoid hip chain.
+   u32 v=AVATAR+768;
+   if(W(body+60)==AVATAR+256){
+    for(int k=0;k<24;k++)H(v+2*k)=0;
+    B(AVATAR+61)=135;H(v+2)=230;
+    ROT(2,0)=1600;ROT(4,0)=-1300;ROT(5,0)=ROT(6,0)=-6700;
+    ROT(5,2)=2200;ROT(6,2)=-2200;
+   }
+  }else if(ID<20){
    u32 v=W(body+60)==AVATAR+256?AVATAR+768:frame(body,AVATAR);
    if(!v)return;
    for(int j=0;j<63;j++)H(v+2*j)=0;
@@ -255,9 +277,9 @@ void winterPose(int i,u32 body){
 void winterDraw(int i,u32 body){
  if(S.body!=body||FRAME-S.tick>1||S.id!=ID)return;
  void(*append)(u32,int)=(void*)0x8027b904;
- if(S.jet&&ID>=24)append(W(ART+96),1);
- if(S.jet&&ID<24){
-  append(W(ART+4*ID),1);append(W(ART+96),1);
+ if(S.jet&&ID<26){
+  int color=ID==25?9:ID==24?21:ID;
+  append(W(ART+4*color),1);append(W(ART+96),1);
   if(!S.airborne&&S.speed>12)append(W(ART+100+4*((FRAME>>1)&3)),1);
  }
  if(ID==20&&S.shock&&!S.ring)append(W(ART+120),1);

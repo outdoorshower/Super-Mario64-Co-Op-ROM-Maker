@@ -274,6 +274,8 @@ static int geometry(List *l, u32 src, int depth) {
       if (s < 0x80000400u || s > 0x80800000u - n || (s & 3) ||
           l->lo + 64 + n >= l->hi)
         return 0;
+      // Stop at the first board box when the captured rider is on a jet ski.
+      if((l->flags&0x20000)&&n==128&&H(s)==22&&H(s+2)==1&&H(s+4)==66)return 1;
       l->hi -= n;
       for (u32 j = 0; j < n; j += 16) {
         u32 d = l->hi + j, q = s + j;
@@ -281,6 +283,10 @@ static int geometry(List *l, u32 src, int depth) {
         W(d + 4) = W(q + 4);
         W(d + 8) = 0;
         int y = (short)H(q + 2), x = (short)H(q);
+        if(l->flags&0x20000){
+          H(d+2)=y+89;
+          if(!(l->flags&6)){W(d+12)=W(q+12);continue;}
+        }
         // Fold the linkage forward around its knee. The root translation
         // lowers the torso, so countertranslate the axle to stay planted.
         unsigned depth = (l->flags >> 8) & 255;
@@ -328,9 +334,11 @@ void material(u32 dl, int layer) {
       flags |= B(0x805a803du+4096*(CURRENT-1)) << 8;
       if (dl==W(0x80571124u)) flags |= 0x10000;
     }
+    if((v->id==24||v->id==25)&&W(0x8071f010u+(CURRENT-1)*128)&&
+       dl==W(0x80581000u+4*(v->id-24)))flags|=0x20000;
     extern u32 outfit(int,u32);
-    if(!(flags&0xff06)&&v->body==OBJECT)dl=outfit(v->id,dl);
-    if ((flags & 0xff06) && v->body == OBJECT) {
+    if(!(flags&0x2ff06)&&v->body==OBJECT)dl=outfit(v->id,dl);
+    if ((flags & 0x2ff06) && v->body == OBJECT) {
       List l = {CURSOR, END, 2048, 0, flags};
       if (l.lo + 80 < l.hi) {
         cmd(&l, 0xe7000000, 0);

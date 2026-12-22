@@ -133,6 +133,7 @@ static void __attribute__((section(".selector"),noinline)) layout(u8 mask) {
   resetPickup(); // Ignore an in-flight tongue when ports change.
   W(0x80594100) = 0; // Drop the passenger before controller slots move.
   W(0x8071f42c)=0; // Free the rooftop saddle when ports move.
+  W(0x8071f500)=0; // Release the tail before slot migration.
   u8 bits[4], ids[4], rest = mask;
   u32 used=0;
   for (u32 p=0x8064e600;p<0x8064e700;p+=4) W(p)=0;
