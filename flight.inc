@@ -118,7 +118,7 @@ static FLY void flightInput(u32 a, u32 ctrl, int id) {
     AIRBORNE = 1;
     DIR = YAW;
     LUNGE = 9;
-    effect(0x04568081);
+    if (id != 9) effect(0x04568081);
   }
   if (AIRBORNE) {
     HELD = 0;
@@ -165,8 +165,8 @@ static FLY void flightInput(u32 a, u32 ctrl, int id) {
   else if (HELD < 255)
     HELD++;
   if (HELD >= 12) {
-    if ((HELD - 12) % 12 == 0)
-      effect(id == 9 ? 0x04378081 : 0x50558081);
+    if (id != 9 && (HELD - 12) % 12 == 0)
+      effect(0x50558081);
     if (HELD == 252)
       HELD = 24;
     if (HELD == 12)

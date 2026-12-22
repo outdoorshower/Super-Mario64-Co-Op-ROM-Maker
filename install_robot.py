@@ -91,6 +91,8 @@ copy("trio", 0xAB0000, 0x2E000)
 import trio_voice
 
 trio_voice.install(d)
+import servo
+servo.install(d)
 for site, name in [
     (0x3674, "poll"),
     (0x57A7C, "step"),

@@ -67,3 +67,13 @@ python3 install_robot.py /path/to/fitted.z64 game-with-robot.z64
 ```
 
 Run `python3 test_motion.py` for the seated and robot animation checks. With Unicorn 2.1.4 installed, `python3 test_racket.py` runs the compiled flight, ice, fireball and racket checks. Emulator testing used Mupen64Plus-Next. This build still needs a physical Wii test. ROMs, the hero GLB and the original print files are excluded.
+
+### 20Bot audio
+
+Run the installer with servo.py alongside trio_voice.py. The installer
+synthesizes six short ADPCM samples. 20Bot uses a rising two-note voice
+for jumps and effort and a descending buzz for damage. Punches, crouch
+transitions, hard landings and rolling use a gear ratchet. Flips get a
+motor sweep. Sustained laser fire pulses every 12 ticks. Hovering reuses
+the jet sample with lower pitch, lower gain and twice the spacing.
+Run python3 test_servo.py after make-live.sh to check all four slots.

@@ -53,3 +53,5 @@
 !/barrier.py
 !/field.inc
 !/reef_upload.py
+!/servo.py
+!/test_servo.py

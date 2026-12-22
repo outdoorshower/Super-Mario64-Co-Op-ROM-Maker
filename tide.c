@@ -120,11 +120,51 @@ void swimStep(u32 out, u32 velocity) {
   F(out + 4) = speed * ascent;
   F(out + 8) = planar * cs(yaw);
 }
+// The native voice hook remaps character reactions. Explicit motor cues
+// enter after that translation so their event numbers survive unchanged.
+static void servoSound(int i, u32 body, u32 last) {
+  u32 a = 0x805a8000u + 0x1000 * i;
+  u32 s = 0x8064e300u + 32 * i;
+  u32 now = FRAME, act = ACT & 511, cue = 0;
+  if (W(s) != body || now - W(s + 4) > 1) {
+    W(s) = body;
+    W(s + 8) = W(s + 12) = 0;
+  } else if (now == W(s + 4))
+    return;
+  W(s + 4) = now;
+  int fly = B(a + 46) && ACT == 0x0100088c;
+  int laser = B(a + 49);
+  if (fly) {
+    int thrust = B(a + 47) || F(P + 76) > 3 || F(P + 76) < -3 ||
+                 F(P + 84) > 6;
+    if (!W(s + 12) || now - W(s + 8) >= (thrust ? 12u : 24u))
+      cue = thrust ? 61 : 63;
+  } else if (laser >= 12) {
+    if ((laser - 12) % 12 == 0)
+      cue = 36;
+  } else if (ACT != last && (act == 0x83 || act == 0x87 || act == 0x82 ||
+                              act == 0xa9)) {
+    cue = 62;
+  } else if (ACT != last && (ACT == 0x00800380 || ACT == 0x00800457 ||
+                             ACT == 0x0080023c || act == 0x21 || act == 0x22)) {
+    cue = 30;
+  } else if (act == 0x40 && F(P + 84) > 10 && now - W(s + 8) >= 20)
+    cue = 30;
+  W(s + 12) = fly;
+  if (cue) {
+    W(s + 8) = now;
+    ((void (*)(u32, u32, u32))0x8031eb08)(0x24008081u | (cue << 16),
+                                          body + 84, 0x80332f44u);
+  }
+}
+
 void finishPose(int i, u32 body) {
   volatile View *v = &V(i);
   v->held = W(P + 124);
   v->flags = W(P + 4) & 14;
   unsigned act = ACT & 511;
+  if (v->id == 9)
+    servoSound(i, body, v->last);
   if (v->last != ACT)
     v->timer = 0;
   if (v->timer < 255)
