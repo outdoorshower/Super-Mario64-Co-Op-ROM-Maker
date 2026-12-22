@@ -55,3 +55,6 @@
 !/reef_upload.py
 !/servo.py
 !/test_servo.py
+!/reef_voice.py
+!/fin.inc
+!/test_fin.py

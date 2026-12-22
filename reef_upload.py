@@ -190,7 +190,10 @@ node(230, 0, 0, part("head", (0, 83, 2)), False)
 for s in (1, -1):
     node(185, -12, 68 * s)
     node(dl=part("upper", (12 * s, 75, 0), s))
-    node(83, 0, 0, part("fore", (15 * s, 61, 0), s))
+    fore = part("fore", (15 * s, 61, 0), s)
+    if s == 1:
+        right_arm = fore
+    node(83, 0, 0, fore)
     node(86, 0, 0, part("hand", (18 * s, 46, 4), s), False)
     close(3)
 close(1)
@@ -204,6 +207,11 @@ close(3)
 geo += words(0x03000000)
 assert len(geo) < 512
 bank[: len(geo)] = geo
+# Alternate bare forearm while the blade is in flight.
+arm = right_arm
+groups["fore", 1] = [f for f in groups["fore", 1] if min(a for a, _ in f) < 315]
+bare = part("fore", (15, 61, 0), 1)
+pack_into(">II", bank, 0x440, arm, bare)
 # Small transparent portrait with the uploaded eye texture.
 icon = Image.new("RGBA", (64, 64))
 d = ImageDraw.Draw(icon)

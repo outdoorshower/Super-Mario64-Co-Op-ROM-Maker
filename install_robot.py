@@ -93,6 +93,9 @@ import trio_voice
 trio_voice.install(d)
 import servo
 servo.install(d)
+if Path("reef_voice.bin").exists():
+    import reef_voice
+    reef_voice.install(d, Path("reef_voice.bin").read_bytes())
 for site, name in [
     (0x3674, "poll"),
     (0x57A7C, "step"),

@@ -36,6 +36,7 @@ static int swim(void) {
          !(W(P + 4) & 4) && !W(P + 124) && !W(P + 132);
 }
 #include "field.inc"
+#include "fin.inc"
 void prepare(int i, u32 ctrl) {
   if (MAGIC != READY) {
     for (u32 p = 0x8064e000; p < 0x8064e240; p += 4)
@@ -53,12 +54,14 @@ void prepare(int i, u32 ctrl) {
   v->id = id;
   v->tick = FRAME;
   unsigned act = ACT & 511;
-  if (id == 11 && (act == 0x20 || act == 0x21) && (H(ctrl + 16) & 0x2000) &&
+  if ((id == 11 || id == SWIMMER) && (act == 0x20 || act == 0x21) && (H(ctrl + 16) & 0x2000) &&
       (H(ctrl + 18) & 0x8000) && !W(P + 124) && !W(P + 132)) {
     ((int (*)(u32, u32, u32))0x80252cf4)(P, 0x01000883, 0);
     H(ctrl + 18) &= ~0x8000;
   }
   field(i, ctrl, v);
+  if (id == SWIMMER)
+    attackReef(i, v);
   if (id != SWIMMER || !swim()) {
     v->sink = v->dive = 0;
     return;
@@ -171,8 +174,9 @@ void finishPose(int i, u32 body) {
     v->timer++;
   v->last = ACT;
   if (v->id == SWIMMER) {
-    int t = act == 0x89 ? v->timer : v->dive;
-    int n = act == 0x89 ? 22 : 12;
+    int slash = ACT == REEF_KICK && FIN(i).kick;
+    int t = slash ? FIN(i).kick - 1 : act == 0x89 ? v->timer : v->dive;
+    int n = slash ? 10 : act == 0x89 ? 22 : 12;
     if (t > 0 && t < n) {
       u16 angle = t * 65536 / n;
       H(body + 26) += angle;
@@ -260,6 +264,8 @@ static void append(u32 dl, int layer) {
 void material(u32 dl, int layer) {
   if (MAGIC == READY && CURRENT && CURRENT <= 4 && layer > 0) {
     volatile View *v = &V(CURRENT - 1);
+    if (v->id == SWIMMER && FIN(CURRENT - 1).age && dl == W(ART + 0x440) && dl)
+      dl = W(ART + 0x444);
     if ((v->flags & 6) && v->body == OBJECT) {
       List l = {CURSOR, END, 2048, 0, v->flags};
       if (l.lo + 80 < l.hi) {
@@ -291,6 +297,47 @@ void nativeGrip(u32 node) {
   if (saved && saved <= 4 && W(node + 28) && W(node + 28) == V(saved - 1).held)
     V(saved - 1).grip = 1;
 }
+// The character callback has returned to the unscaled body transform.
+// Rotate the spinning blade into that local frame, using the cap arena.
+static void blade(int i, u32 body) {
+  volatile Fin *f = &FIN(i);
+  if (!f->age || CURSOR + 512 >= END)
+    return;
+  u16 yaw = H(body + 28);
+  float x = f->x - F(body + 32), z = f->z - F(body + 40);
+  float u = cs(yaw) * x - sn(yaw) * z, w = sn(yaw) * x + cs(yaw) * z;
+  float y = f->y - F(body + 36);
+  // Undo the roll of the parent during the dolphin jump and diving slash.
+  u16 pitch = H(body + 26);
+  float h = cs(pitch) * y + sn(pitch) * w;
+  w = cs(pitch) * w - sn(pitch) * y;
+  static const signed char points[][3] = {
+      {-49,0,-12}, {-20,5,15}, {1,8,21}, {27,4,8}, {44,0,-18},
+      {15,-2,-4}, {-3,-3,1}, {-23,-2,-1}, {0,0,9}};
+  List l = {CURSOR, END, 0, 0, 0};
+  u16 spin = FRAME * 8500 - yaw;
+  for (int j = 0; j < 9; j++) {
+    float a = points[j][0], b = points[j][2];
+    u32 q = CURSOR + j * 16;
+    H(q) = (int)(u + a * cs(spin) + b * sn(spin));
+    H(q + 2) = (int)(h + points[j][1] + a * .25f);
+    H(q + 4) = (int)(w + b * cs(spin) - a * sn(spin));
+    H(q + 6) = 0;
+    W(q + 8) = 0;
+    W(q + 12) = j == 8 ? 0x1465afff : j < 5 ? 0xcaffffff : 0x38ddffff;
+  }
+  u32 start = l.lo = CURSOR + 144;
+  cmd(&l, 0xe7000000, 0);
+  cmd(&l, 0xb6000000, 0x23000);
+  cmd(&l, 0xfcffffff, 0xfffe793c);
+  cmd(&l, 0x04800090, CURSOR);
+  for (int j = 0; j < 8; j++)
+    cmd(&l, 0xbf000000, (80 << 16) | (10 * j << 8) | (10 * ((j + 1) & 7)));
+  cmd(&l, 0xb7000000, 0x22000);
+  cmd(&l, 0xb8000000, 0);
+  CURSOR = l.lo;
+  append(start, 1);
+}
 void character(u32 graph) {
   void (*children)(u32) = (void *)0x8027dea8;
   u32 body = OBJECT;
@@ -313,6 +360,8 @@ void character(u32 graph) {
                               165, 145, 116, 142, 134, 91,  135};
   if (v->id >= sizeof(height))
     return;
+  if (v->id == SWIMMER)
+    blade(i, body);
   if (v->shield && v->id == SWIMMER)
     append(W(0x80648000 + 4 * ((FRAME >> 1) & 3)), 5);
   if (v->flags & 8)

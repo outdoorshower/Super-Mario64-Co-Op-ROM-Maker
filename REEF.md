@@ -1,6 +1,12 @@
 # Reef and shared power-ups
 
-From Peach, tap **Left** on the gray D-pad four times. In multiplayer, characters already in use are skipped. Reef is between the black shirt player and 20Bot. The supplied Zora Link model now uses the existing animation skeleton. This build retains Reef’s three whistle sounds.
+From Peach, tap **Left** on the gray D-pad four times. In multiplayer, characters already in use are skipped. Reef is between the black shirt player and 20Bot. The supplied Zora Link model now uses the existing animation skeleton. A private build can use three reaction samples from a local US Majora’s Mask backup. The original form’s vibrato is not emulated. Without the optional voice file the swimmer whistles.
+
+## Combat
+
+Tap **B** on land to punch. The fin detaches during the punch and curves back toward Reef, striking nearby ordinary enemies. The arm uses an alternate mesh while the fin is away. Only one fin can be in flight. Changing characters or entering water cancels the throw.
+
+From a standstill, hold **Z** and press **A**. At the top of the backflip Reef automatically lunges into a rolling downward kick. Leave room in front of you, especially near ledges.
 
 ![The new model enlarged for inspection](screenshots/reef-fin.png)
 
@@ -24,6 +30,8 @@ The swimming inputs follow [Nintendo’s N64 manual, page 21](https://www.ninten
 
 Follow the [build instructions](MODEL.md#reproducing-the-fourteen-character-build). To use the illustrated model run `python3 reef_upload.py /path/to/reef.zip` after generating the default player and before installing. The converter targets the specific 335-vertex OBJ and PNG texture export by Zerox, with the original folder structure. Only the conversion code is provided. The default swimmer also supports the barrier.
 
+For the optional voice pack run `python3 reef_voice.py /path/to/your-us-backup.z64` before the installer. Remove reef_voice.bin to restore whistles. The extractor reads soundfont zero and refits the four-predictor frames to the smaller instrument tables. The ROM and generated audio stay local.
+
 ## Caps
 
 Metal gives the current model moving silver highlights. Vanish makes the body translucent. Wing adds a pair of white wings near the head. All three follow the game's cap flags independently for each controller. Wings use a height offset for each model and can move away from the head during a deep bend. The original cap timers and game physics still apply.
@@ -42,4 +50,4 @@ Hold **Z** and press **A** as the blue dress player crouches to backflip. For a 
 
 The images are emulator captures. The cap test sets the engine flags directly. It checks display and removal separately from finding and opening the boxes. The bomb test places live enemies in reach and sends B inputs. The water test compares swimmers with the same input in Dire, Dire Docks. Physical Wii testing is still open.
 
-Follow the [fourteen-character build instructions](MODEL.md#reproducing-the-fourteen-character-build). Run `python3 test_tide.py` and `python3 test_motion.py` after compiling.
+Follow the [fourteen-character build instructions](MODEL.md#reproducing-the-fourteen-character-build). Run `python3 test_fin.py` (includes tide tests) and `python3 test_motion.py` after compiling.
