@@ -6,6 +6,7 @@ typedef unsigned char u8;
 #define H(x) (*(volatile u16 *)(x))
 #define B(x) (*(volatile u8 *)(x))
 #define F(x) (*(volatile float *)(x))
+#include "shoulders.h"
 #define P 0x8033b170u
 #define AVATARS 0x80580004u
 #define POOL 0x8033d488u
@@ -294,25 +295,32 @@ static RIDING void recoil(void) {
   F(P + 72) = F(P + 88) = -27 * F(0x80386000u + i);
   F(P + 80) = F(P + 92) = -27 * F(0x80387000u + i);
 }
-static RIDING void strike(void) {
+static RIDING void strike(int lifted) {
+  volatile u32 *hit = lifted ? LIFT.hit : C.hit;
   float sx = F(0x80386000u + (S.yaw >> 4) * 4),
         sz = F(0x80387000u + (S.yaw >> 4) * 4);
   float x = S.x + 36 * sx, y = S.y - 20, z = S.z + 36 * sz;
-  if (C.punch == 10 && (wall(x + 72 * sx, y, z + 72 * sz) ||
-                        wall(x + 115 * sx, y, z + 115 * sz))) {
+  if (lifted) {
+    x = LIFT.x;
+    y = LIFT.y;
+    z = LIFT.z;
+  }
+  if (!lifted && C.punch == 10 &&
+      (wall(x + 72 * sx, y, z + 72 * sz) ||
+       wall(x + 115 * sx, y, z + 115 * sz))) {
     C.rebound = 1;
     sound(0x502c8080, S.riderBody);
   }
   int i = 0;
   for (u32 o = POOL; o < END; o += 0x260, i++) {
     u32 bit = 1u << (i & 31);
-    if ((C.hit[i >> 5] & bit) || !target(o) || W(o + 0x134))
+    if ((hit[i >> 5] & bit) || !target(o) || W(o + 0x134))
       continue;
     float dx = F(o + 160) - x, dz = F(o + 168) - z, h = F(o + 164) - y;
     if (dx * dx + dz * dz > 176 * 176 || h < -155 || h > 148 ||
         wall(x + dx * 0.5f, y, z + dz * 0.5f))
       continue;
-    C.hit[i >> 5] |= bit;
+    hit[i >> 5] |= bit;
     C.punches++;
     W(o + 0x134) = 0xc001;
   }
@@ -345,7 +353,7 @@ static RIDING void riderInput(u32 ctrl, u32 body) {
   if (!A.filled || (!A.phase && !C.hand))
     C.waiting = 0;
   if (C.punch >= 7 && C.punch <= 10 && C.side)
-    strike();
+    strike(0);
 }
 
 static void shoot(u32 body, float x, float y, float z, u16 yaw) {
@@ -444,7 +452,7 @@ static void lash(float x, float y, float z) {
   }
 }
 void yoshiInput(u32 ctrl, u32 body, int slot) {
-  if (B(AVATARS + slot) != 3 || W(0x80570ffc) != 0x594f5348)
+  if (ON_TOP(slot) || B(AVATARS + slot) != 3 || W(0x80570ffc) != 0x594f5348)
     return;
   if (A.ready != TAG) {
     for (int i = 0; i < 0x9a0; i += 4)
@@ -612,7 +620,9 @@ static void snapshot(u32 body, int slot) {
 // Either player may run last. Apply the same Z-X-Y transform as the renderer
 // after both the native body sync and Yoshi's flip, spin or landing pose.
 // Keep a stable upright physics anchor for the camera and jump-off controls.
+static RIDING void shoulderSync(int slot);
 void alignSeat(int slot) {
+  shoulderSync(slot);
   if (!S.valid || !S.passenger ||
       (slot != S.mount && slot + 1 != S.passenger))
     return;
@@ -679,7 +689,11 @@ static void luigiTwirl(int slot) {
 
 extern void playHoop(int, u32, int, int);
 extern void moves(int slot, u32 ctrl);
+#include "shoulders.inc"
 RIDING int rideAction(u32 ctrl, u32 body, int slot) {
+  int lifted = shoulderTurn(slot, ctrl, body);
+  if (lifted)
+    return lifted == 1 ? 0 : safeAction();
   if (!S.valid || S.passenger != slot + 1) {
     playHoop(slot, ctrl, 0, 0);
     moves(slot, ctrl);
@@ -692,7 +706,7 @@ RIDING int rideAction(u32 ctrl, u32 body, int slot) {
     return result;
   }
 
-  if (!S.valid)
+  if (!S.valid || (LIFT.passenger && LIFT.carrier==slot))
     return safeAction();
   if (++S.age > 6 || B(AVATARS + S.mount) != 3 || S.area != W(P + 0x90)) {
     S.valid = 0;
@@ -842,6 +856,8 @@ void yoshiPose(u32 obj, u32 info) {
 
 // 1..12 for jabs, 13..24 for the other arm, 25 for holding an enemy.
 RIDING int riderPose(u32 body) {
+  if (LIFT.passenger && LIFT.seated && LIFT.body == body)
+    return LIFT.punch ? LIFT.punch + (LIFT.side ? 0 : 12) : 0;
   if (!S.valid || !S.passenger || C.owner != body || S.riderBody != body)
     return 0;
   if (mine(C.hand))

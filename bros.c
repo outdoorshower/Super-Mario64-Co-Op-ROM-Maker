@@ -5,6 +5,7 @@ typedef unsigned char u8;
 #define H(x) (*(volatile u16 *)(x))
 #define B(x) (*(volatile u8 *)(x))
 #define F(x) (*(volatile float *)(x))
+#include "shoulders.h"
 #define P 0x8033b170u
 #define AV 0x80580004u
 #define META(i) (0x805a8000u + 0x1000 * (i))
@@ -415,7 +416,16 @@ void extras(u32 obj, int i) {
   W(a) = obj;
   int id = B(AV + i);
   PHASE++;
+  if (ON_TOP(i)) {
+    // Stop special movement left over from a glide, jet or spin dash.
+    H(a + 46) = H(a + 48) = 0;
+    DASH = CHARGE = BALL = 0;
+  }
   int pose = riderPose(obj);
+  if (ON_TOP(i) && id == 3) {
+    style(obj, a, id);
+    return;
+  }
   if (id == 9) {
     if (!pose)
       flightPose(a, obj);
@@ -638,3 +648,53 @@ __asm__(".set noreorder\n"
         "jr $8\n"
         "move $2,$zero\n.set reorder\n");
 #include "flight.inc"
+
+// Layer the seated legs last so swings and held projectiles keep their
+// existing upper-body channels. Do not copy an already private pose.
+void shoulderPose(u32 obj, int i) {
+  if (!LIFT.passenger || !LIFT.seated)
+    return;
+  if (LIFT.carrier == i && LIFT.obj == obj) {
+    // Brace the upper body while the legs and arms run their normal cycles.
+    // Avoid letting a somersault or a hard turn pass through the rider.
+    u32 a = META(i);
+    u32 v = W(obj + 60) == a + 256 ? a + 768 : frame(obj, a);
+    if (!v)
+      return;
+    H(v) = H(v + 4) = 0;
+    H(v + 2) = 164;
+    ROT(0, 0) = ROT(0, 2) = ROT(1, 0) = ROT(1, 1) = 0;
+    ROT(0, 1) = 16383;
+    ROT(1, 2) = 16600;
+    ROT(2, 0) = ROT(2, 1) = 0;
+    ROT(2, 2) = 2100;
+    ROT(3, 0) = (short)ROT(3, 0) / 3;
+    ROT(3, 1) = (short)ROT(3, 1) / 3;
+    ROT(3, 2) = -1600;
+    H(obj + 26) = H(obj + 30) = 0;
+    H(obj + 28) = YAW;
+    return;
+  }
+  if (!ON_TOP(i) || LIFT.body != obj)
+    return;
+  int id = B(AV + i);
+  if (id == 9)
+    return; // wheeled base
+  u32 a = META(i);
+  u32 v = W(obj + 60) == a + 256 ? a + 768 : frame(obj, a);
+  if (!v)
+    return;
+  if (id == 3) {
+    F(obj + 48) *= .75f;
+    if (LIFT.punch)
+      H(obj + 26) = powerAt(LIFT.punch) * 470;
+    return;
+  }
+  for (int j = 13; j <= 17; j += 4) {
+    int sign = j == 13 ? 1 : -1;
+    ROT(j, 1) = -sign * 6500;
+    ROT(j, 2) = -24300;
+    ROT(j + 1, 2) = 14400;
+    ROT(j + 2, 2) = -8000;
+  }
+}

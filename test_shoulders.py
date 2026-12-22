@@ -1,0 +1,96 @@
+"""Simulate pickup, rider inputs and safe release in the compiled MIPS code."""
+
+from test_flight import (
+    m,
+    read,
+    write,
+    call,
+    Path,
+    P,
+    ctrl,
+    obj,
+    ray,
+    pool,
+    hook,
+    UC_HOOK_CODE,
+)
+from unicorn.mips_const import UC_MIPS_REG_V0
+import test_flight as harness
+
+m.mem_write(0x5E0000, Path("hoop.bin").read_bytes())
+m.hook_add(UC_HOOK_CODE, hook, begin=0x802509B8, end=0x802509B8)
+g = 0x805E4000
+l = g + 0x900
+who = 0x80580004
+rider = ray + 0x260
+
+
+def turn(slot, body, held=0, press=0):
+    write(P + 136, body)
+    write(ctrl + 16, held, "H")
+    write(ctrl + 18, press, "H")
+    call("shoulderTurn", slot, ctrl, body)
+    return m.reg_read(UC_MIPS_REG_V0)
+
+
+def setup(id):
+    m.mem_write(g & 0x7FFFFF, bytes(4096))
+    m.mem_write(P & 0x7FFFFF, bytes(256))
+    write(P + 174, 0x880, "H")
+    write(P + 12, 0x0C400201)
+    write(P + 108, 1000, "f")
+    write(who - 4, 0x08040201)
+    write(who, (10 << 24) | (id << 16) | 0x0102)
+    write(P + 136, rider)
+    write(P + 60, 85, "f")
+    call("playHoop", 1, ctrl, 0, 0)
+    write(P + 60, 0, "f")
+    write(g, 0)
+
+
+for id in range(13):
+    if id == 10:
+        continue
+    setup(id)
+    assert turn(0, obj, 0x800, 0x800) == 0 and read(l) == 2, id
+    assert turn(1, rider) == 1
+    assert turn(1, rider, 0x4000, 0x4000) == 1
+    assert read(l + 52) == 12
+    for _ in range(16):
+        assert turn(1, rider, 0x4000) == 1
+    assert turn(1, rider) == 1
+    assert read(g) > 0, (id, read(g))
+    assert turn(1, rider, 0x8000, 0x8000) == 2
+    assert read(l) == 0 and read(P + 76, "f") == 48
+setup(2)
+write(P + 108, 200, "f")
+turn(0, obj, 0x800, 0x800)
+assert read(l) == 0
+write(P + 108, 1000, "f")
+harness.barrier = 0
+turn(0, obj, 0x800, 0x800)
+assert read(l) == 0
+harness.barrier = 900
+turn(0, obj, 0x800, 0x800)
+assert turn(1, rider) == 1
+turn(0, obj, 0x800, 0x800)
+assert turn(1, rider) == 2 and not read(l)
+print(
+    "All 12 passengers punched, threw and jumped off. Low ceilings, walls and carrier release passed."
+)
+# The nearest of two eligible teammates wins. A roster reset clears both seats.
+setup(2)
+write(P + 136, ray)
+write(P + 60, 45, "f")
+call("playHoop", 2, ctrl, 0, 0)
+write(P + 60, 0, "f")
+turn(0, obj, 0x800, 0x800)
+assert read(l) == 3
+call("resetHoops")
+assert read(l) == 0
+setup(2)
+turn(0, obj, 0x800, 0x800)
+turn(1, rider)
+write(who, 1, "B")
+assert turn(1, rider) == 0 and not read(l)
+print("Nearest selection, reset and carrier character change passed.")

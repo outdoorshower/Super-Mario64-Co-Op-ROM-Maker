@@ -6,6 +6,7 @@ typedef unsigned char u8;
 #define H(x) (*(volatile u16 *)(x))
 #define B(x) (*(volatile u8 *)(x))
 #define F(x) (*(volatile float *)(x))
+#include "shoulders.h"
 #define P 0x8033b170u
 #define AV 0x80580004u
 #define POOL 0x8033d488u
@@ -58,16 +59,16 @@ static u32 create(int id) {
   u32 obj = effect(BODY, 0x7a);
   if (obj) {
     W(obj + 0x114) = TAG;
-    W(obj + 20) = id == DISC     ? 0x80610e00
-                  : id == FLOWER ? 0x80610e20
-                  : id >= 8      ? ART
-                                 : ART + 32 * id;
+    W(obj + 20) = id == DISC                      ? 0x80610e00
+                  : id == FLOWER                  ? 0x80610e20
+                  : id >= 8 || id == 3 || id == 6 ? ART
+                                                  : ART + 32 * id;
     H(obj + 2) &= ~4;
     scale(obj, 1);
   }
   return obj;
 }
-// Snapshot just the current outfit. Only one seat can charge at once.
+// Flash one outfit at a time even when both seats are occupied.
 static void flash(int color) {
   if (G.flash == (u32)color)
     return;
@@ -315,7 +316,8 @@ void tickHoops(void) {
       continue;
     }
     p->ready = 0;
-    if (p->mounted && p->held >= 15 && !(p->held & 4) && p->id < BALL)
+    if (p->mounted && p->held >= 15 && !(p->held & 4) && p->id < BALL &&
+        p->id != 3 && p->id != 6)
       tint = p->id + 1;
   }
   flash(tint);
@@ -375,7 +377,8 @@ void tickHoops(void) {
       for (int i = 0; i < 4; i++) {
         volatile Player *p = &G.p[i];
         if ((MARK(j) & (1u << i)) || !p->body || p->mounted || i == q->owner ||
-            p->lock || p->push || (G.p[q->owner].mounted && p->id == 3))
+            p->lock || p->push || (G.p[q->owner].mounted == 1 && p->id == 3) ||
+            (ON_TOP(q->owner) && i == LIFT.carrier))
           continue;
         if (near(p->x - q->x, p->y + 72 - q->y, p->z - q->z, 90)) {
           MARK(j) |= 1u << i;
@@ -498,7 +501,7 @@ void playHoop(int i, u32 ctrl, int seat, int occupied) {
     swing(i, ctrl,
           valid && !occupied && ACT != GP && ACT != LAND &&
               (seat || !(ACT & 0x800) || (ACT & 0x1ff) <= 0x8c));
-  if (id == 3 || id == 6 || (!seat && id != BALL))
+  if ((seat != 2 && (id == 3 || id == 6)) || (!seat && id != BALL))
     return;
   if (p->cool)
     p->cool--;
@@ -525,6 +528,12 @@ void playHoop(int i, u32 ctrl, int seat, int occupied) {
   } else {
     if (p->held >= (id == BALL ? 1 : 15) && !p->cool &&
         launch(i, id, H(P + 46), 0)) {
+      if (seat == 2) {
+        LIFT.side = 1;
+        LIFT.punch = 12;
+        for (int k = 0; k < 8; k++)
+          LIFT.hit[k] = ~0u; // Follow through without a second melee hit.
+      }
       p->cool = id == BALL ? 18 : 12;
       if (id == BALL)
         p->pose = 10;
@@ -535,7 +544,7 @@ void playHoop(int i, u32 ctrl, int seat, int occupied) {
   if (id != BALL)
     return;
   p->carrying = !occupied && !p->cool && !W(P + 124) && !W(P + 132) &&
-                !(seat && !p->held && W(0x80594148));
+                !(seat == 1 && !p->held && W(0x80594148));
   if (p->carrying && (ACT == GP || p->held > 10))
     p->pose = 14;
 }
@@ -577,4 +586,25 @@ u32 palmBall(int context, u32 node, float m[4][4]) {
     return W(ART + 32 * BALL + 20);
   }
   return 0;
+}
+
+// G.p contains the most recent world positions for all four controllers.
+int nearbyRider(int slot) {
+  float best = 155 * 155;
+  int found = -1;
+  for (int j = 0; j < 4; j++) {
+    volatile Player *p = &G.p[j];
+    if (j == slot || p->id >= 13 || !p->body || p->area != AREA || p->mounted ||
+        p->id != B(AV + j) || (j && !B(0x80580000 + j)) ||
+        (W(0x80594100) && W(0x80594108) && W(0x80594104) == j))
+      continue;
+    float dx = p->x - F(P + 60), dz = p->z - F(P + 68), dy = p->y - F(P + 64);
+    float d = dx * dx + dz * dz;
+    if (d < best && dy > -85 && dy < 105 &&
+        !wall(F(P + 60) + dx * .5f, F(P + 64) + 65, F(P + 68) + dz * .5f)) {
+      best = d;
+      found = j;
+    }
+  }
+  return found;
 }

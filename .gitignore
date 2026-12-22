@@ -41,3 +41,7 @@
 !/trio_voice.py
 !/test_trio.py
 !/FAMILY.md
+
+!/shoulders.h
+!/shoulders.inc
+!/test_shoulders.py

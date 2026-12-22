@@ -18,6 +18,18 @@ Flowers and discs hit ordinary enemies and can push teammates. They skip the thr
 
 Each figure has a transparent life portrait and three synthesized vocal reactions. The blond player has a lower voice, the woman has a sharper, rougher attack and the girl has the highest pitch. The faces and clothes use simplified geometry. The dresses are rigid and may intersect the legs in deep bends.
 
+## Shoulder rides
+
+As the blond player in the black shirt, stand close to a teammate with room overhead. Tap **Up on the gray D-pad** to lift the nearest available teammate. Tap Up again to set them down, or let the rider press **A** to jump off.
+
+![Mario riding on the blond player's shoulders](screenshots/shoulders.png)
+
+The carrier steers, jumps and can still throw discs. The rider can tap **B** to punch or hold **B** for about half a second and release to shoot. The girl shoots flowers and the basketball player keeps his basketball shot. The robot rests on its base and Yoshi bobs forward to attack.
+
+![Jumping with a teammate](screenshots/shoulder-jump.png)
+
+Yoshi can carry a separate teammate at the same time. Each carrier holds one rider. Low ceilings, controller changes and area transitions can end a ride.
+
 ## Detail views
 
 These three emulator captures enlarge the figures to twice their gameplay scale for inspection.

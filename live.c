@@ -5,6 +5,7 @@ typedef unsigned char u8;
 #define W(x) (*(volatile u32 *)(x))
 #define H(x) (*(volatile u16 *)(x))
 #define B(x) (*(volatile u8 *)(x))
+#include "shoulders.h"
 #define P 0x8033b170u
 #define Q 0x807ff100u
 #define PAD 0x8033af90u
@@ -176,7 +177,7 @@ static void layout(u8 mask) {
   DUAL = bits[1] != 0;
 }
 static void choose(int i, u32 buttons) {
-  if (W(0x80594100) && W(0x80594108) == i + 1)
+  if (ON_TOP(i) || (W(0x80594100) && W(0x80594108) == i + 1))
     return; // A dismounts before a passenger can change character.
   if (!(buttons & 0x300))
     return;
@@ -231,7 +232,7 @@ static void pose(u32 obj, int i, u32 ctrl) {
   copy(info + 40, obj + 44, 12);
   W(obj + 20) = YG;
   u32 act = W(P + 12);
-  int air = act & 0x800;
+  int air = (act & 0x800) && !ON_TOP(i);
   // A noisy stick must not make a stationary character march in place.
   int moving = (act == 0x04000440 || act == 0x04008448) &&
                (F(P + 84) > 1 || F(P + 84) < -1);
@@ -289,10 +290,12 @@ static void pose(u32 obj, int i, u32 ctrl) {
   W(obj + 0x48) = 0;
 }
 
+extern void shoulderPose(u32,int);
 extern void alignSeat(int slot);
 static void after(u32 obj, int i, u32 ctrl) {
   pose(obj, i, ctrl);
   extras(obj, i);
+  shoulderPose(obj,i);
   alignSeat(i);
 }
 
@@ -307,6 +310,7 @@ void poll(void) {
     W(state(2) + 0x88) = W(state(3) + 0x88) = 0;
     W(0x8050f000) = W(0x8052f000) = 0;
     YOK = 0;
+    LIFT.passenger = 0;
     for (u32 a = 0x80594000; a < 0x80594200; a += 4)
       W(a) = 0;
     ((void (*)(u32, u32, u32))0x80278504)(0x80590000, 0xa00000, 0xa04000);
