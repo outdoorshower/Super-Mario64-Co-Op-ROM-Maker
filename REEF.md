@@ -1,6 +1,6 @@
 # Reef and shared power-ups
 
-From Peach, tap **Left** on the gray D-pad four times. In multiplayer, characters already in use are skipped. Reef is between the black shirt player and 20Bot. The supplied Zora Link model now uses the existing animation skeleton. A private build can use three reaction samples from a local US Majora’s Mask backup. The original form’s vibrato is not emulated. Without the optional voice file the swimmer whistles.
+From Peach, tap **Left** on the gray D-pad five times. In multiplayer, characters already in use are skipped. Reef is between Aquaman and 20Bot. The supplied Zora Link model now uses the existing animation skeleton. A private build can use three reaction samples from a local US Majora’s Mask backup. The original form’s vibrato is not emulated. Without the optional voice file the swimmer whistles.
 
 ## Combat
 
@@ -14,7 +14,7 @@ From a standstill, hold **Z** and press **A**. At the top of the backflip Reef a
 
 | Input | Effect |
 | --- | --- |
-| B at the surface | Sink. Press A to swim again. |
+| Z at the surface | Sink. Press A to swim again. |
 | Hold A in water | Roll forward and accelerate. Release A to resume ordinary swimming. |
 | Left or right | Steer while swimming. |
 | Stick forward or back | Dive or climb. Pull back near the surface at speed for a dolphin jump if there is room above. |
@@ -28,7 +28,7 @@ The swimming inputs follow [Nintendo’s N64 manual, page 21](https://www.ninten
 
 ## Building with a local model
 
-Follow the [build instructions](MODEL.md#reproducing-the-fourteen-character-build). To use the illustrated model run `python3 reef_upload.py /path/to/reef.zip` after generating the default player and before installing. The converter targets the specific 335-vertex OBJ and PNG texture export by Zerox, with the original folder structure. Only the conversion code is provided. The default swimmer also supports the barrier.
+Follow the [build instructions](MODEL.md#reproducing-the-fifteen-character-build). To use the illustrated model run `python3 reef_upload.py /path/to/reef.zip` after generating the default player and before installing. The converter targets the specific 335-vertex OBJ and PNG texture export by Zerox, with the original folder structure. Only the conversion code is provided. The default swimmer also supports the barrier.
 
 For the optional voice pack run `python3 reef_voice.py /path/to/your-us-backup.z64` before the installer. Remove reef_voice.bin to restore whistles. The extractor reads soundfont zero and refits the four-predictor frames to the smaller instrument tables. The ROM and generated audio stay local.
 
@@ -50,4 +50,4 @@ Hold **Z** and press **A** as the blue dress player crouches to backflip. For a 
 
 The images are emulator captures. The cap test sets the engine flags directly. It checks display and removal separately from finding and opening the boxes. The bomb test places live enemies in reach and sends B inputs. The water test compares swimmers with the same input in Dire, Dire Docks. Physical Wii testing is still open.
 
-Follow the [fourteen-character build instructions](MODEL.md#reproducing-the-fourteen-character-build). Run `python3 test_fin.py` (includes tide tests) and `python3 test_motion.py` after compiling.
+Follow the [fifteen-character build instructions](MODEL.md#reproducing-the-fifteen-character-build). Run `python3 test_fin.py` (includes tide tests) and `python3 test_motion.py` after compiling.

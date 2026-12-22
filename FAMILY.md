@@ -54,7 +54,7 @@ These three earlier emulator captures enlarge the figures to twice their gamepla
 
 ## Building locally
 
-Use the [build steps](MODEL.md#reproducing-the-fourteen-character-build). The argument to `trio.py` is a directory containing these sets of binary STL parts from the individual prints. The combined statue cannot substitute for the separate colors.
+Use the [build steps](MODEL.md#reproducing-the-fifteen-character-build). The argument to `trio.py` is a directory containing these sets of binary STL parts from the individual prints. The combined statue cannot substitute for the separate colors.
 
 | Directory | Parts |
 | --- | --- |

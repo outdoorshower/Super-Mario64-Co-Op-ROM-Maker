@@ -99,8 +99,8 @@ for i in range(4):
     write(P + 136, obj)
     write(P + 12, 0x380022C0)
     write(P + 64, -80, "f")
-    write(ctrl + 16, 0x4000, "H")
-    write(ctrl + 18, 0x4000, "H")
+    write(ctrl + 16, 0x2000, "H")
+    write(ctrl + 18, 0x2000, "H")
     call("prepare", i, ctrl)
     call("swimStep", dst, P + 72)
     assert read(dst + 4, "f") == -24

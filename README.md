@@ -1,5 +1,7 @@
 # Super Mario64 Co-Op ROM Maker!
 
+[Aquaman, underwater attacks and carrying](WATER.md)
+
 [Reef, shared cap effects and carrying objects](REEF.md)
 
 [Three new playable miniatures and controls](FAMILY.md)

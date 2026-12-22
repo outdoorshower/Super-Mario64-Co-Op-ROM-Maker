@@ -122,10 +122,12 @@ static void getYoshi(void) {
 }
 // Snapshot every outgoing player before moving survivors to lower HUD slots.
 extern void resetPickup(void);
-static void layout(u8 mask) {
+static void __attribute__((section(".selector"),noinline)) layout(u8 mask) {
   resetPickup(); // Ignore an in-flight tongue when ports change.
   W(0x80594100) = 0; // Drop the passenger before controller slots move.
-  u8 bits[4], ids[4], used = 0, rest = mask;
+  u8 bits[4], ids[4], rest = mask;
+  u32 used=0;
+  for (u32 p=0x8064e600;p<0x8064e700;p+=4) W(p)=0;
   for (int i = 0; i < 4; i++) {
     bits[i] = first(rest);
     rest ^= bits[i];
@@ -177,20 +179,20 @@ static void layout(u8 mask) {
   DUAL = bits[1] != 0;
 }
 static void __attribute__((section(".selector"),noinline)) choose(int i, u32 buttons) {
-  if (ON_TOP(i) || (W(0x80594100) && W(0x80594108) == i + 1))
+  if (W(0x8064e614u+64*i) || ON_TOP(i) || (W(0x80594100) && W(0x80594108) == i + 1))
     return; // A dismounts before a passenger can change character.
   if (!(buttons & 0x300))
     return;
-  int id = B(SLOTS + 4 + i), n = YOK == VALID ? (B(0x805a45ff) ? 14 : 6) : 3;
+  int id = B(SLOTS + 4 + i), n = YOK == VALID ? (B(0x805a45ff) ? 15 : 6) : 3;
   for (int k = 0; k < n; k++) {
-    // Place Reef between the robot and the three family miniatures.
-    if(n==14) id=id==13?10:id>=10?id+1:id;
+    // Place both swimmers between the robot and the family.
+    if(n==15) id=id>=13?id-3:id>=10?id+2:id;
     id += buttons & 0x100 ? 1 : -1;
     if (id == n)
       id = 0;
     if (id < 0)
       id = n - 1;
-    if(n==14) id=id==10?13:id>10?id-1:id;
+    if(n==15) id=id>=12?id-2:id>=10?id+3:id;
     int ok = 1;
     for (int j = 0; j < 4; j++)
       if (j != i && (j == 0 || B(SLOTS + j)) && B(SLOTS + 4 + j) == id)

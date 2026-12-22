@@ -7,6 +7,7 @@ typedef unsigned char u8;
 #define B(x) (*(volatile u8 *)(x))
 #define F(x) (*(volatile float *)(x))
 #include "shoulders.h"
+#include "water.h"
 #define P 0x8033b170u
 #define AV 0x80580004u
 #define POOL 0x8033d488u
@@ -59,7 +60,7 @@ static u32 create(int id) {
   u32 obj = effect(BODY, 0x7a);
   if (obj) {
     W(obj + 0x114) = TAG;
-    W(obj + 20) = id == DISC                      ? 0x80610e00
+    W(obj + 20) = id >= 13 ? 0x8063d000 : id == DISC                      ? 0x80610e00
                   : id == FLOWER                  ? 0x80610e20
                   : id >= 8 || id == 3 || id == 6 ? ART
                                                   : ART + 32 * id;
@@ -173,6 +174,13 @@ static int launch(int slot, int id, u16 yaw, int slam) {
       q->life = slam ? 23 : id == DISC ? 48 : 25;
       q->y = F(P + 64) + (slam ? 35 : id == DISC ? 94 : 65);
       q->dy = slam ? 14 : 0;
+    }
+    if (id >= 13) {
+      q->life = 30;
+      q->y = F(P+64)+55;
+      q->dx = 58*s;
+      q->dz = 58*c;
+      q->dy = sn(H(P+44))*42;
     }
     position(o, q->x, q->y, q->z);
     H(o + 28) = yaw;
@@ -349,7 +357,7 @@ void tickHoops(void) {
     q->x += q->dx;
     q->z += q->dz;
     q->y += q->dy;
-    if (j < 12 || j >= 18)
+    if (q->id < 13 && (j < 12 || j >= 18))
       q->dy -= 2.7f;
     reflect(q);
     u32 floor = 0;
@@ -373,11 +381,11 @@ void tickHoops(void) {
     if (q->life < 7)
       scale(o, q->life * .15f);
     alive |= 1 << j;
-    if (q->id == BALL || !q->id || j >= 12)
+    if (q->id == BALL || !q->id || j >= 12 || q->id >= 13)
       for (int i = 0; i < 4; i++) {
         volatile Player *p = &G.p[i];
         if ((MARK(j) & (1u << i)) || !p->body || p->mounted || i == q->owner ||
-            p->lock || p->push || (G.p[q->owner].mounted == 1 && p->id == 3) ||
+            p->lock || p->push || WATER(q->owner).carrier == i+1 || (G.p[q->owner].mounted == 1 && p->id == 3) ||
             (ON_TOP(q->owner) && i == LIFT.carrier))
           continue;
         if (near(p->x - q->x, p->y + 72 - q->y, p->z - q->z, 90)) {
@@ -431,6 +439,9 @@ int hoopPose(int i) {
 void playHoop(int i, u32 ctrl, int seat, int occupied) {
   volatile Player *p = &G.p[i];
   int id = B(AV + i);
+  int wet = WATER(i).wet && WATER(i).body == BODY && (ACT & 0x2000);
+  int tap = wet ? WATER(i).tap : H(ctrl+18)&0x4000;
+  if (wet && WATER(i).carrier) seat = 3;
   if (p->body != BODY || p->area != AREA || p->id != id || p->mounted != seat) {
     G.punches[i] = 0;
     p->carrying = p->held = p->cool = p->pose = p->push = p->lock = p->last = 0;
@@ -444,14 +455,18 @@ void playHoop(int i, u32 ctrl, int seat, int occupied) {
   p->y = F(P + 64);
   p->z = F(P + 68);
   int valid =
-      ACT && ((ACT & 0x1c0) < 0xc0 || ACT == 0x00800380 || ACT == 0x00800457) &&
+      ACT && (wet || (ACT & 0x1c0) < 0xc0 || ACT == 0x00800380 || ACT == 0x00800457) &&
       !W(P + 124) && !W(P + 132) && H(P + 174) >= 0x100;
   if (p->lock)
     p->lock--;
   if (p->push) {
     u16 a = p->push - 1;
     p->push = 0;
-    if (valid && !seat && ACT != GP && ACT != LAND) {
+    if (wet && !seat) {
+      W(0x8064e034u+64*i)=W(0x8032d5d4u);
+      W(0x8064e038u+64*i)=a;
+      p->lock=16;
+    } else if (valid && !seat && ACT != GP && ACT != LAND) {
       ((int (*)(u32, u32, u32))0x80252cf4)(P, 0x0100088c, 0);
       H(P + 46) = a;
       F(P + 84) = 30;
@@ -460,6 +475,14 @@ void playHoop(int i, u32 ctrl, int seat, int occupied) {
       F(P + 80) = F(P + 92) = 30 * cs(a);
       p->lock = 20;
     }
+  }
+  if (wet && id >= 13) {
+    if (p->cool) p->cool--;
+    if (tap && !p->cool && launch(i,id,H(P+46),0)) {
+      sound(0x04378081,BODY);
+      p->cool=8;
+    }
+    return;
   }
   if (id == DISC || id == FLOWER) {
     if (p->cool)
@@ -476,7 +499,7 @@ void playHoop(int i, u32 ctrl, int seat, int occupied) {
     }
     int punch = ACT == 0x00800380 || ACT == 0x00800457;
     u32 stage = punch ? 1 + (W(P + 28) & 255) : 0;
-    int pressed = H(ctrl + 18) & 0x4000;
+    int pressed = tap;
     if (id == DISC) {
       if (valid && !occupied && (H(ctrl + 16) & 0x4000)) {
         if (p->held < 12)
@@ -523,7 +546,7 @@ void playHoop(int i, u32 ctrl, int seat, int occupied) {
   if (!valid || occupied || ACT == GP || ACT == LAND) {
     p->held = 0;
   } else if (H(ctrl + 16) & 0x4000) {
-    if (p->held || (H(ctrl + 18) & 0x4000))
+    if (p->held || tap)
       p->held = (p->held == 63 ? 32 : p->held + 1);
   } else {
     if (p->held >= (id == BALL ? 1 : 15) && !p->cool &&
@@ -594,7 +617,7 @@ int nearbyRider(int slot) {
   int found = -1;
   for (int j = 0; j < 4; j++) {
     volatile Player *p = &G.p[j];
-    if (j == slot || p->id >= 14 || !p->body || p->area != AREA || p->mounted ||
+    if (j == slot || p->id >= 15 || !p->body || p->area != AREA || p->mounted ||
         p->id != B(AV + j) || (j && !B(0x80580000 + j)) ||
         (W(0x80594100) && W(0x80594108) && W(0x80594104) == j))
       continue;

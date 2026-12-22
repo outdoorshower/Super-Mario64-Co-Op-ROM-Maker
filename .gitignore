@@ -58,3 +58,8 @@
 !/reef_voice.py
 !/fin.inc
 !/test_fin.py
+!/water.h
+!/water.inc
+!/test_water.py
+!/aqua.py
+!/WATER.md

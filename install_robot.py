@@ -1,4 +1,4 @@
-"""Build the fourteen-character roster from the fitted base and local assets."""
+"""Build the fifteen-character roster from the fitted base and local assets."""
 
 from pathlib import Path
 import struct, hashlib, sys
@@ -29,6 +29,7 @@ assert not any(d[0xAA0000:0xAAF000])
 copy("robot", 0xAA0000, 0xF000)
 copy("ice", 0xAA0400, 0x1C00)
 put(0xAA00A0, 0x0A000000, 0x0A000000)
+assert not any(Path("live.bin").read_bytes()[0x1000:0x1018]), "poll overlaps controller mailbox"
 copy("live", 0x974000, 0x2E00)
 put(0x975000, 0x4A324750, 0, 0, 0)
 copy("attack", 0xA00000, 0x3000)
@@ -83,16 +84,21 @@ put(
     0x610C00,
     0x02010000,
     0x650000,
+    0x02010000,
+    0x62D000,
     0x05000000,
     0x03000000,
 )
 assert not any(d[0xAB0000:0xAE0000])
-copy("trio", 0xAB0000, 0x2E000)
+copy("trio", 0xAB0000, 0x1D000)
+copy("aqua", 0xACD000, 0x10000)
+copy("bolts", 0xADD000, 0x1000)
 import trio_voice
 
 trio_voice.install(d)
 import servo
 servo.install(d)
+d[0xADE280:0xADE2C0] = d[0xADE000:0xADE040]
 if Path("reef_voice.bin").exists():
     import reef_voice
     reef_voice.install(d, Path("reef_voice.bin").read_bytes())

@@ -6,6 +6,7 @@ typedef unsigned char u8;
 #define B(x) (*(volatile u8 *)(x))
 #define F(x) (*(volatile float *)(x))
 #include "shoulders.h"
+#include "water.h"
 #define P 0x8033b170u
 #define AV 0x80580004u
 #define META(i) (0x805a8000u + 0x1000 * (i))
@@ -18,8 +19,8 @@ u32 icon(u8 id) {
   static const u32 icons[] = {0x02007000, 0x02007200, 0x02018a10, 0x807e7200,
                               0x805a4000, 0x805a4200, 0x805a4600, 0x805a4800,
                               0x805a6a00, 0x80571200, 0x80610000, 0x80610200,
-                              0x80610400,0x80650200};
-  return icons[id < 14 ? id : 0];
+                              0x80610400,0x80650200,0x8062d200};
+  return icons[id < 15 ? id : 0];
 }
 static int model(u32 graph, int i) {
   u8 id = B(AV + i);
@@ -422,6 +423,21 @@ void extras(u32 obj, int i) {
     DASH = CHARGE = BALL = 0;
   }
   int pose = riderPose(obj);
+  if (WATER(i).wet && (ACT & 0x2000)) {
+    if (WATER(i).punch) pose=WATER(i).punch;
+    if (id != 9 && id != 3 && (pose || WATER(i).rider)) {
+      u32 v=frame(obj,a);
+      if (v && WATER(i).rider) {
+        for (int j=5;j<=9;j+=4) {
+          ROT(j,0)=0;
+          ROT(j,1)=j==5?2400:-2400;
+          ROT(j,2)=-16384;
+          ROT(j+1,2)=800;
+        }
+      } else if (v) mountedStrike(v,pose,id==5);
+      return;
+    }
+  }
   if (ON_TOP(i) && id == 3) {
     style(obj, a, id);
     return;

@@ -37,9 +37,11 @@ static int swim(void) {
 }
 #include "field.inc"
 #include "fin.inc"
+#include "water.h"
+#include "water.inc"
 void prepare(int i, u32 ctrl) {
   if (MAGIC != READY) {
-    for (u32 p = 0x8064e000; p < 0x8064e240; p += 4)
+    for (u32 p = 0x8064e000; p < 0x8064e700; p += 4)
       W(p) = 0;
     MAGIC = READY;
   }
@@ -59,6 +61,7 @@ void prepare(int i, u32 ctrl) {
     ((int (*)(u32, u32, u32))0x80252cf4)(P, 0x01000883, 0);
     H(ctrl + 18) &= ~0x8000;
   }
+  waterInput(i,ctrl,v);
   field(i, ctrl, v);
   if (id == SWIMMER)
     attackReef(i, v);
@@ -66,9 +69,9 @@ void prepare(int i, u32 ctrl) {
     v->sink = v->dive = 0;
     return;
   }
-  if (H(ctrl + 18) & 0x4000 && F(P + 64) >= (short)H(P + 118) - 110) {
+  if (H(ctrl + 18) & 0x2000 && F(P + 64) >= (short)H(P + 118) - 110) {
     v->sink = 1;
-    H(ctrl + 18) &= ~0x4000;
+    H(ctrl + 18) &= ~0x2000;
   }
   if (!(H(ctrl + 16) & 0x8000)) {
     v->dive = 0;
@@ -98,6 +101,7 @@ void swimStep(u32 out, u32 velocity) {
   volatile View *v = &V(SLOT);
   if (v->body != W(P + 136) || !swim())
     return;
+  if (tow(SLOT,out)) return;
   if (v->pushed && FRAME - v->pushed < 8) {
     float speed = (8 - (FRAME - v->pushed)) * 4;
     F(out) = speed * sn(v->wave);
@@ -106,6 +110,15 @@ void swimStep(u32 out, u32 velocity) {
   }
   if (v->id == SWIMMER && v->sink) {
     F(out + 4) = -24;
+    return;
+  }
+  if (v->id == AQUA && WATER(SLOT).boost) {
+    int tilt=(short)H(W(P+156)+2);
+    float up = tilt > 72 ? -42 : tilt < -72 ? 42 : -tilt*.58f;
+    float speed = 59 - up*up*.012f;
+    F(out)=speed*sn(H(P+46));
+    F(out+4)=up;
+    F(out+8)=speed*cs(H(P+46));
     return;
   }
   if (v->id != SWIMMER || !v->dive)
@@ -357,7 +370,7 @@ void character(u32 graph) {
   children(graph);
   CURRENT = 0;
   static const u8 height[] = {140, 150, 132, 142, 130, 165, 128,
-                              165, 145, 116, 142, 134, 91,  135};
+                              165, 145, 116, 142, 134, 91,  135, 156};
   if (v->id >= sizeof(height))
     return;
   if (v->id == SWIMMER)
@@ -365,7 +378,7 @@ void character(u32 graph) {
   if (v->shield && v->id == SWIMMER)
     append(W(0x80648000 + 4 * ((FRAME >> 1) & 3)), 5);
   if (v->flags & 8)
-    append(W(ART + 0x400 + v->id * 4), 1);
+    append(W(ART + 0x400 + (v->id == AQUA ? 5 : v->id) * 4), 1);
   u32 held = v->held;
   if (!v->grip && held >= 0x8033d488u && held < 0x80360e88u && !(held & 3) &&
       H(held + 0x74) & 1 && W(held + 20) && W(body + 80)) {
