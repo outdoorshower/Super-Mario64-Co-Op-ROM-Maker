@@ -143,8 +143,8 @@ static FLY void flightInput(u32 a, u32 ctrl, int id) {
       speed = 0;
     YAW = DIR;
     drive(id == 9 ? speed * .65f : speed);
-    VY = climb ? (stick > 12    ? (id == 9 ? 10 : 16)
-                  : stick < -12 ? (id == 9 ? -7 : -11)
+    VY = climb ? (stick > 12    ? (id == 9 ? 15 : 24)
+                  : stick < -12 ? (id == 9 ? -11 : -16)
                                 : 0)
                : 0;
     // The native freefall step still owns floor, wall and ceiling tests.

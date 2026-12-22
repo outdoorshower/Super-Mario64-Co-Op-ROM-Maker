@@ -106,9 +106,11 @@ write(P + 32, 24, "f")
 step(stick=65)
 assert read(P + 76, "f") == 0 and read(P + 84, "f") == 24
 step(0x4000, 0x4000, 70)
-assert read(P + 76, "f") == 16
+assert read(P + 76, "f") == 24
 step(0x4000, 0, -70)
-assert read(P + 76, "f") == -11
+assert read(P + 76, "f") == -16
+step(0x4000, 0, 0)
+assert read(P + 76, "f") == 0
 step(0x2000, 0x2000)
 assert read(P + 12) == 0x008008A9
 write(a + 32, read(P + 12))
@@ -216,9 +218,11 @@ assert read(ray + 20) == 0x80571040
 for _ in range(10):
     step()
 step(0x4000, 0, 72)
-assert read(P + 76, "f") == 10
+assert read(P + 76, "f") == 15
 step(0x4000, 0, -72)
-assert read(P + 76, "f") == -7
+assert read(P + 76, "f") == -11
+step(0x4000, 0, 0)
+assert read(P + 76, "f") == 0
 step(0x2000, 0x2000)
 step()
 step()

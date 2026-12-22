@@ -13,7 +13,7 @@ From solo Peach, tap **D-pad left once for 20Bot** or **twice for the hero**. Oc
 | Jump, then press B | Fly with blue exhaust | Fly |
 | Release the stick and B | Hover | Hover |
 | Stick alone | Steer at 65% speed | Steer at normal flight speed |
-| Hold B and steer up or down | Climb or descend slowly | Climb or descend |
+| Hold B and steer up or down | Climb 15 or descend 11 units per tick | Climb 24 or descend 16 units per tick |
 | Z in flight | Ground pound | Ground pound with a shockwave |
 
 ![Blue exhaust in flight](screenshots/jet.png)
