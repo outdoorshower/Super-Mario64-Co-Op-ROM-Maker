@@ -32,18 +32,18 @@ for i,id in enumerate((4,10,11,12)):
             write(ray+0x114,0)
             count=read(g)
             step(0x4000)
-            assert read(g)==count+1 and not read(ctrl+18,"H")&0x4000
+            assert read(g)==count+(id!=4) and not read(ctrl+18,"H")&0x4000
             assert read(ctrl+16,"H")&0x4000
             if id==4:
                 item=read(ray+20)
-                assert item in range(art+64,art+192,32) and (not items or item!=items[-1])
+                assert item in range(0x80581140,0x805811a0,32)
                 items.append(item)
             else:
                 assert read(ray+20)=={10:0x80610e00,11:0x805e5000,12:0x80610e20}[id]
             step(held=0x4000)
-            assert read(g)==count+1
+            assert read(g)==count+(id!=4)
     if id==4:
-        assert len(set(items))==4
+        assert len(set(items))==3
         continue
     write(ctrl+12,64,"f")
     for n in range(14):step(held=0x8000)
@@ -54,7 +54,7 @@ for i,id in enumerate((4,10,11,12)):
     assert read(P+76,"f")==-26
     step(0x800)
     assert read(ride+28,"B")==0
-print("Instant shots, nonrepeating snack set, plane climb, cruise, descent and dismount passed.")
+print("Instant shots, three random kart items, plane climb, cruise, descent and dismount passed.")
 # Both seats shoot on a tap, while modified B remains a dedicated release.
 from test_shoulders import setup,turn,rider,l
 setup(12)

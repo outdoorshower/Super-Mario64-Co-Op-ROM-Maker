@@ -19,6 +19,10 @@ def read(a, fmt="I"):
 
 for name, addr in [
     ("ride", 0x760000),
+    ("live",0x7e4000),
+    ("wintercode",0x719000),
+    ("items",0x58b000),
+    ("armycode",0x7b3000),
     ("silkcode",0x7b0000),
     ("stunt", 0x798000),
     ("ice", 0x571400),

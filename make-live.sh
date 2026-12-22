@@ -6,7 +6,10 @@ clang -target mips-unknown-elf -EB -march=mips3 -mabi=32 -mno-abicalls -G0 -fno-
 clang -target mips-unknown-elf -EB -march=mips3 -mabi=32 -mno-abicalls -G0 -fno-pic -Os -ffreestanding -ffunction-sections -fno-builtin -c tide.c -o tide.o
 clang -target mips-unknown-elf -EB -march=mips3 -mabi=32 -mno-abicalls -G0 -fno-pic -Os -ffreestanding -ffunction-sections -fno-builtin -c ride.c -o ride.o
 clang -target mips-unknown-elf -EB -march=mips3 -mabi=32 -mno-abicalls -G0 -fno-pic -Os -ffreestanding -ffunction-sections -fno-builtin -c silk.c -o silk.o
-mips-linux-gnu-ld -T link.ld -e poll live.o attack.o bros.o hoop.o tide.o ride.o silk.o -o live.elf
+clang -target mips-unknown-elf -EB -march=mips3 -mabi=32 -mno-abicalls -G0 -fno-pic -Os -ffreestanding -ffunction-sections -fno-builtin -c army.c -o army.o
+clang -target mips-unknown-elf -EB -march=mips3 -mabi=32 -mno-abicalls -G0 -fno-pic -Os -ffreestanding -ffunction-sections -fno-builtin -c winter.c -o winter.o
+clang -target mips-unknown-elf -EB -march=mips3 -mabi=32 -mno-abicalls -G0 -fno-pic -Os -ffreestanding -ffunction-sections -fno-builtin -c items.c -o items.o
+mips-linux-gnu-ld -T link.ld -e poll live.o attack.o bros.o hoop.o tide.o ride.o silk.o army.o winter.o items.o -o live.elf
 mips-linux-gnu-objcopy -j .text -j .rodata -O binary live.elf live.bin
 mips-linux-gnu-nm live.elf | awk '$2=="T"{print $3,$1}' > offsets.txt
 mips-linux-gnu-objcopy -j .attack -O binary live.elf attack.bin
@@ -20,3 +23,6 @@ mips-linux-gnu-objcopy -j .ride -O binary live.elf ride.bin
 python3 cruiser.py
 mips-linux-gnu-objcopy -j .stunt -O binary live.elf stunt.bin
 mips-linux-gnu-objcopy -j .silk -O binary live.elf silkcode.bin
+mips-linux-gnu-objcopy -j .army -O binary live.elf armycode.bin
+mips-linux-gnu-objcopy -j .winter -O binary live.elf wintercode.bin
+mips-linux-gnu-objcopy -j .items -O binary live.elf items.bin

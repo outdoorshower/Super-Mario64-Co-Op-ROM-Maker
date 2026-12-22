@@ -133,7 +133,11 @@ static void flash(int color) {
   }
   G.flash = color;
 }
+extern void armyReset(void),armyTick(void),armyInput(int,u32,int,int,int);
 void resetHoops(void) {
+  extern void itemReset(void);itemReset();
+  armyReset();
+  extern void winterReset(void);winterReset();
   flash(0);
   for (int i = 0; i < 32; i++)
     drop(ORB(i)->obj);
@@ -343,6 +347,8 @@ int volley(float x, float y, float z, float dx, float dz) {
 
 extern int melt(float,float,float);
 void tickHoops(void) {
+  extern void itemTick(void);itemTick();
+  armyTick();
   int tint = 0;
   for (int i = 0; i < 4; i++) {
     volatile Player *p = &G.p[i];
@@ -486,6 +492,8 @@ void playHoop(int i, u32 ctrl, int seat, int occupied) {
       !W(P + 124) && !W(P + 132) && H(P + 174) >= 0x100;
   if (p->lock)
     p->lock--;
+  extern int itemProtected(int);
+  if(itemProtected(i))p->push=0;
   if (p->push) {
     u16 a = p->push - 1;
     p->push = 0;
@@ -505,6 +513,12 @@ void playHoop(int i, u32 ctrl, int seat, int occupied) {
   }
   int driving=!seat && vehicle(i,BODY);
   int passenger=seat==2 && ON_TOP(i) && vehicle(SEATED(i).carrier,SEATED(i).obj);
+  extern int itemInput(int,u32,int,int);
+  if(itemInput(i,ctrl,driving&&id<6&&B(GEAR(i)+28)==BIKE,valid&&!occupied&&!wet))return;
+  if(id>=16 && id<20 && !wet){
+    if(valid&&!occupied&&ACT!=GP&&ACT!=LAND)armyInput(i,ctrl,id,driving?B(GEAR(i)+28):0,seat);
+    return;
+  }
   if(!wet && valid && (driving||passenger)){
     p->held=p->cool=0;
     if(tap && launch(i,id,H(P+46),2))sound(0x04378081,BODY);
@@ -655,7 +669,7 @@ int nearbyRider(int slot) {
   int found = -1;
   for (int j = 0; j < 4; j++) {
     volatile Player *p = &G.p[j];
-    if (j == slot || ON_TOP(j) || CARRYING(j) || WATER(j).wet || p->id >= 16 || !p->body || p->area != AREA || p->mounted ||
+    if (j == slot || ON_TOP(j) || CARRYING(j) || WATER(j).wet || p->id >= 26 || !p->body || p->area != AREA || p->mounted ||
         p->id != B(AV + j) || (j && !B(0x80580000 + j)) ||
         (W(0x80594100) && W(0x80594108) && W(0x80594104) == j))
       continue;

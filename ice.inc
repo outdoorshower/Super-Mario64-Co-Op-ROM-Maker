@@ -67,7 +67,7 @@ static ICE void releaseBlock(volatile Block *b, int smash) {
   b->body = 0;
   b->shell = 0;
 }
-static ICE void freeze(u32 o) {
+ICE void freeze(u32 o) {
   for (int i = 0; i < 12; i++) {
     volatile Block *b = &frost.blocks[i];
     if (b->body)

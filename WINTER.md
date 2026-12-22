@@ -1,0 +1,21 @@
+## Water and snow release
+
+D-pad Left and Right cycle groups. Down toggles Luigi and Waluigi, Mario and Wario, the Army squad, or the five snowboarders, skipping occupied members. Other players keep reverse vehicle selection. Up toggles the watercraft in ordinary swimming. Steer with the stick, hold A for throttle and Z for braking. Dismount with Up.
+
+From Peach go left once for Kensuke, twice for Bowser. B gives Bowser a short flame burst. Z+A on the ground triggers a high jump with enemy damage and friendly knockback. The original three snowboarders use A to jump and attack with a randomized spin, flip or corkscrew.
+
+### Build notes
+
+Use the private Army build inputs with fit3 as the first installer argument. Run sh make-live.sh, rebuild army_art.py if needed, then install_robot.py with the fitted base and a fresh output name. bow.py reads the original boss bank directly from that base. It relocates the native geometry, display lists and 44-joint tracks. The playable version uses regular player collision and a subset of boss actions.
+
+Run python3 ../src/winter/art.py from the private winter capture directory. The script reads compressed captures from the owner's Wave Race and 1080° backups. The watercraft uses the low-detail hull, custom trim, steering inertia, banking and buoyancy. The riders use five sampled poses each with gameplay rotations and hit checks. The steering and trick implementations are independent. Keep captures and binaries private.
+
+The per-frame material arena uses eight bounded 64 KiB buffers. Expansion memory from 806e0000 to 8075ffff contains the boss, code at 80719000, state at 8071f000, art at 80720000 and master-list overflow from 8075d000. ROM C30000–CAFFFF is reserved. The character IDs are 20 for Bowser and 21–23 for Kensuke Kimachi, Rob Haywood and Akari Hayami. Future work should retain the emergency graphics links and test at the castle with four players.
+
+## Snowboard Kids and kart items
+
+From the first 1080° rider use Down three times for Slash or four for Nancy. Occupied riders are skipped. A launches an attacking jump. Airborne B repeats the attack. Slash flips and banks in a Banzai Bash variation and Nancy does a double spin for Spinning Star. The poses and timing are custom adaptations. Each trick jump, ground or air B attack, and ground-pound landing rolls Bomb, Freeze Shot, or Parachute. Bomb hits nearby targets, ice blocks enemies or stalls a friend, and parachute launches the target. Teammates drift down.
+
+The six drivers in racing karts use B for a random five-second Star, homing red shell, or Lightning. Red shells seek the nearest active eligible enemy first and another player second. Empty courses allow straight shots. Lightning hits active ordinary enemies and other vulnerable players in the loaded area. Stars protect against items and ordinary contact. Bosses, scenery, sleeping objects and pickups are excluded by the normal combat filter.
+
+Use a big-endian RDRAM capture of the first four-rider US demo race at frame 1680 with the default costume order. Run `python3 kids_art.py demo.ram` in the source directory with NumPy before installing. The converter reads the original joint transforms, vertex buffers, palettes and triangle commands. Keep the dump, converted assets, and built game private.

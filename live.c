@@ -187,28 +187,33 @@ static void __attribute__((section(".selector"),noinline)) layout(u8 mask) {
 static void __attribute__((section(".selector"),noinline)) choose(int i, u32 buttons) {
   if (W(0x8064e614u+64*i) || ON_TOP(i) || (W(0x80594100) && W(0x80594108) == i + 1))
     return; // A dismounts before a passenger can change character.
-  if (!(buttons & 0x300))
-    return;
-  int id = B(SLOTS + 4 + i), n = YOK == VALID ? (B(0x805a45ff) ? 16 : 6) : 3;
-  for (int k = 0; k < n; k++) {
-    // Place both swimmers between the robot and the family.
-    if(n==16&&id<15) id=id>=13?id-3:id>=10?id+2:id;
-    id += buttons & 0x100 ? 1 : -1;
-    if (id == n)
-      id = 0;
-    if (id < 0)
-      id = n - 1;
-    if(n==16&&id<15) id=id>=12?id-2:id>=10?id+3:id;
-    int ok = 1;
-    for (int j = 0; j < 4; j++)
-      if (j != i && (j == 0 || B(SLOTS + j)) && B(SLOTS + 4 + j) == id)
-        ok = 0;
-    if (ok) {
-      B(SLOTS + 4 + i) = id;
-      if (i < 2)
-        B(AV + i) = id;
-      break;
+
+  static const unsigned char order[]={0,1,2,3,6,7,8,9,13,14,10,11,12,15,16,20,21};
+  int old=B(SLOTS+4+i),full=YOK==VALID && B(0x805a45ff);
+  int down=full&&(buttons&0x400);
+  if(!down && !(buttons&0x300))return;
+  int root=old==4?2:old==5?1:old>=21?21:old>=16&&old<20?16:old;
+  int n=full?sizeof(order):YOK==VALID?6:3;
+  int k=0;
+  while(k<n && (full?order[k]:k)!=root)k++;
+  if(!full)k=old;
+  unsigned used=0;
+  for(int j=0;j<4;j++)if(j!=i&&(!j||B(SLOTS+j)))used|=1u<<B(SLOTS+4+j);
+  for(int step=0;step<n;step++){
+    if(!down)k=(k+(buttons&0x100?1:n-1))%n;
+    int a=full?order[k]:k;
+    int size=!full?1:a==1||a==2?2:a==16?4:a==21?5:1;
+    if(down&&size==1)return;
+    for(int j=0;j<size;j++){
+      int off=(j+(down?(size==2?old==a?1:0:old-a+1):0))%size;
+      int id=off&&size==2?6-a:a+off;
+      if(used&(1u<<id))continue;
+      if(down&&W(0x80763f10u+i*64)==old)W(0x80763f10u+i*64)=id;
+      B(SLOTS+4+i)=id;
+      if(i<2)B(AV+i)=id;
+      return;
     }
+    if(down)return;
   }
 }
 extern void unpose(u32 obj, int i);
@@ -304,6 +309,7 @@ static void pose(u32 obj, int i, u32 ctrl) {
 extern void shoulderPose(u32,int);
 extern void alignSeat(int slot);
 extern void prepare(int,u32);
+extern void winterPose(int,u32);
 extern void finishPose(int,u32);
 static void after(u32 obj, int i, u32 ctrl) {
   pose(obj, i, ctrl);
@@ -311,6 +317,8 @@ static void after(u32 obj, int i, u32 ctrl) {
   shoulderPose(obj,i);
   alignSeat(i);
   finishPose(i,obj);
+  winterPose(i,obj);
+  extern void itemPose(int,u32);itemPose(i,obj);
 }
 
 extern void starRing(void);
@@ -334,6 +342,9 @@ void poll(void) {
     ((void (*)(u32, u32, u32))0x80278504)(0x80610000, 0xab0000, 0xae0000);
     ((void (*)(u32,u32,u32))0x80278504)(0x80640000,0xb60000,0xb80000);
     ((void (*)(u32,u32,u32))0x80278504)(0x80760000,0xbb0000,0xc10000);
+    ((void (*)(u32,u32,u32))0x80278504)(0x807c2000,0xc20000,0xc2e000);
+    ((void (*)(u32,u32,u32))0x80278504)(0x806e0000,0xc30000,0xcb0000);
+    ((void (*)(u32,u32,u32))0x80278504)(0x80581000,0xcb0000,0xcbf000);
     B(0x802ac597u) = 1;
   }
   unlock();

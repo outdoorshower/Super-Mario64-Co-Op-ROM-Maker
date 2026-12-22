@@ -7,9 +7,14 @@ for id in range(15):
     reset(id)
     order=([3] if id==6 else [])+[5 if id==14 else 1,2,4,0]
     for mode in order:assert step(2048)[0]==mode
-    for mode in reversed([0]+order[:-1]):assert step(1024)[0]==mode
+    if id in (1,2,4,5):
+        assert step(1024)[0]==0
+    else:
+        for mode in reversed([0]+order[:-1]):assert step(1024)[0]==mode
     assert step(0x2402)[0]==0
-    assert step(1024)[0]==4
+    if id in (1,2,4,5):
+        for mode in (1,2,4):assert step(2048)[0]==mode
+    else:assert step(1024)[0]==4
     write(P+64,400,"f");write(P+108,5000,"f")
     heights=[]
     for j in range(72):

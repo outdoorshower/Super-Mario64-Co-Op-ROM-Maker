@@ -1,4 +1,4 @@
-"""Build the sixteen-character roster from the fitted base and local assets."""
+"""Build the 24-character roster from the fitted base and local assets."""
 
 from pathlib import Path
 import struct, hashlib, sys
@@ -32,7 +32,11 @@ put(0xAA00A0, 0x0A000000, 0x0A000000)
 assert not any(Path("live.bin").read_bytes()[0x1000:0x1018]), "poll overlaps controller mailbox"
 assert not any(d[0xBB0000:0xC10000])
 copy("silk",0xBF0000,0x10000)
-copy("silkcode",0xC00000,0xF000)
+copy("silkcode",0xC00000,0x3000)
+copy("armycode",0xC03000,0x3000)
+copy("armyart",0xC06000,0x9000)
+assert not any(d[0xC20000:0xC2E000])
+copy("army",0xC20000,0xE000)
 copy("ride",0xBB0000,0x3F00)
 copy("cruiser",0xBB4000,0x1C000)
 copy("wing",0xBD0000,0x10000)
@@ -82,7 +86,7 @@ geo = geo[:12] + root + geo[12:0xCC] + grip + geo[0xCC:]
 assert len(geo) <= 512 and not any(d[base + 0x17C : base + len(geo)])
 d[base : base + len(geo)] = geo
 for i in range(2):
-    put(0x1299B0 + 108 * i, 0x0E00000F, fn["select" + str(i + 1)])
+    put(0x1299B0 + 108 * i, 0x0E000019, fn["select" + str(i + 1)])
 put(
     0xA16030,
     0x02010000,
@@ -98,6 +102,11 @@ put(
     0x02010000,
     0x62D000,
     0x02010000, 0x7A0000,
+    0x02010000,0x7C2000,0x02010000,0x7C2200,
+    0x02010000,0x7C2400,0x02010000,0x7C2600,
+    0x02010000,0x718500,0x02010000,0x720300,
+    0x02010000,0x720300,0x02010000,0x720300,
+    0x02010000,0x581080,0x02010000,0x581090,
     0x05000000,
     0x03000000,
 )
@@ -121,6 +130,15 @@ if Path("heavy.bin").exists():
     heavy_voice.install(d)
 import silk_voice
 silk_voice.install(d)
+d[0xADE300:0xADE580]=d[0xADE000:0xADE040]*10
+assert not any(d[0xcb0000:0xcbf000])
+copy("kids",0xcb0000,0xa000)
+copy("items",0xcba000,0x4800)
+import bow
+assert not any(d[0xc30000:0xcb0000])
+bow.install(d)
+copy("wintercode",0xc69000,0x6000)
+copy("winterart",0xc70000,0x3d000)
 for site, name in [
     (0x3674, "poll"),
     (0x57A7C, "step"),
@@ -149,6 +167,7 @@ def hook(site, target, symbol):
     put(off, 0x0C000000 | ((fn[symbol] >> 2) & 0x3FFFFFF))
 
 
+hook(0x8027B92C, 0x80278AB8, "renderLink")
 hook(0x8027D998, 0x8027DEA8, "character")
 hook(0x8027E0B0, 0x8027DA84, "nativeGrip")
 hook(0x80270938, 0x80378800, "swimStep")

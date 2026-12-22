@@ -14,7 +14,9 @@ typedef unsigned char u8;
 #define SWIMMER 13
 #define ART 0x80650000u
 #define ARENA 0x80660000u
-#define MAX 0x20000u
+#define MAX 0x10000u
+extern int winterInput(int,u32,int),jetStep(int,u32);
+extern void winterPose(int,u32),winterDraw(int,u32);
 typedef struct {
   u32 body, flags, held, tick, id, dive, last, timer, draw, grip, bytes, missed;
   u32 shield, pushed, wave, sink;
@@ -65,6 +67,7 @@ void prepare(int i, u32 ctrl) {
     ((int (*)(u32, u32, u32))0x80252cf4)(P, 0x01000883, 0);
     H(ctrl + 18) &= ~0x8000;
   }
+  if(winterInput(i,ctrl,swim())){releaseWater(i);WATER(i).wet=0;return;}
   if (id==SWIMMER && crossing(i,v,ctrl)) {
     v->shield = WATER(i).wet = 0;
     return;
@@ -103,6 +106,7 @@ void swimStep(u32 out, u32 velocity) {
   volatile View *v = &V(SLOT);
   if (v->body != W(P + 136) || !swim())
     return;
+  if(jetStep(SLOT,out))return;
   if (tow(SLOT,out)) return;
   if (v->pushed && FRAME - v->pushed < 8) {
     float speed = (8 - (FRAME - v->pushed)) * 4;
@@ -415,8 +419,10 @@ void character(u32 graph) {
   CURRENT = 0;
   settle(c);
   rideDraw(i,body);
+  winterDraw(i,body);
+  extern void itemDraw(int);itemDraw(i);
   static const u8 height[] = {140, 150, 132, 142, 130, 165, 128,
-                              165, 145, 116, 142, 134, 91,  135, 156,130};
+                              165, 145, 116, 142, 134, 91,  135, 156,130,132,132,132,132,245,140,140,140,114,98};
   if (v->id >= sizeof(height))
     return;
   if (v->id == SWIMMER)
@@ -424,7 +430,7 @@ void character(u32 graph) {
   if (v->shield && v->id == SWIMMER)
     append(W(0x80648000 + 4 * ((FRAME >> 1) & 3)), 5);
   if (v->flags & 8)
-    append(W(ART + 0x400 + (v->id == AQUA ? 5 : v->id) * 4), 1);
+    append(W(ART + 0x400 + (v->id == AQUA || v->id>=16 ? 5 : v->id) * 4), 1);
   u32 held = v->held;
   if (!v->grip && held >= 0x8033d488u && held < 0x80360e88u && !(held & 3) &&
       H(held + 0x74) & 1 && W(held + 20) && W(body + 80)) {

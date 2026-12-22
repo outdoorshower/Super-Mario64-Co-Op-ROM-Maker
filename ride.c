@@ -214,7 +214,8 @@ int rideInput(int i,u32 ctrl) {
   int id=B(0x80580004+i), tap=H(ctrl+18);
 
   u32 body=W(P+136);
-  if(id>=16||W(P+124)||W(P+132)||H(P+174)<0x100||
+  if(id==1||id==2||id==4||id==5||(id>=16&&id!=20)){tap&=~0x400;H(ctrl+18)&=~0x400;}
+  if(id>=26||W(P+124)||W(P+132)||H(P+174)<0x100||
       (ACT&0x7000)||(ACT&0x1c0)>=0xc0) {
     R.body=0; R.arm=0; return 0;
   }
@@ -362,6 +363,13 @@ void rideDraw(int i,u32 body) {
   if(!match(i,body))return;
   if(R.avatar==15&&!R.mode)silkDraw(i,body);
   void (*append)(u32,int)=(void*)0x8027b904;
+  if(R.avatar>=16 && R.avatar<20){
+    if(R.mode==BIKE){append(W(0x807b6000),1);return;}
+    if(R.mode==PLANE){
+      append(W(0x807b6004),1);append(W(0x807b6008+4*(FRAME&3)),1);return;
+    }
+    if(!W(P+124))append(W(0x807b6018+4*(R.avatar-16)),1);
+  }
   if(R.mode==BIKE){
     int phase=(R.roll>>10)&3;
     if(R.avatar<6){
