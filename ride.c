@@ -14,6 +14,7 @@ typedef unsigned short u16;
 #define IDLE 0x0c400201
 #define FALL 0x0100088c
 #define ART 0x80764000u
+#include "vehicle.h"
 typedef struct { u32 body,area,slot,tick,avatar,roll; float speed; unsigned char mode, surface, cool, arm, air, spin, climb, boost; u16 heading,pitch,bank; unsigned char loop,rollTime,right,land,prev; } Ride;
 _Static_assert(sizeof(Ride)<=64,"ride stride");
 #define R (*(volatile Ride *)(0x80763f00u+64*i))
@@ -32,7 +33,7 @@ static int bikePose(int i,u32 body,u32 a) {
   u32 v=frame(body,a);
   if(!v)return 0;
   for(int j=0;j<63;j++) H(v+2*j)=0;
-  H(v+2)=320;
+  H(v+2)=R.mode==BIKE && R.avatar<6 ? 236 : 320;
   ROT(0,1)=16384;
   ROT(1,2)=16384;
   ROT(2,2)=2600;
@@ -64,7 +65,6 @@ static int bikePose(int i,u32 body,u32 a) {
 #define cs(y) F(0x80387000u+(((u16)(y))>>4)*4)
 extern int wall(float,float,float);
 extern void impactEnemies(int);
-#include "vehicle.h"
 enum {GROUND,VERTICAL,CEILING,GRIP};
 static int ahead(int yaw,float h) {
   return wall(F(P+60)+32*sn(yaw),F(P+64)+h,F(P+68)+32*cs(yaw));
@@ -363,9 +363,16 @@ void rideDraw(int i,u32 body) {
   if(R.avatar==15&&!R.mode)silkDraw(i,body);
   void (*append)(u32,int)=(void*)0x8027b904;
   if(R.mode==BIKE){
-    append(W(ART),1);
-    append(W(ART+4+4*((R.roll>>10)&3)),1);
-    if(R.avatar==4){append(W(ART+20),1);append(W(0x80790010),1);}
+    int phase=(R.roll>>10)&3;
+    if(R.avatar<6){
+      const u32 kart=0x80799000u;
+      append(W(kart),1);
+      append(W(kart+4+4*R.avatar),1);
+      append(W(kart+28+4*phase),1);
+    }else{
+      append(W(ART),1);
+      append(W(ART+4+4*phase),1);
+    }
   }else if(R.mode==PLANE)append(R.avatar>=10&&R.avatar<=12?W(0x80780000):W(ART+44),1);
   else if(R.mode==WAVE)append(W(0x80790000+4*((FRAME>>2)&1)),1);
   else if(R.mode==BOARD)append(W(ART+24),1);

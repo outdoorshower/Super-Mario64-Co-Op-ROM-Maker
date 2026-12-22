@@ -74,15 +74,15 @@ These adaptations use the owner's print files derived from three [CC BY 4.0](htt
 
 ## Vehicles and wall moves
 
-On land, tap **D-pad Up** to cycle through bike, hoverboard, aircraft and walking. **D-pad Down** goes in reverse, so one tap on foot selects flight. The three family members pilot the Arwing. Everyone else flies the standard plane. The heavyweight rides a motorcycle and the ocean swimmer rides a wave with a trident in the bike slot. All 15 characters have a hoverboard.
+On land, tap **D-pad Up** to cycle through ground ride, hoverboard, aircraft and walking. **D-pad Down** goes in reverse, so one tap on foot selects flight. The three family members pilot the Arwing. Everyone else flies the standard plane. The first six drivers get open-wheel karts with spinning wheels. Peach drives pink, Luigi green, Mario red, Yoshi lime, Wario yellow and Waluigi purple. The ocean swimmer rides a wave with a trident. Other characters keep their bikes. All 15 characters have a hoverboard.
 
 In flight, flick **C-Up** for a tall loop, **C-Left** or **C-Right** for a rolling attack, or **C-Down** to land. Give the loop plenty of vertical clearance. Landing takes priority over an active maneuver.
 
-The bike turns sharply and the board takes wider turns. Keep pushing the stick into a wall to ride up it and onto the underside of an overhang. Release the stick to fall or press **A** to launch away. On the plane, steer with the stick, hold A to climb and hold L to descend. Leave both buttons up for level flight. A shoulder passenger keeps riding when the carrier switches equipment. Pickup clears the passenger’s own vehicle.
+Karts and bikes turn sharply and the board takes wider turns. Keep pushing the stick into a wall to ride up it and onto the underside of an overhang. Release the stick to fall or press **A** to launch away. On the plane, steer with the stick, hold A to climb and hold L to descend. Leave both buttons up for level flight. A shoulder passenger keeps riding when the carrier switches equipment. Pickup clears the passenger’s own vehicle.
 
 The glider can punch or dive into a wall to grip it. Steer to climb or move sideways, tap **B** for a climbing stroke and press **A** to jump away. The glider gets flame skates as an extra step before the bike. Skates carry through jumps. A charged spin can climb a wall until its momentum runs out.
 
 The heavyweight can rebound off a wall during a running shoulder charge. Push forward and tap **B** during the rebound to charge again.
 
 
-On bikes, boards and airplanes, tap **B** for an immediate projectile. A shoulder passenger on a vehicle can fire with B too. Use **L + B** for pickup or release while driving. On foot B still picks up and drops riders. The motorcycle rider throws a different snack on each B press, chosen from a drumstick, fries, soda and a hot dog.
+On karts, bikes, boards and airplanes, tap **B** for an immediate projectile. A shoulder passenger on a vehicle can fire with B too. Use **L + B** for pickup or release while driving. On foot B still picks up and drops riders. Wario throws a different snack on each B press, chosen from a drumstick, fries, soda and a hot dog.

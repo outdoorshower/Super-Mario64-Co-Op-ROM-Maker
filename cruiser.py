@@ -226,3 +226,83 @@ shape(99,-69,28,12,8,black)
 end(4)
 assert len(buf)<0x8000
 Path("surf.bin").write_bytes(buf)
+
+# Open-wheel racers, separate immutable lists so simultaneous racers don't
+# recolor each other. Paint matched to the local US Kart portrait palettes.
+base=0x80799000
+buf=bytearray(48)
+paint=[(255,16,123),(8,172,8),(255,8,8),(82,213,0),(255,222,0),(139,46,213)]
+ivory=(255,250,226)
+def batch(points,faces):
+    assert 0<len(points)<=16
+    data=b''.join(pack('>hhhHhhBBBB',*(round(x) for x in p),0,0,0,*rgb,255) for p,rgb in points)
+    cmd(0x04000000|(len(points)-1)<<20|len(data),add(data))
+    for face in faces:
+        for i in range(1,len(face)-1):
+            cmd(0xbf000000,10*((face[0]<<16)|(face[i]<<8)|face[i+1]))
+def hull(a,b,c,top=True):
+    n=len(a)
+    faces=[(i,(i+1)%n,n+(i+1)%n,n+i) for i in range(n)]
+    if top:faces.append(tuple(range(n,2*n)))
+    batch([(p,tint(c,.52)) for p in a]+[(p,tint(c,1 if p[0]>0 else .88)) for p in b],faces)
+def box(x,y,z,w,h,d,c):
+    def layer(t):
+        return [(x+u*w,y+t*h,z+v*d) for u,v in [(1,1),(1,-1),(-1,-1),(-1,1)]]
+    hull(layer(-1),layer(1),c)
+def disk(x,y,z,r,c):
+    batch([((x,y+r*m.cos(t),z+r*m.sin(t)),c) for t in (j*m.tau/10 for j in range(10))],[tuple(range(10))])
+begin()
+# Chassis, seat, crankcase, air intake and central steering column.
+box(0,24,1,39,7,80,black)
+box(0,42,-7,31,11,30,rubber)
+box(0,67,-37,31,23,6,black)
+box(0,51,-60,26,17,17,steel)
+for y in (41,50,59):box(0,y,-78,23,2,2,black)
+box(0,71,-61,18,4,13,rubber)
+tube((0,35,52),(0,91,36),5,steel,5)
+def rimwheel(r):
+    return [(r*m.cos(t),91+r*.55*m.sin(t),36+r*.84*m.sin(t)) for t in (j*m.tau/10 for j in range(10))]
+strip(rimwheel(24),rimwheel(18),black)
+box(0,91,36,21,3,2,black)
+box(0,92,36,6,4,5,gold)
+for s in (-1,1):
+    tube((s*20,53,-62),(s*30,65,-97),8,steel,6)
+    tube((s*30,65,-97),(s*31,66,-99),6,black,6)
+    box(s*49,34,2,12,6,25,black)
+    box(s*41,31,-87,9,5,3,(255,46,16))
+    for z,r,w in [(-55,31,16),(55,24,12)]:
+        def edge(x,q):
+            return [(s*x,r+q*m.cos(t),z+q*m.sin(t)) for t in (j*m.tau/10 for j in range(10))]
+        strip(edge(54-w,r),edge(54+w,r),black)
+        strip(edge(54+w,r),edge(56+w,r*.67),rubber)
+        disk(s*(56+w),r,z,r*.67,steel)
+        disk(s*(57+w),r,z,r*.49,black)
+        disk(s*(58+w),r,z,r*.24,gold)
+        disk(s*(54-w),r,z,r,rubber)
+end(0)
+# Nose fairing, side pods, wraparound bumpers, white racing stripe.
+for i,color in enumerate(paint):
+    begin()
+    hull([(-36,27,84),(36,27,84),(32,27,30),(-32,27,30)],
+         [(-30,43,82),(30,43,82),(24,68,39),(-24,68,39)],color)
+    batch([((x,y,z),ivory) for y,z in [(44,83),(70,39)] for x in [-5,5]],[(0,1,3,2)])
+    for s in (-1,1):
+        box(s*47,43,2,13,9,22,color)
+    for s in (-1,1):
+        box(0,26,s*86,54,8,5,color)
+    box(0,80,-44,32,8,4,color)
+    end(1+i)
+# Four rotational phases driven by distance traveled.
+for phase in range(4):
+    begin()
+    for s in (-1,1):
+        for z,r,w in [(-55,31,16),(55,24,12)]:
+            pts=[]
+            for j in range(3):
+                t=m.tau*(j+phase/4)/3
+                for q,d in [(.2,-.4),(.56,-.17),(.56,.17),(.2,.4)]:
+                    pts.append(((s*(59+w),r+r*q*m.cos(t+d),z+r*q*m.sin(t+d)),ivory))
+            batch(pts,[tuple(range(k,k+4)) for k in (0,4,8)])
+    end(7+phase)
+assert len(buf)<=0x7000,len(buf)
+Path('kart.bin').write_bytes(buf)
