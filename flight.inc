@@ -152,7 +152,19 @@ static FLY void flightInput(u32 a, u32 ctrl, int id) {
     H(P + 2) &= ~0x2002;
     return;
   }
-  if (ACT == WALK && SPEED > 12 && (press & 0x4000)) {
+  // A jab is an upper-body overlay. Keep the native run and steering.
+  if (id == 9 && ACT == WALK && !(held & 0x2000)) {
+    if (press & 0x4000) {
+      B(a+56) = 12;
+      B(a+58) ^= 1;
+      H(ctrl+18) &= ~0x4000;
+      H(P+2) &= ~0x2000;
+    }
+    if (B(a+56) >= 6) {
+      FLAGS |= 0x100000;
+      impactEnemies(0);
+    }
+  } else if (id != 9 && ACT == WALK && SPEED > 12 && (press & 0x4000)) {
     action(BASH);
     H(P + 24) = 1;
     H(ctrl + 18) &= ~0x4000;
@@ -171,6 +183,10 @@ static FLY void flightInput(u32 a, u32 ctrl, int id) {
       HELD = 24;
     if (HELD == 12)
       DIR = YAW;
+    if (id == 9 && ACT == WALK) {
+      pulse(0);
+      return;
+    }
     if (ACT != IDLE)
       action(IDLE);
     steer(a, 2200);

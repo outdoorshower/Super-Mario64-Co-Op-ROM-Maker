@@ -5,7 +5,7 @@ from struct import pack, unpack_from
 
 
 def clip(j):
-    n = (9600, 10080, 5120, 8960, 12320, 10080)[j]
+    n = (9600, 10080, 5120, 8960, 14336, 10080)[j]
     rng = Random(20)
     p = q = noise = 0.
     pcm = []
@@ -28,8 +28,8 @@ def clip(j):
             p += step*(260+2360*exp(-4*t))
             x = (1-t)*(.66*sin(p)+.19*sin(2*p)+.14*sin(3*p))
         elif j == 4:
-            p += step*(110+40*sin(pi*t))
-            x = .22*sin(p)+.12*sin(6*p)+.94*noise
+            p += step*(137+104*min(1,t*6)+17*sin(5*pi*t))
+            x = .29*sin(p)+.19*sin(4*p)+1.55*noise
         else:
             p += step*(350+970*sin(pi*t)**2)
             x = (.48*sin(p)+.16*sin(2*p)+noise)*(.7+.24*sin(9*pi*t))
@@ -56,8 +56,8 @@ def install(d):
                        (0x580F38,0x580F50),(0x580F3C,0x581050)]:
         d[off:off+4] = pack(">I",target-base)
     routes = [(25,10,21,103,114),(26,10,22,103,114),(30,10,3,103,87),
-              (36,8,2,103,112),(61,10,23,103,94),(62,8,26,103,106),
-              (63,10,23,99,61)]
+              (36,8,2,103,112),(61,10,23,103,127),(62,8,26,103,106),
+              (63,10,23,101,96)]
     for j,(event,bank,inst,key,vol) in enumerate(routes):
         assert event not in used,event
         addr = seq+unpack_from(">H",d,seq+0xBB4+event*2)[0]

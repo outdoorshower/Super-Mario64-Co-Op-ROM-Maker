@@ -104,6 +104,8 @@ for i in range(4):
     call("prepare", i, ctrl)
     call("swimStep", dst, P + 72)
     assert read(dst + 4, "f") == -24
+    # Start with a clear field to test R independently of the land burst.
+    write(0x64E030 + i * 64, 0)
     write(ctrl + 16, 0x8010, "H")
     call("prepare", i, ctrl)
     assert read(0x64E030 + i * 64) == 2 and not read(0x64E03C + i * 64)

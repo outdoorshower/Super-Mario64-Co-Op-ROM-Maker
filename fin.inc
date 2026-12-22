@@ -33,6 +33,7 @@ static void attackReef(int i, volatile View *v) {
   if (ACT == 0x01000883 && F(P + 76) <= 0 && !f->kick) {
     ((int (*)(u32, u32, u32))0x80252cf4)(P, REEF_KICK, 0);
     f->kick = 1;
+    ((void (*)(u32,u32,u32))0x8031eb08)(0x24188081, v->body+84, 0x80332f44u);
     F(P + 84) = 47;
     F(P + 76) = -12;
     F(P + 72) = F(P + 88) = dx * 47;

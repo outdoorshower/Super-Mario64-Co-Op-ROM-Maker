@@ -1,7 +1,9 @@
 """Run multiplayer water moves through the compiled MIPS hooks."""
 
+from test_flight import UC_HOOK_CODE, hook
 from test_trio import m, read, write, call, Path, P, ctrl, obj, who, g, ray, pool
 
+m.hook_add(UC_HOOK_CODE, hook, begin=0x8031EB08, end=0x8031EB08)
 m.mem_write(0x640000, Path("tide.bin").read_bytes())
 dst = 0x80488000
 state = 0x8064E600
@@ -45,6 +47,7 @@ for id in (13, 14):
     write(ctrl + 12, 48, "f")
     turn(0, id, 111, tap=0x4000)
     assert read(g) == 1 and read(ray + 20) == 0x8063D000
+    assert read(0x8064E030) == (12 if id == 13 else 0)
     if id == 14:
         assert read(dst + 8, "f") == 59
     write(pool + 0x134, 0)

@@ -822,15 +822,17 @@ void yoshiPose(u32 obj, u32 info) {
   if (act == 1 || act == 0x40 || (act >= 0x43 && act <= 0x45) || act == 0x87 || act == 0x73 ||
       act == 0x33 || act == 0x3d || (act >= 0x52 && act <= 0x5a))
     H(obj + 0x1c) = yaw;
-  if (act == 0x83 || act == 0x87) {
+  if (act == 0x83 || act == 0x87 || act == 0xa6 || act == 0xad) {
     // Rotate around the torso instead of the soles of the boots.
-    u16 angle = tick < 24 ? (tick * 65536 / 24) : 0;
+    int n = act == 0xa6 || act == 0xad ? 13 : 24;
+    u16 angle = tick < n ? (tick * 65536 / n) : 0;
+    if (act == 0xa6) angle = -angle;
     float offset = 78 * F(0x80386000u + (angle >> 4) * 4);
     F(obj + 36) += 78 * (1 - F(0x80387000u + (angle >> 4) * 4));
-    u16 heading = act == 0x83 ? yaw : yaw + 0x4000;
+    u16 heading = act == 0x87 ? yaw + 0x4000 : yaw;
     F(obj + 32) += offset * F(0x80386000u + (heading >> 4) * 4);
     F(obj + 40) += offset * F(0x80387000u + (heading >> 4) * 4);
-    H(obj + 0x1a) = act == 0x83 ? -angle : 0;
+    H(obj + 0x1a) = act == 0x87 ? 0 : -angle;
     H(obj + 0x1e) = act == 0x87 ? angle : 0;
     H(obj + 0x1c) = yaw;
   }

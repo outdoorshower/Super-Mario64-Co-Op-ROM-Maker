@@ -240,6 +240,28 @@ static void robotRig(u32 a, u32 obj, int pose) {
   for (int i = 0; i < 24; i++)
     H(v + 2 * i) = 0;
 
+  unsigned act = ACT & 511;
+  int low = (act >= 0x20 && act <= 0x24) || act == 0x48 || act == 0x59;
+  B(a+61) = 0;
+  if (low && !pose) {
+    unsigned tick = ACT == LAST ? B(a+59) : 0;
+    B(a+59) = tick < 30 ? tick+1 : 30;
+    int depth = act==0x21 && tick<5 ? 30*(tick+1) :
+                act==0x22 ? (tick<5 ? 30*(5-tick) : 0) : 150;
+    B(a+61) = depth;
+    B(a+56)=B(a+57)=0;
+    H(obj+26)=H(obj+30)=0;
+    H(obj+28)=YAW;
+    F(obj+36) = F(P+64)-depth*.25f;
+    int swing = act == 0x48 ? (int)(F(0x80386000u+(PHASE%16)*1024)*10300) : 0;
+    ROT(5,0)=-5100+swing;
+    ROT(6,0)=-5100-swing;
+    ROT(5,2)=3000;
+    ROT(6,2)=-3000;
+    return;
+  }
+  if (act==0x87 || act==0xa6 || act==0xad || ACT==BACK || ACT==GP)
+    B(a+56)=0;
   if (HELD >= 12 && !pose) {
     B(a + 56) = B(a + 57) = 0;
     H(obj + 26) = H(obj + 30) = 0;
@@ -268,11 +290,11 @@ static void robotRig(u32 a, u32 obj, int pose) {
       B(a + 56)--;
     return;
   }
-  if ((ACT&511)==0x87) {
+  if (act==0x87 || act==0xa6 || act==0xad) {
     int t=ACT==LAST?B(a+59):0;
-    B(a+59)=t<20?t+1:20;
-    ROT(0,2)=(t+1)*65536/20;
-    if(t==20)ROT(0,2)=0;
+    int n = act==0x87 ? 20 : 13;
+    B(a+59)=t<n?t+1:n;
+    ROT(0,0)=t<n ? (act==0xad ? -1 : 1)*(t+1)*65536/n : 0;
     ROT(2,0)=1900;
     ROT(5,2)=5800;
     ROT(6,2)=-5800;

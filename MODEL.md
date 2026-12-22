@@ -62,6 +62,7 @@ python3 trio.py /path/to/individual-prints
 python3 reef.py
 python3 aqua.py /path/to/Aquaman.glb
 python3 barrier.py
+python3 sonar.py
 # Optional local model conversion
 # python3 reef_upload.py /path/to/reef.zip
 python3 install_robot.py /path/to/fitted.z64 game-with-robot.z64
@@ -69,12 +70,10 @@ python3 install_robot.py /path/to/fitted.z64 game-with-robot.z64
 
 Run `python3 test_motion.py` for the seated and robot animation checks. With Unicorn 2.1.4 installed, `python3 test_racket.py` runs the compiled flight, ice, fireball and racket checks. Emulator testing used Mupen64Plus-Next. This build still needs a physical Wii test. ROMs, the hero GLB and the original print files are excluded.
 
-### 20Bot audio
+### 20Bot movement and sound
 
-Run the installer with servo.py alongside trio_voice.py. The installer
-synthesizes six short ADPCM samples. 20Bot uses a rising two-note voice
-for jumps and effort and a descending buzz for damage. Punches, crouch
-transitions, hard landings and rolling use a gear ratchet. Flips get a
-motor sweep. Sustained laser fire pulses every 12 ticks. Hovering reuses
-the jet sample with lower pitch, lower gain and twice the spacing.
-Run python3 test_servo.py after make-live.sh to check all four slots.
+Tap B to punch without interrupting a run. Keep B held for the laser. Crouching folds the knee under an upright torso. The arms swing in opposite directions during a crawl. Reversing into a side flip pitches the body vertically. A jump from a sliding kick uses a forward roll on the custom robot and dinosaur rigs.
+
+Install eSpeak NG with its English voices, NumPy and SciPy before running `python3 sonar.py`. The generator makes four short vocal reactions with ring modulation and delayed echoes. Keep speech.bin next to the installer. The flight booster has a louder rising turbine sound under power and a quieter hover. The installer uses a shared instrument bank with separate low keys for the extra reactions.
+
+After compiling, run `python3 test_sonar.py` and `python3 test_servo.py` to check the moving punch, roll axes, folded stance, crawl and sound dispatch.

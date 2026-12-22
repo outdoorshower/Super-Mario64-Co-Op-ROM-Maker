@@ -1,6 +1,6 @@
 # Reef and shared power-ups
 
-From Peach, tap **Left** on the gray D-pad five times. In multiplayer, characters already in use are skipped. Reef is between Aquaman and 20Bot. The supplied Zora Link model now uses the existing animation skeleton. A private build can use three reaction samples from a local US Majora’s Mask backup. The original form’s vibrato is not emulated. Without the optional voice file the swimmer whistles.
+From Peach, tap **Left** on the gray D-pad five times. In multiplayer, characters already in use are skipped. Reef is between Aquaman and 20Bot. The supplied Zora Link model now uses the existing animation skeleton. A private build can use six reaction samples from a local US Majora’s Mask backup. The original form’s vibrato is not emulated. Without the optional voice file the swimmer whistles.
 
 ## Combat
 
@@ -18,6 +18,7 @@ From a standstill, hold **Z** and press **A**. At the top of the backflip Reef a
 | Hold A in water | Roll forward and accelerate. Release A to resume ordinary swimming. |
 | Left or right | Steer while swimming. |
 | Stick forward or back | Dive or climb. Pull back near the surface at speed for a dolphin jump if there is room above. |
+| Tap B while swimming | Fire a bolt and flash the electric barrier for 12 simulation ticks. |
 | Hold R while swimming | Surround Reef with an electric barrier. |
 | Crouch with Z and press B | Cast the barrier on land. Hold both to sustain it. R+B also works from a standstill. |
 

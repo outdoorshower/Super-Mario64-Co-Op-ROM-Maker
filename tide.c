@@ -35,9 +35,9 @@ static int swim(void) {
          (n == 0xc0 || n == 0xc2 || n == 0xd0 || n == 0xd1 || n == 0xd2) &&
          !(W(P + 4) & 4) && !W(P + 124) && !W(P + 132);
 }
+#include "water.h"
 #include "field.inc"
 #include "fin.inc"
-#include "water.h"
 #include "water.inc"
 void prepare(int i, u32 ctrl) {
   if (MAGIC != READY) {
@@ -159,9 +159,11 @@ static void servoSound(int i, u32 body, u32 last) {
     if ((laser - 12) % 12 == 0)
       cue = 36;
   } else if (ACT != last && (act == 0x83 || act == 0x87 || act == 0x82 ||
-                              act == 0xa9)) {
+                              act == 0xa9 || act == 0xa6 || act == 0xad)) {
     cue = 62;
-  } else if (ACT != last && (ACT == 0x00800380 || ACT == 0x00800457 ||
+  } else if ((ACT == 0x04000440 && B(a+56)==11) || (ACT == 0x00800380 && ACT != last)) {
+    cue = 37;
+  } else if (ACT != last && (ACT == 0x00800457 ||
                              ACT == 0x0080023c || act == 0x21 || act == 0x22)) {
     cue = 30;
   } else if (act == 0x40 && F(P + 84) > 10 && now - W(s + 8) >= 20)
@@ -257,6 +259,20 @@ static int geometry(List *l, u32 src, int depth) {
         W(d + 4) = W(q + 4);
         W(d + 8) = 0;
         int y = (short)H(q + 2), x = (short)H(q);
+        // Fold the linkage forward around its knee. The root translation
+        // lowers the torso, so countertranslate the axle to stay planted.
+        unsigned depth = (l->flags >> 8) & 255;
+        if (depth) {
+          int wheel = l->flags & 0x10000;
+          int t = y < 128 ? 0 : y > 344 ? 216 : y-128;
+          H(d+2) = y + (wheel ? depth : depth*(216-t)/216);
+          if (!wheel)
+            H(d+4) = (short)H(q+4) + depth*(t<108?t:216-t)/162;
+          if (!(l->flags&6)) {
+            W(d+12)=W(q+12);
+            continue;
+          }
+        }
         int band = (y + x / 3 + (FRAME & 63) * 2) & 127;
         int k = band < 64 ? band : 127 - band;
         int c = 77 + k * 2 + (k > 49 ? 42 : 0);
@@ -279,8 +295,13 @@ void material(u32 dl, int layer) {
     volatile View *v = &V(CURRENT - 1);
     if (v->id == SWIMMER && FIN(CURRENT - 1).age && dl == W(ART + 0x440) && dl)
       dl = W(ART + 0x444);
-    if ((v->flags & 6) && v->body == OBJECT) {
-      List l = {CURSOR, END, 2048, 0, v->flags};
+    u32 flags=v->flags;
+    if (v->id==9 && (dl==W(0x80571124u) || dl==W(0x80571144u))) {
+      flags |= B(0x805a803du+4096*(CURRENT-1)) << 8;
+      if (dl==W(0x80571124u)) flags |= 0x10000;
+    }
+    if ((flags & 0xff06) && v->body == OBJECT) {
+      List l = {CURSOR, END, 2048, 0, flags};
       if (l.lo + 80 < l.hi) {
         cmd(&l, 0xe7000000, 0);
         cmd(&l, 0xb6000000, 0x23000);

@@ -22,7 +22,8 @@ static void field(int i, u32 ctrl, volatile View *v) {
   int allowed =
       v->id == SWIMMER && !W(P + 124) && !W(P + 132) && H(P + 174) >= 0x100;
   int ground = allowed && crouch && (held & 0x2010) && (held & 0x4000);
-  int cast = ground || (allowed && wet && (held & 0x10));
+  int burst = wet && v->id == SWIMMER && WATER(i).tap;
+  int cast = ground || (allowed && wet && ((held & 0x10) || burst));
   if (v->shield)
     v->shield--;
   if (!allowed || (!wet && !crouch))
@@ -31,7 +32,9 @@ static void field(int i, u32 ctrl, volatile View *v) {
     if (!v->shield)
       ((void (*)(u32, u32))0x8031eb00)(0x04568081, body + 84);
     if (ground || wet) H(ctrl + 18) &= ~0x4000;
-    v->shield = ground ? 12 : 2;
+    if (burst) ((void (*)(u32,u32,u32))0x8031eb08)(0x241d8081, body+84, 0x80332f44u);
+    if (ground || burst) v->shield=12;
+    else if (v->shield < 2) v->shield=2;
   }
   if (v->shield) {
     FIELD.owner = body;

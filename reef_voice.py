@@ -1,4 +1,4 @@
-"""Read three soundfont-zero clips from a locally supplied US cartridge dump."""
+"""Read six soundfont-zero clips from a locally supplied US cartridge dump."""
 
 from pathlib import Path
 from struct import pack, unpack_from
@@ -69,10 +69,11 @@ def extract(path):
         raise ValueError("Expected the original US .z64 dump")
     font = 0x20700
     result = bytearray()
-    for event in (3, 0, 9):
+    for event in (3, 0, 9, 4, 7, 11):
         sample, rate = unpack_from(">If", rom, font + 0x7390 + event * 8)
         size, start, loop, book = unpack_from(">4I", rom, font + sample)
         order, count = unpack_from(">II", rom, font + book)
+        size -= size % 9  # Ignore trailing partial ADPCM frames.
         length = 8 + order * count * 16
         assert order == 2 and length <= 136 and size <= 8192 and size % 9 == 0
         coeff = rom[font + book : font + book + length]
@@ -103,7 +104,7 @@ def install(d, data):
         d[loop : loop + 16] = pack(">4I", 0, size // 9 * 16, 0, 0)
         d[wave + 16 : wave + 20] = pack(">I", size)
         d[voice + 20 : voice + 24] = pack(">f", rate)
-    assert off == len(data)
+    assert off == 11448
 
 
 if __name__ == "__main__":

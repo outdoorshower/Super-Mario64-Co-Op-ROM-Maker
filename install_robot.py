@@ -102,6 +102,8 @@ d[0xADE280:0xADE2C0] = d[0xADE000:0xADE040]
 if Path("reef_voice.bin").exists():
     import reef_voice
     reef_voice.install(d, Path("reef_voice.bin").read_bytes())
+import sonar
+sonar.install(d)
 for site, name in [
     (0x3674, "poll"),
     (0x57A7C, "step"),
