@@ -222,3 +222,5 @@ The lives display chooses the row and column together when the engine swaps cont
 * On foot, face a nearby adult carrier or player dinosaur and tap B, or land on their back. The carrier steers. A jumps off. On shoulders, use the passenger stick as you fire to aim sideways, up, down or diagonally. Center it for the ordinary shot.
 * The blue dinosaur on the castle roof accepts the same boarding inputs. The rider steers and A dismounts.
 * D-pad Down cycles the existing character group or, for a character without alternates, three color variations and the original look. D-pad Up cycles vehicles.
+
+D-pad Down is handled separately from movement, including during a swim. The roster receives one press per physical controller. Holding the button does not repeat the color change. The recall chord takes priority.

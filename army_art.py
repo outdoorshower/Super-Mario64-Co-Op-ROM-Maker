@@ -43,13 +43,17 @@ for k in range(4):
  end(2+k)
 for i in range(4):
  begin()
- if i==2:box(33,83,43,11,13,11,dark);box(33,100,43,6,4,5,steel)
+ # Wrist-local +X points down the barrel, -Y is up. Grip center x=20.
+ if i==2:
+  box(34,-14,0,27,24,24,dark)
+  box(34,-44,0,13,7,12,steel)
  else:
-  box(32,85,41,9,9,28,dark if i==1 else black)
-  box(32,71,41,6,11,7,(148,80,40) if i==3 else olive)
-  for x in ([26,38] if i==3 else [32]):
-   tube((x,88,44),(x,88,98 if i==1 else 89),15 if i==1 else 5,olive if i==1 else steel)
-  if i==1:tube((32,88,94),(32,88,107),10,red)
+  box(38,-26,0,72,17,17,dark if i==1 else black)
+  box(20,0,0,12,25,11,(148,80,40) if i==3 else olive)
+  box(86,-9,0,22,10,14,dark)
+  for z in ([-11,11] if i==3 else [0]):
+   tube((80,-28,z),(214 if i==1 else 185,-28,z),24 if i==1 else 10,olive if i==1 else steel)
+  if i==1:tube((201,-28,0),(228,-28,0),18,red)
  end(6+i)
 for i,(r,col) in enumerate([(7,yellow),(14,red),(14,olive),(5,gold),(18,black),(7,yellow),(42,red)]):
  begin();shape(0,0,r,r,r,col,5)
