@@ -82,7 +82,8 @@ static u32 state(int i) {
 #include "rally.inc"
 static u32 keys(u8 bit) {
   u32 input=rawKeys(bit);
-  return (input&CHORD)==CHORD?input&~CHORD:input;
+  if((input&CHORD)==CHORD)return input&~CHORD;
+  return (LOOK_HELD&bit)&&YOK==VALID&&B(0x805a45ff)?input&~0x04000000u:input;
 }
 // Cache the castle actor on first arrival. Relocate graphics and animation
 // references so the next area's segment 5 can be loaded independently.
@@ -191,11 +192,15 @@ static void __attribute__((section(".selector"),noinline)) choose(int i, u32 but
   if (W(0x8064e614u+64*i) || ON_TOP(i) || (W(0x80594100) && W(0x80594108) == i + 1))
     return; // A dismounts before a passenger can change character.
 
-  static const unsigned char order[]={0,1,2,3,6,7,8,9,13,14,10,11,12,15,16,20,21};
+  static const unsigned char order[]={0,1,2,3,6,7,8,9,13,14,10,11,12,26,15,16,20,21};
   int old=B(SLOTS+4+i),full=YOK==VALID && B(0x805a45ff);
-  int down=full&&(buttons&0x400);
-  if(!down && !(buttons&0x300))return;
-  int root=old==4?2:old==5?1:old>=21?21:old>=16&&old<20?16:old;
+  int down=full&&((buttons&0x400)||(LOOK_TAP&B(SLOTS+i)));
+
+  // Pass the physical Down edge to equipment after prepare consumes it.
+  B(SLOTS+0x80c+i)=down&&old==6;
+  if(down && old==6)B(0x8071f486u)^=1;
+  if((down&&old==6)||(!down&&!(buttons&0x300)))return;
+  int root=old==4?2:old==5?1:old>=21&&old<=25?21:old>=16&&old<20?16:old;
   int n=full?sizeof(order):YOK==VALID?6:3;
   int k=0;
   while(k<n && (full?order[k]:k)!=root)k++;
@@ -212,6 +217,13 @@ static void __attribute__((section(".selector"),noinline)) choose(int i, u32 but
       int id=off&&size==2?6-a:a+off;
       if(used&(1u<<id))continue;
       if(down&&W(0x80763f10u+i*64)==old)W(0x80763f10u+i*64)=id;
+      // Reset only after finding a free replacement. Down alone cycles outfits.
+      if(old!=id && old<27)B(0x8071f480u+old)=0;
+      if(old!=id && id>=16 && id<=19){
+        static const unsigned char greeting[]={46,47,62,48};
+        u32 obj=W(state(i)+136);
+        if(obj)((void(*)(u32,u32))0x8025b4cc)(0x24008081u|(greeting[id-16]<<16),obj+84);
+      }
       B(SLOTS+4+i)=id;
       if(i<2)B(AV+i)=id;
       return;
@@ -340,6 +352,7 @@ void poll(void) {
       W(a) = 0;
     ((void (*)(u32, u32, u32))0x80278504)(0x80590000, 0xa00000, 0xa04000);
     ((void (*)(u32, u32, u32))0x80278504)(0x805a0000, 0xa10000, 0xa50000);
+    ((void (*)(u32,u32,u32))0x80278504)(0x80602000,0xce0000,0xcee000);
     ((void (*)(u32, u32, u32))0x80278504)(0x805e0000, 0xa80000, 0xaa0000);
     ((void (*)(u32, u32, u32))0x80278504)(0x80571000, 0xaa0000, 0xaaf000);
     ((void (*)(u32, u32, u32))0x80278504)(0x80610000, 0xab0000, 0xae0000);

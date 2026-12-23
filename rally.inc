@@ -1,6 +1,10 @@
 // The wired profile maps GC Y to C-left, L to Z. Read the port mailbox
 // before simulation swaps any of the four player banks.
 #define CHORD 0x24020000u
+// Separate the roster button from the game's held swimming controls.
+// Track edges by physical port so a controller reorder cannot replay one.
+#define LOOK_HELD B(SLOTS+0x80a)
+#define LOOK_TAP B(SLOTS+0x80b)
 #define LATCH B(SLOTS+0x808)
 extern int wall(float,float,float);
 // The original partner bank omits area and controller pointers.
@@ -29,6 +33,19 @@ static void PARTY regroup(int caller,int crossing) {
   for(int i=0;i<4;i++) {
     u32 dst=state(i);
     if(i==caller || !B(SLOTS+i) || (!playable(dst) && !(crossing && door(W(dst+12)) && W(dst+136) && H(dst+174)>=0x100)) || areaOf(dst)!=areaOf(src)) continue;
+    // A recall bypasses the native cannon launch. Restore the render bit
+    // and let the barrel reset without applying the launch velocity.
+    if(W(dst+12)==0x1371){
+      H(W(dst+136)+2)|=1;
+      u32 barrel=W(dst+128),view=W(dst+148);
+      if(barrel>=0x80000000u && barrel<=0x807ffeb0u && !(barrel&3)){
+        W(barrel+0x14c)=2;
+        if(view>=0x80000000u && view<=0x807fffdcu && !(view&3) &&
+           W(view+32)==barrel) W(view+32)=0;
+        if(W(dst+120)==barrel)W(dst+120)=0;
+      }
+      W(dst+128)=0;
+    }
     // Dismount first so a moving vehicle cannot restore its previous position.
     W(0x80763f00+64*i)=0;
     B(0x80763f1c+64*i)=0;
@@ -81,15 +98,19 @@ static void PARTY doors(void) {
   else if(last>=0 && last<4 && B(SLOTS+last) && playable(state(last)))regroup(last,0);
 }
 static void __attribute__((section(".selector"),noinline)) gather(void) {
-  unsigned down=0;
+  unsigned down=0,looks=0;
   int caller=-1;
   for(int i=0;i<4;i++) {
     unsigned port=B(SLOTS+i);
-    if((rawKeys(port)&CHORD)==CHORD) {
+    u32 input=rawKeys(port);
+    if(input&0x04000000u)looks|=port;
+    if((input&CHORD)==CHORD) {
       down|=port;
       if(!(LATCH&port) && caller<0) caller=i;
     }
   }
+  LOOK_TAP=looks&~LOOK_HELD&~down;
+  LOOK_HELD=looks;
   LATCH=down;
   if(caller<0 || !DUAL || COUNT!=4) return;
   u32 src=state(caller);

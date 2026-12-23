@@ -23,7 +23,7 @@ def launch(id,enemy,friend):
  call('playHoop',0,ctrl,0,0)
  assert read(beam)==ray,id
  call('itemTick')
-for id in range(26):
+for id in range(27):
  launch(id,True,True)
  assert read(beam+16,'f')>110 and read(beam+20,'f')>85,id
  for _ in range(7):call('itemTick')
@@ -42,7 +42,7 @@ for id in range(26):
   write(gear+12,read(clock))
   call('playHoop',0,ctrl,0,0)
   assert read(ray+20)==read(0x80780008)!=0
-print('All 26 pilots, visible priority, long straight flight and both laser colors passed')
+print('All 27 pilots, visible priority, long straight flight and both laser colors passed')
 def force(kind):
  write(gear+12,read(clock))
  for n in range(1,300):

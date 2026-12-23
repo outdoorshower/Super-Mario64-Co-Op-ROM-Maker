@@ -262,7 +262,7 @@ end:
   retire(b);
   q->obj = 0;
 }
-static RIDING void toss(void) {
+static RIDING void toss(u32 ctrl) {
   volatile Shot *q = &C.tossed;
   retire(q->obj);
   u32 b = q->obj = C.hand;
@@ -274,7 +274,10 @@ static RIDING void toss(void) {
   q->z = F(b + 40);
   q->dx = 52 * F(0x80386000u + (S.yaw >> 4) * 4);
   q->dz = 52 * F(0x80387000u + (S.yaw >> 4) * 4);
-  C.vy = 2;
+  extern void aimShot(int,u32,volatile float*);
+  float velocity[3]={q->dx,2,q->dz};
+  aimShot(S.passenger-1,ctrl,velocity);
+  q->dx=velocity[0];C.vy=velocity[1];q->dz=velocity[2];
   q->ticks = 18;
   scale(b, 0.8f);
   sound(0x306e2080, S.riderBody);
@@ -342,7 +345,7 @@ static RIDING void riderInput(u32 ctrl, u32 body) {
   if (press && A.phase && A.filled)
     C.waiting = 1;
   else if ((press || C.waiting) && mine(C.hand) && A.filled && !A.queued) {
-    toss();
+    toss(ctrl);
     C.punch = 11;
     C.side = 0;
     return;
