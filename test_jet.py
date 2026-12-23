@@ -56,7 +56,7 @@ for i,id in enumerate((4,10,11,12)):
     step(0x800)
     assert read(ride+28,"B")==0
 print("Instant shots, three random kart items, plane climb, cruise, descent and dismount passed.")
-# Both seats shoot on a tap, while modified B remains a dedicated release.
+# Both seats shoot on a tap, including modified B without losing the passenger.
 from test_shoulders import setup,turn,rider,l
 setup(12)
 gear=0x80763f00
@@ -78,5 +78,6 @@ for slot,body in ((0,obj),(1,rider)):
 write(P+12,0x0C400201)
 turn(0,obj,0x6000,0x4000)
 write(P+12,0x0100088c)
-assert turn(1,rider)==2 and not read(l)
-print("Driver and shoulder passenger can shoot independently and L+B releases.")
+assert turn(1,rider)==1 and read(l)==2
+assert turn(1,rider,0x8000,0x8000)==2 and not read(l)
+print("Driver and shoulder passenger can shoot independently and A releases.")

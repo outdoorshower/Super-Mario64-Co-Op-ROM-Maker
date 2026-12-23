@@ -262,7 +262,7 @@ end:
   retire(b);
   q->obj = 0;
 }
-static RIDING void toss(void) {
+static RIDING void toss(u32 ctrl) {
   volatile Shot *q = &C.tossed;
   retire(q->obj);
   u32 b = q->obj = C.hand;
@@ -274,7 +274,10 @@ static RIDING void toss(void) {
   q->z = F(b + 40);
   q->dx = 52 * F(0x80386000u + (S.yaw >> 4) * 4);
   q->dz = 52 * F(0x80387000u + (S.yaw >> 4) * 4);
-  C.vy = 2;
+  extern void aimShot(int,u32,volatile float*);
+  float velocity[3]={q->dx,2,q->dz};
+  aimShot(S.passenger-1,ctrl,velocity);
+  q->dx=velocity[0];C.vy=velocity[1];q->dz=velocity[2];
   q->ticks = 18;
   scale(b, 0.8f);
   sound(0x306e2080, S.riderBody);
@@ -342,7 +345,7 @@ static RIDING void riderInput(u32 ctrl, u32 body) {
   if (press && A.phase && A.filled)
     C.waiting = 1;
   else if ((press || C.waiting) && mine(C.hand) && A.filled && !A.queued) {
-    toss();
+    toss(ctrl);
     C.punch = 11;
     C.side = 0;
     return;
@@ -594,14 +597,22 @@ static void seat(u32 body) {
   H(body + 0x1c) = S.yaw;
   W(body + 0xd4) = W(body + 0xc8) = S.yaw;
 }
+// Boarding requires clearance. Once mounted, the carrier owns movement
+// even while either player's native action briefly changes on impact.
+static RIDING int keepRide(int slot){
+  u32 act=W(P+12);
+  return act && H(P+174)>=0x100 && !W(P+132) &&
+    ((act&0x1c0)!=0x100 || carryScene(slot,act));
+}
 static void snapshot(u32 body, int slot) {
   int tailSpin = W(P + 12) == 0x00800380 && W(P + 28) == 9;
-  if ((!eligible() && !tailSpin) || W(0x80570ffc) != 0x594f5348 ||
-      F(P + 0x6c) - F(P + 0x40) < 275) {
+  int scene = S.valid && S.passenger && S.mount==slot && keepRide(slot);
+  if ((!scene && !eligible() && !tailSpin) || W(0x80570ffc) != 0x594f5348 ||
+      (!scene && F(P + 0x6c) - F(P + 0x40) < 275)) {
     S.valid = 0;
     return;
   }
-  if (!S.valid || S.obj != body || S.area != W(P + 0x90) || S.mount != slot) {
+  if (!scene && (!S.valid || S.obj != body || S.area != W(P + 0x90) || S.mount != slot)) {
     S.eject = S.passenger = 0;
     S.delay = 0;
   }
@@ -673,8 +684,7 @@ static int pickup(void) {
     return 0;
   A.caught = 1;
   A.phase = 18 - A.phase;
-  S.eject = S.passenger;
-  S.oldBody = S.riderBody;
+
   return 1;
 }
 // Switch before the first descending air step. The native twirl handles
@@ -694,7 +704,43 @@ static void luigiTwirl(int slot) {
 extern void playHoop(int, u32, int, int);
 extern void moves(int slot, u32 ctrl);
 #include "shoulders.inc"
+// The engine creates new bodies on the first frame after a warp, sometimes
+// after poll has already run. Bind the current bank before validating its seat.
+static __attribute__((noinline)) void resumeSeat(int slot,u32 body){
+  if(H(P+174)<0x100 || !W(P+144))return;
+  u32 act=W(P+12);
+  int exit=act==0x1322;
+  for(int n=0;n<3;n++){
+    int saddle=n==2;
+    if(saddle && !S.valid)continue;
+    unsigned passenger=saddle?S.passenger:SEAT(n).passenger;
+    unsigned driver=saddle?S.mount:SEAT(n).carrier;
+    if(!passenger||driver>=4||(driver!=slot && passenger!=slot+1))continue;
+    if(!exit && !SEAT_GRACE(driver))continue;
+    if(exit)SEAT_GRACE(driver)=4;
+    int riding=slot+1==passenger;
+    // During a room swap the passenger can be the first body at the new spawn.
+    // Seed its seat there before the native partner copies our position.
+    if(riding && exit){
+      if(saddle){S.x=F(P+60);S.y=F(P+64);S.z=F(P+68);S.floor=W(P+104);S.ground=F(P+112);}
+      else{SEAT(n).x=F(P+60);SEAT(n).y=F(P+64);SEAT(n).z=F(P+68);SEAT(n).floor=W(P+104);SEAT(n).ground=F(P+112);}
+    }
+    if(riding && (exit||act==0x0c400201||act==0x04000471)){
+      W(P+12)=FREEFALL; W(P+24)=W(P+28)=0;
+    }
+    if(saddle){
+      S.area=W(P+144); S.age=0;
+      if(riding)S.riderBody=body;
+      else S.obj=body;
+    }else{
+      SEAT(n).area=W(P+144); SEAT(n).tick=W(0x8032d5d4);
+      if(riding)SEAT(n).body=body;
+      else SEAT(n).obj=body;
+    }
+  }
+}
 RIDING int rideAction(u32 ctrl, u32 body, int slot) {
+  resumeSeat(slot,body);
   if(W(0x8071f550u+4*slot)==body && body)return 0;
   int lifted = shoulderTurn(slot, ctrl, body);
   if (lifted)
@@ -717,18 +763,8 @@ RIDING int rideAction(u32 ctrl, u32 body, int slot) {
     S.valid = 0;
     return safeAction();
   }
-  if (S.eject == slot + 1) {
-    S.eject = 0;
-    if (S.oldBody == body && W(P + 12) == FREEFALL && eligible()) {
-      // Pop the old rider backwards, clear of the incoming passenger.
-      H(P + 0x2e) = S.yaw + 0x8000;
-      F(P + 0x54) = 18;
-      F(P + 0x4c) = 26;
-      return safeAction();
-    }
-  }
   int aboard = S.passenger == slot + 1;
-  if (!eligible() || (aboard && (S.riderBody != body || W(P + 12) != FREEFALL))) {
+  if (aboard ? (S.riderBody!=body || !keepRide(slot) || W(P+124)) : !eligible()) {
     if (aboard)
       S.passenger = 0;
     return safeAction();
@@ -736,14 +772,12 @@ RIDING int rideAction(u32 ctrl, u32 body, int slot) {
   float dx = F(P + 60) - S.x, dy = F(P + 64) - S.y, dz = F(P + 68) - S.z;
   if (!aboard) {
     u32 act = W(P + 12) & 0x1ff;
-    if (!pickup() && (S.passenger || S.delay || !((act >= 0x80 && act <= 0x88) || act == 0x8c) ||
-        F(P + 76) >= 0 || dy < -52 || dy > 82 || dx * dx + dz * dz > 124 * 124))
+    if (S.passenger || (!pickup() && (S.delay || !((act >= 0x80 && act <= 0x88) || act == 0x8c) ||
+        F(P + 76) >= 0 || dy < -52 || dy > 82 || dx * dx + dz * dz > 124 * 124)))
       return safeAction();
     S.passenger = slot + 1;
     S.riderBody = body;
-  } else if (dx * dx + dy * dy + dz * dz > 400 * 400) {
-    S.valid = 0;
-    return safeAction();
+
   }
   W(P + 12) = FREEFALL;
   W(P + 0x18) = W(P + 0x1c) = 0;
@@ -757,7 +791,7 @@ RIDING int rideAction(u32 ctrl, u32 body, int slot) {
   for (int i = 0x48; i < 0x60; i += 4)
     W(P + i) = 0;
   W(body + 0x134) = 0;
-  if (aboard && (H(ctrl + 18) & 0x8000)) {
+  if (aboard && !SEAT_GRACE(S.mount) && (H(ctrl + 18) & 0x8000)) {
     S.passenger = 0;
     clearRider();
     S.delay = 24;

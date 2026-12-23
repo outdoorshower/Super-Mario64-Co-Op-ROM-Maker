@@ -74,9 +74,10 @@ harness.barrier = 900
 turn(0, obj, 0x4000, 0x4000)
 assert turn(1, rider) == 1
 turn(0, obj, 0x4000, 0x4000)
-assert turn(1, rider) == 2 and not read(l)
+assert turn(1, rider) == 1 and read(l)==2
+assert turn(1,rider,0x8000,0x8000)==2 and not read(l)
 print(
-    "All 13 passengers punched, threw and jumped off. Low ceilings, walls and carrier release passed."
+    "All 13 passengers punched, threw and jumped off. Low ceilings, walls and carrier punch protection passed."
 )
 # The nearest of two eligible teammates wins. A roster reset clears both seats.
 setup(2)
@@ -110,12 +111,13 @@ for adult in (10, 11):
         assert turn(1,rider,0x4000,0x4000)==1
         assert read(seat+52)==12
         turn(0,obj,0x4000,0x4000)
-        assert turn(1,rider)==2 and not read(seat)
+        assert turn(1,rider)==1 and read(seat)==2
+        assert turn(1,rider,0x8000,0x8000)==2 and not read(seat)
 setup(2)
 write(P+60,900,"f")
 turn(0,obj,0x4000,0x4000)
 assert read(ctrl+18,"H")==0x4000 and not read(l)
-print("Both adults passed B pickup, rider jab, drop and missed punch.")
+print("Both adults passed B pickup, rider jab, jump-off and missed punch.")
 
 # Changing equipment while carrying must never select or drop the passenger.
 for adult in (10, 11):
