@@ -71,6 +71,7 @@ def hook(m, addr, size, user):
 for addr in (
     0x80252CF4,
     0x8031EB00,
+    0x8025B4CC,
     0x8029EDCC,
     0x8037A9A8,
     symbols["wall"],

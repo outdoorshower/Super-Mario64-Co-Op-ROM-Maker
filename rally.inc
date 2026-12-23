@@ -1,6 +1,10 @@
 // The wired profile maps GC Y to C-left, L to Z. Read the port mailbox
 // before simulation swaps any of the four player banks.
 #define CHORD 0x24020000u
+// Separate the roster button from the game's held swimming controls.
+// Track edges by physical port so a controller reorder cannot replay one.
+#define LOOK_HELD B(SLOTS+0x80a)
+#define LOOK_TAP B(SLOTS+0x80b)
 #define LATCH B(SLOTS+0x808)
 extern int wall(float,float,float);
 // The original partner bank omits area and controller pointers.
@@ -81,15 +85,19 @@ static void PARTY doors(void) {
   else if(last>=0 && last<4 && B(SLOTS+last) && playable(state(last)))regroup(last,0);
 }
 static void __attribute__((section(".selector"),noinline)) gather(void) {
-  unsigned down=0;
+  unsigned down=0,looks=0;
   int caller=-1;
   for(int i=0;i<4;i++) {
     unsigned port=B(SLOTS+i);
-    if((rawKeys(port)&CHORD)==CHORD) {
+    u32 input=rawKeys(port);
+    if(input&0x04000000u)looks|=port;
+    if((input&CHORD)==CHORD) {
       down|=port;
       if(!(LATCH&port) && caller<0) caller=i;
     }
   }
+  LOOK_TAP=looks&~LOOK_HELD&~down;
+  LOOK_HELD=looks;
   LATCH=down;
   if(caller<0 || !DUAL || COUNT!=4) return;
   u32 src=state(caller);

@@ -55,7 +55,7 @@ static int bikePose(int i,u32 body,u32 a) {
     ROT(j+9,2)=-28500;
     ROT(j+10,2)=12100;
     ROT(j+11,2)=16384;
-    if(R.mode==BIKE && R.avatar>=10 && R.avatar<=12){
+    if(R.mode==BIKE && ((R.avatar>=10 && R.avatar<=12)||R.avatar==26)){
       int turn=(R.roll>>10)&3;
       int pedal=turn==0?s:turn==2?-s:0;
       ROT(j+9,2)+=pedal*3400;
@@ -87,19 +87,25 @@ static void reset(int i,u32 body,int id) {
   R.speed=SPEED>0?SPEED:0; R.roll=0;
   R.pitch=R.bank=R.loop=R.rollTime=R.land=R.prev=0;
   R.surface=R.cool=R.mode=R.arm=R.air=R.spin=R.climb=R.boost=0;
+  if(id==6 && B(0x8071f486u)) R.mode=SKATES;
 }
-static void release(int i,int jump) {
+static __attribute__((section(".glide"),noinline)) void release(int i,int jump) {
+  int grip=R.surface==GRIP && jump;
+  if(R.spin && jump){
+    DASH=3;
+    H(META+28)=R.heading+32768;
+  }
   int top=R.surface==CEILING;
   R.surface=R.spin=BALL=0;
   R.cool=7;
-  YAW=R.heading+(top?0:32768);
-  SPEED=jump?36:8;
+  YAW=R.heading+((top||grip)?0:32768);
+  SPEED=grip?-29:jump?36:8;
   VY=jump&&!top?52:-12;
 }
 // Cover the gap between a glide step and the engine's wall collision.
 // The near probe remains authoritative while hanging. A far hit only
 // advances part of the current stride, never beyond the near probe.
-static int __attribute__((noinline)) gripContact(int yaw) {
+static int __attribute__((section(".glide"),noinline)) gripContact(int yaw) {
   if(ahead(yaw,66)||ahead(yaw,116))return 1;
   if(SPEED<18 && ACT!=DIVE)return 0;
   float x=26*sn(yaw),z=26*cs(yaw);
@@ -146,11 +152,11 @@ static int traverse(int i,u32 ctrl) {
     int x=(short)H(ctrl), y=(short)H(ctrl+2);
     if(grip&&(tap&0x4000))R.climb=7;
     YAW=yaw; SPEED=0;
-    if(grip && (x>14||x< -14)){
+    if((grip || R.mode==SKATES) && (x>14||x< -14)){
       int side=yaw+(x>0?-16384:16384);
-      if(!ahead(side,66)){YAW=side; SPEED=12;}
+      if(!ahead(side,66)){YAW=side; SPEED=grip?39:30;}
     }
-    VY=grip?(R.climb?18:y>12?10:y< -12?-10:0):R.spin?40:32;
+    VY=grip?(R.climb?48:y>12?39:y< -12?-39:0):R.spin?48:R.mode==SKATES?(y< -12?-38:SPEED>0&&y<12?0:44):32;
     if(R.climb)R.climb--;
     // Keep the native air step for collision, gravity, floors and hazards.
     H(ctrl)=H(ctrl+2)=0;
@@ -158,8 +164,8 @@ static int traverse(int i,u32 ctrl) {
     if(VY<0&&F(P+64)-F(P+112)<16) release(i,0);
   }
   if(R.spin){
-    W(P+4)|=0x200000; impactEnemies(0);
-    if(!--R.spin)release(i,0);
+    W(P+4)|=0x200000; impactEnemies(2);
+    if(!mag)release(i,0);
   }
   return 1;
 }
@@ -195,7 +201,7 @@ static STUNT void cycle(int i,int id,int down) {
   static const unsigned char modes[]={FOOT,SKATES,BIKE,BOARD,PLANE};
   int k=0;
   while(k<4 && modes[k]!=(R.mode==WAVE?BIKE:R.mode))k++;
-  do k=(k+(down?4:1))%5;while(k==1&&id!=6);
+  do k=(k+(down?4:1))%5;while((k==1&&id!=6)||(k==0&&id==6&&B(0x8071f486u)));
   if(R.surface)release(i,0);
   R.mode=id==14&&k==2?WAVE:modes[k];
   R.pitch=R.bank=R.loop=R.rollTime=R.land=R.prev=0;
@@ -246,12 +252,20 @@ int rideInput(int i,u32 ctrl) {
 
   u32 body=W(P+136);
   if(id==1||id==2||id==4||id==5||(id>=16&&id!=20)){tap&=~0x400;H(ctrl+18)&=~0x400;}
-  if(id>=26||W(P+124)||W(P+132)||H(P+174)<0x100||
+  if(id>=27||W(P+124)||W(P+132)||H(P+174)<0x100||
       (ACT&0x7000)||(ACT&0x1c0)>=0xc0) {
     R.body=0; R.arm=0; return 0;
   }
   if(!match(i,body)||R.area!=W(P+144))reset(i,body,id);
   R.tick=FRAME; R.arm=0;
+  if(id==6 && B(0x8058080cu+i)){
+    B(0x8058080cu+i)=0;
+    if(R.mode!=FOOT && R.mode!=SKATES){if(R.surface)release(i,0);R.mode=FOOT;}
+    if(R.surface)release(i,0);
+    R.mode=B(0x8071f486u)?SKATES:FOOT;
+    R.spin=R.air=R.boost=0;DASH=BALL=B(META+40)=0;
+    tap&=~0xc00;
+  }
   if(R.cool)R.cool--;
   if((tap&0xc00) && (H(ctrl+16)&0x2402)!=0x2402 &&
      (R.mode||F(P+108)-F(P+64)>190)){
@@ -291,12 +305,13 @@ int rideInput(int i,u32 ctrl) {
     H(ctrl+18)&=~0xe000;
     return 1;
   }
-  if(R.mode==BOARD&&boardStep(i,ctrl))return 1;
+  int spin=id==6&&DASH&&(ACT==ROLL||(DASH==3&&ACT==FALL));
+  if(!spin&&(R.mode==BOARD||(R.mode==SKATES&&!R.spin&&R.surface!=GRIP))&&boardStep(i,ctrl))return 1;
   if(R.surface)return traverse(i,ctrl);
-  int spin=id==6&&ACT==ROLL&&DASH;
+
   int moving=R.mode==SKATES&&F(ctrl+12)>8&&
       (ACT==WALK||ACT==FALL||(ACT&0x800))&&SPEED>8;
-  int grab=id==6&&(R.mode==FOOT||(R.mode==SKATES&&ACT==DIVE))&&!spin&&
+  int grab=id==6&&(R.mode==FOOT||(R.mode==SKATES&&ACT==DIVE&&F(ctrl+12)<=8))&&!spin&&
       (ACT==WALK||ACT==IDLE||ACT==BASH||ACT==0x00800380||
        ACT==0x0c400209||ACT==0x00880456||ACT==0x04000442||
        ((ACT&0x800)&&!(ACT&0x20000)&&ACT!=0x008008a9));
@@ -324,12 +339,37 @@ int rideInput(int i,u32 ctrl) {
   }
   return 1;
 }
+// One push per half-cycle. The leading knee carries the weight while
+// the opposite leg extends out and then folds in for the recovery.
+static STUNT void skateStride(u32 v) {
+  int phase=FRAME*1489;
+  float shift=sn(phase), recovery=cs(phase);
+  for(int j=0;j<63;j++)H(v+2*j)=0;
+  H(v)=shift*34;
+  H(v+2)=146+15*cs(2*phase);
+  ROT(0,1)=16384; ROT(1,2)=16384;
+  ROT(2,0)=shift*2400; ROT(2,1)=shift*3000; ROT(2,2)=4500;
+  ROT(3,1)=-shift*2200; ROT(3,2)=-4000;
+  for(int j=4;j<=8;j+=4){
+    int side=j==4?1:-1;
+    float lead=side*shift,fold=side*recovery;
+    if(fold<0)fold=0;
+    ROT(j,2)=-16384;
+    ROT(j+1,1)=-side*5200; ROT(j+1,2)=-13500+lead*12000;
+    ROT(j+2,2)=-8200; ROT(j+3,2)=-2500;
+    ROT(j+8,2)=-16384;
+    ROT(j+9,1)=-side*(4200-3650*lead);
+    ROT(j+9,2)=-20800-8800*lead-2500*fold;
+    ROT(j+10,2)=8100+9000*fold;
+    ROT(j+11,2)=-19700+8800*lead-4800*fold;
+  }
+}
 extern int silkPose(int,u32,u32);
 extern void silkDraw(int,u32);
 int ridePose(int i,u32 body,u32 a) {
   if(!match(i,body))return 0;
   if(R.avatar==15&&!R.mode)return silkPose(i,body,a);
-  if(R.mode==SKATES&&ACT==WALK&&SPEED>10&&F(P+32)>16) {float goal=F(P+32)*1.85f;if(goal>57)goal=57;if(SPEED<goal)SPEED=SPEED+4<goal?SPEED+4:goal;}
+  if(R.mode==SKATES&&ACT==WALK&&F(P+32)>6) {float goal=F(P+32)*2.22f;if(goal>71)goal=71;if(SPEED<goal)SPEED=SPEED+4<goal?SPEED+4:goal;}
   if(R.mode==BIKE||R.mode==PLANE){
     int ok=bikePose(i,body,a);
     if(R.mode==PLANE){
@@ -364,7 +404,7 @@ int ridePose(int i,u32 body,u32 a) {
   }
   if(!R.surface&&R.mode!=BOARD&&!(R.mode==SKATES&&ACT==WALK&&SPEED>8))return 0;
   if(!R.surface && R.avatar!=15 && !(ACT==WALK||ACT==IDLE||ACT==FALL||(ACT&0x800))) return 0;
-  if(R.surface&&R.mode==BOARD)boardPose(i,body);
+  if(R.surface&&(R.mode==BOARD||R.mode==SKATES))boardPose(i,body);
   else if(R.surface){
     int top=R.surface==CEILING;
     H(body+28)=R.heading;
@@ -389,6 +429,10 @@ int ridePose(int i,u32 body,u32 a) {
     if(grip&&SPEED==0&&VY==0)wave=0;
     H(v+2)=R.mode==BOARD?220:160;
     ROT(2,2)=grip?2700:4900;
+    if(R.mode==SKATES && B(0x8071f486u)){
+      skateStride(v);
+      return 1;
+    }
     for(int j=4;j<=8;j+=4){
       int s=j==4?1:-1;
       ROT(j+1,2)=grip?26000+s*wave:18000-s*wave;
@@ -410,7 +454,6 @@ void rideDraw(int i,u32 body) {
     if(R.mode==PLANE){
       append(W(0x807b6004),1);append(W(0x807b6008+4*(FRAME&3)),1);return;
     }
-    if(!W(P+124))append(W(0x807b6018+4*(R.avatar-16)),1);
   }
   if(R.mode==BIKE){
     int phase=(R.roll>>10)&3;
@@ -420,12 +463,12 @@ void rideDraw(int i,u32 body) {
       append(W(kart+4+4*R.avatar),1);
       append(W(kart+28+4*phase),1);
     }else{
-      int cycle=R.avatar>=10 && R.avatar<=12;
-      u32 paint=R.avatar<26?W(ART+4*(53+R.avatar)):0;
+      int cycle=((R.avatar>=10 && R.avatar<=12)||R.avatar==26);
+      u32 paint=R.avatar<27?W(ART+4*(53+(R.avatar==26?12:R.avatar))):0;
       append(paint?paint:W(ART),1);
       append(W(ART+4*((cycle?49:1)+phase)),1);
     }
-  }else if(R.mode==PLANE)append(R.avatar>=10&&R.avatar<=12?W(0x80780000):W(ART+44),1);
+  }else if(R.mode==PLANE)append(((R.avatar>=10&&R.avatar<=12)||R.avatar==26)?W(0x80780000):W(ART+44),1);
   else if(R.mode==WAVE)append(W(0x80790000+4*((FRAME>>2)&1)),1);
   else if(R.mode==BOARD)append(W(ART+24),1);
   else if(R.mode==SKATES&&!BALL&&(R.surface||R.speed>8))
