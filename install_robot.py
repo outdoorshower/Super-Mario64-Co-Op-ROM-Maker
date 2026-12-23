@@ -37,6 +37,8 @@ copy("armycode",0xC03000,0x3000)
 copy("armyart",0xC06000,0x9000)
 assert not any(d[0xC20000:0xC2E000])
 copy("army",0xC20000,0xE000)
+import shoulder_fit
+shoulder_fit.fit(memoryview(d)[0xC20000:0xC2E000])
 copy("ride",0xBB0000,0x3F00)
 copy("cruiser",0xBB4000,0x1C000)
 copy("wing",0xBD0000,0x10000)
@@ -47,6 +49,10 @@ copy("live", 0x974000, 0x2E00)
 put(0x975000, 0x4A324750, 0, 0, 0)
 copy("attack", 0xA00000, 0x3000)
 copy("bros", 0xA10000, 0x4000)
+assert not any(d[0xA26800:0xA34000])
+copy("braids",0xA26800,0xD800)
+assert not any(d[0xCE0000:0xCEE000])
+copy("shadow",0xCE0000,0xE000)
 pack = Path("hero.bin").read_bytes()
 assert 0x5800 <= len(pack) <= 0xB000 and pack[:4] == bytes.fromhex("1d000000")
 d[0xA16C00:0xA16E00] = pack[:512]
@@ -86,7 +92,7 @@ geo = geo[:12] + root + geo[12:0xCC] + grip + geo[0xCC:]
 assert len(geo) <= 512 and not any(d[base + 0x17C : base + len(geo)])
 d[base : base + len(geo)] = geo
 for i in range(2):
-    put(0x1299B0 + 108 * i, 0x0E000019, fn["select" + str(i + 1)])
+    put(0x1299B0 + 108 * i, 0x0E00001A, fn["select" + str(i + 1)])
 put(
     0xA16030,
     0x02010000,
@@ -107,11 +113,14 @@ put(
     0x02010000,0x718500,0x02010000,0x720300,
     0x02010000,0x720300,0x02010000,0x720300,
     0x02010000,0x581080,0x02010000,0x581090,
+    0x02010000,0x5B6800,
     0x05000000,
     0x03000000,
 )
 assert not any(d[0xAB0000:0xAE0000])
 copy("trio", 0xAB0000, 0x1D000)
+import honey
+honey.fit(memoryview(d)[0xAB0000:0xACD000])
 copy("aqua", 0xACD000, 0x10000)
 copy("bolts", 0xADD000, 0x1000)
 import trio_voice
@@ -223,6 +232,18 @@ assert not any(d[0x977560:0x9775a0])
 d[0x977560:0x9775a0]=bytes(6 if k in (10,11,16,20,21,32,35) else
     0x38 if k in (2,3,4,12,17,18,34) else 8 if k in (6,13,14,15,22,24,27,28,29) else 5
     for k in range(64))
+
+if Path("squadvoice.bin").exists():
+    import squad_voice
+    squad_voice.install(d)
+import shadow_voice
+shadow_voice.install(d)
+if Path("babyvoice.bin").exists():
+    import baby_voice
+    baby_voice.install(d)
+if Path("liavoice.bin").exists():
+    import lia_voice
+    lia_voice.install(d)
 
 # Keep the ordinary native exit warp. The castle has no course score table.
 for site,word in [(0x802dcb00,0x19e0000a),(0x802dcb0c,0x10200007),

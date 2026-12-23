@@ -15,7 +15,11 @@ typedef unsigned char u8;
 #define SPEED F(P + 84)
 #define YAW H(P + 46)
 
+#define BABY 26
+#define SHADOW B(0x8071f486u)
 u32 icon(u8 id) {
+  if(id==6 && SHADOW)return 0x80602200u;
+  if(id==BABY)return 0x805b6a00u;
   static const u32 icons[] = {0x02007000, 0x02007200, 0x02018a10, 0x807e7200,
                               0x805a4000, 0x805a4200, 0x805a4600, 0x805a4800,
                               0x805a6a00, 0x80571200, 0x80610000, 0x80610200,
@@ -24,6 +28,17 @@ u32 icon(u8 id) {
 }
 static int model(u32 graph, int i) {
   u8 id = B(AV + i);
+  // Only one player can own slot 6. Reuse its scale node and restore the
+  // level-local child on return. No additional level heap is consumed.
+  if (id==6 && W(graph+16) && W(graph)==0x010c0001) {
+    u32 root=W(graph+16);
+    for(int k=0;k<5;k++)root=W(root+8);
+    if(W(root)==0x001c0001){
+      W(0x8060d00c)=root;
+      W(root+24)=SHADOW ? 0x3e940000 : 0x3e800000;
+      W(root+16)=SHADOW ? 0x8060d000 : root+28;
+    }
+  }
   H(graph + 30) = id >= 7   ? id
                   : id == 6 ? 5 + B(META(i) + 44)
                   : id >= 3 ? id - 1
@@ -68,6 +83,9 @@ static int jump(u32 act) {
   return (n >= 0x80 && n <= 0x88) || n == 0x8c;
 }
 #define DIVE 0x0188088a
+#define BALL_AIR 0x0100088c
+#define BALL_LAND 0x04000471
+#define FORWARD_ROLLOUT 0x010008a6
 #define ROLL 0x0080045a
 #define PUNCH 0x00800380
 #define IDLE 0x0c400201
@@ -93,12 +111,12 @@ static void drive(float v) {
 static void rollStart(u32 a, int level) {
   DIR = YAW;
   POWER = level;
-  DASH = 43 + level / 2;
+  DASH = 1;
   CHARGE = 0;
   action(ROLL);
   effect(0x04568081);
 }
-static void glider(u32 a, u32 ctrl) {
+static __attribute__((section(".glide"),noinline)) void glider(u32 a, u32 ctrl) {
   int held = H(ctrl + 16), pressed = H(ctrl + 18);
   u32 act = ACT;
   int crouch = (act & 0x8000) || act == 0x04808459;
@@ -109,9 +127,29 @@ static void glider(u32 a, u32 ctrl) {
     CHARGE = DASH = 0;
     return;
   }
+  // Keep the charged roll through a native freefall, including its landing tick.
+  if(DASH==3 && act==BALL_LAND){
+    action(ROLL);
+    act=ROLL;
+    DASH=2;
+  }
+  if(DASH && act==ROLL && (pressed&0x8000)){
+    action(BALL_AIR);
+    act=BALL_AIR;
+    VY=49;
+    DASH=3;
+    H(ctrl+18)&=~0x8000;
+  }
+  if(DASH==3 && act==BALL_AIR && !(pressed&0x6000)){
+    steer(a,1050);
+    drive(52+POWER*.86f);
+    FLAGS|=0x200000;
+    impactEnemies(2);
+    return;
+  }
   if (act != ROLL)
     DASH = 0;
-  if (jump(act) && (pressed & 0x4000)) {
+  if ((jump(act) || act==FORWARD_ROLLOUT) && (pressed & 0x4000)) {
     action(DIVE);
     H(ctrl + 18) &= ~0x4000;
   }
@@ -129,7 +167,11 @@ static void glider(u32 a, u32 ctrl) {
   }
   if (!DASH && (pressed & 0x4000) && (ground || crouch) && !(act & 0x800)) {
     if (crouch || (held & 0x2000)) {
-      rollStart(a, 24);
+      // Start wound up so a quick crouch tap still launches a roll.
+      CHARGE = 10;
+      ground = 1;
+      DIR = YAW;
+      effect(0x04378081);
       H(ctrl + 18) &= ~0x4000;
     } else {
       CHARGE = 1;
@@ -141,7 +183,7 @@ static void glider(u32 a, u32 ctrl) {
     }
   }
   if (CHARGE) {
-    if (!ground || (pressed & 0x8000))
+    if ((!ground && !crouch) || (pressed & 0x8000))
       CHARGE = 0;
     else if (!(held & 0x4000)) {
       if (CHARGE >= 10)
@@ -151,6 +193,7 @@ static void glider(u32 a, u32 ctrl) {
       if (CHARGE < 48)
         CHARGE++;
       if (CHARGE >= 10) {
+        H(ctrl+16)&=~0x2000;H(ctrl+18)&=~0x6000;
         if (CHARGE == 10)
           DIR = YAW;
         if ((CHARGE == 10 || CHARGE == 22 || CHARGE == 34 || CHARGE == 47))
@@ -165,10 +208,16 @@ static void glider(u32 a, u32 ctrl) {
     }
   }
   if (DASH && ACT == ROLL) {
-    steer(a, 700);
-    drive(43 + POWER * .55f + DASH * .29f);
+    H(ctrl+16)&=~0x2000;H(ctrl+18)&=~0x6000;
+    // Sustain speed under input. Coast down on neutral without a time limit.
+    steer(a, 1050);
+    float v=52+POWER*.86f;
+    if(DASH>1 && F(ctrl+12)<6)v=SPEED-3;
+    if(v<9){DASH=0;drive(0);action(IDLE);return;}
+    DASH=2;
+    drive(v);
     FLAGS |= 0x200000;
-    impactEnemies(0);
+    impactEnemies(2);
   }
 }
 static void glidePose(u32 a, u32 obj) {
@@ -177,9 +226,9 @@ static void glidePose(u32 a, u32 obj) {
     H(obj + 26) = 0;
     H(P + 44) = 0;
   }
-  if (ACT != ROLL)
+  if (ACT != ROLL && !(DASH==3 && (ACT==BALL_AIR || ACT==BALL_LAND)))
     DASH = 0;
-  if (CHARGE >= 10 && ACT != IDLE)
+  if (CHARGE >= 10 && ACT != IDLE && !(ACT&0x8000))
     CHARGE = 0;
   BALL = DASH || CHARGE >= 10;
   if (BALL) {
@@ -189,10 +238,7 @@ static void glidePose(u32 a, u32 obj) {
     F(obj + 36) = F(P + 64) + 51;
     FX |= 1;
   }
-  if (DASH && !--DASH) {
-    drive(24);
-    action(WALK);
-  }
+
 }
 
 static void flightInput(u32 a, u32 ctrl, int id);
@@ -215,6 +261,18 @@ void moves(int i, u32 ctrl) {
     USED = 0;
   extern int jetTrigger(int);
   if(jetTrigger(i)>=0)return;
+  // Handle fresh glide exits before a nearby wall can grab the player.
+  if (id==6 && ACT==DIVE && (H(ctrl+18)&0xa000)) {
+    int pound=H(ctrl+18)&0x2000;
+    H(ctrl+18)&=~0xe000;
+    CHARGE=DASH=BALL=0;
+    H(P+44)=0;
+    // Use the dive slide exit. Its native action handles lift and rotation.
+    action(pound ? GP : FORWARD_ROLLOUT);
+    if(pound){drive(0);VY=0;}
+    LAST=DIVE;
+    return;
+  }
   if (id!=4 && rideInput(i,ctrl)) return;
   if(id==15 && silkInput(i,ctrl)) return;
   flightInput(a, ctrl, id);
@@ -257,6 +315,8 @@ void moves(int i, u32 ctrl) {
 static void burst(void);
 static void jumpPhysics(int id, u32 a) {
   u32 act = ACT;
+  // Add lift after the engine initializes the rollout velocity, once.
+  if(id==6 && act==FORWARD_ROLLOUT && LAST==DIVE) VY+=13;
   if (jump(act)) {
     int rising = VY > 0;
     if (id == 4) {
@@ -264,11 +324,11 @@ static void jumpPhysics(int id, u32 a) {
         VY += (VY + 4) * 0.148f;
       else if (VY > -90)
         VY -= rising ? 1.4f : 3.0f;
-    } else if (id == 10 || id == 11 || id == 12) {
+    } else if (id == 10 || id == 11 || id == 12 || id == BABY) {
       if (rising && act != LAST && (act & 511) != 0x8c)
-        VY += id == 10 ? 5 : id == 12 ? 7 : 3;
+        VY += id == 10 ? 5 : id != 11 ? 7 : 3;
       if (!rising && VY > -74 && id != 10)
-        VY -= id == 12 ? 2.4f : 1.2f;
+        VY -= id != 11 ? 2.4f : 1.2f;
     } else if (id == 5) {
       if (act == BACK && act != LAST && rising)
         VY += 6;
@@ -277,10 +337,11 @@ static void jumpPhysics(int id, u32 a) {
     }
   }
   // Boost only a deliberate run. Preserve braking, turns and knockback.
-  if ((id == 12 || id == 6) && act == WALK && SPEED > 10 && F(P + 32) > 16) {
+  if ((id == 12 || id == BABY || id == 6) && act == WALK && SPEED > 10 && F(P + 32) > 16) {
     float goal = F(P + 32) * 1.85f;
     if (goal > 57)
       goal = 57;
+    if (id == BABY) goal *= .75f;
     if (SPEED < goal)
       drive(SPEED + 4 < goal ? SPEED + 4 : goal);
   }
@@ -522,6 +583,16 @@ void extras(u32 obj, int i) {
   if (id >= 4) {
     jumpPhysics(id, a);
   }
+  // Render the native crawl without slowing the player to crouching speed.
+  if (id==BABY && ACT==WALK && !ON_TOP(i) && !W(P+124) && !W(P+132)) {
+    u32 v=W(obj+60)==a+256 ? a+768 : frame(obj,a);
+    u32 cycle=0x805c3400u+126*((PHASE/(SPEED<16?2:1))%23);
+    if(v){
+      for(int k=0;k<126;k+=2) H(v+k)=H(cycle+k);
+      H(v+2)+=14;
+    }
+    return;
+  }
   if (id == 6) glidePose(a, obj);
   style(obj, a, id);
 }
@@ -542,12 +613,12 @@ void impactEnemies(int pound) {
     float x = F(o + 160) - F(P + 60), z = F(o + 168) - F(P + 68);
     if (absolute(F(o + 164) - F(P + 64)) > (pound ? 180 : 140))
       continue;
-    if (pound ? (x * x + z * z > 640 * 640)
+    if (pound==2 ? x*x+z*z>155*155 : pound ? (x * x + z * z > 640 * 640)
               : (x * sx + z * sz < -20 || x * sx + z * sz > 195 ||
                  absolute(x * sz - z * sx) > 105))
       continue;
     if (!wall(F(P + 60) + x * 0.5f, F(P + 64) + 65, F(P + 68) + z * 0.5f))
-      W(o + 0x134) = pound ? 0xc004 : 0xc005;
+      W(o + 0x134) = pound==1 ? 0xc004 : 0xc005;
   }
 }
 
