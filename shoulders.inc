@@ -8,16 +8,17 @@ extern void rearSync(int,int);
 static RIDING void liftUpdate(int slot, u32 ctrl, u32 body, int n) {
   if (LIFT.passenger && (LIFT.obj != body || LIFT.carrier != slot))
     LIFT.passenger = 0;
-  if (!eligible() && !((W(P + 12) == 0x00800380 || W(P + 12) == 0x00800457) &&
+  int scene=LIFT.passenger && carryScene(slot,W(P+12)) && H(P+174)>=0x100;
+  if (!scene && !eligible() && !((W(P + 12) == 0x00800380 || W(P + 12) == 0x00800457) &&
                        !W(P + 124) && !W(P + 132) && H(P + 174) >= 0x100)) {
     LIFT.passenger = 0;
     return;
   }
-  if ((F(P + 108) - F(P + 64) < 310 && !(LIFT.passenger && B(0x80763f1d+64*slot))) || (S.valid && S.passenger == slot + 1)) {
+  if ((!scene && F(P + 108) - F(P + 64) < 310 && !(LIFT.passenger && B(0x80763f1d+64*slot))) || (S.valid && S.passenger == slot + 1)) {
     LIFT.passenger = 0;
     return;
   }
-  if ((H(ctrl + 18) & 0x4000) && (!vehicle(slot,body) || (H(ctrl+16)&0x2000))) {
+  if (!scene && (H(ctrl + 18) & 0x4000) && (!vehicle(slot,body) || (H(ctrl+16)&0x2000))) {
     if (LIFT.passenger)
       LIFT.drop = 1;
     else {
@@ -45,7 +46,7 @@ static RIDING void liftUpdate(int slot, u32 ctrl, u32 body, int n) {
   LIFT.z = F(P + 68);
   // Subtract each model's pelvis offset from shoulder height.
   static const short height[] = {128, 126, 126, 91, 125, 124, 126,
-                                 89,  93,  137, 90, 110, 134, 116, 113,128,122,122,122,122,270,120,120,120,98,94};
+                                 89,  93,  137, 90, 110, 134, 116, 113,128,122,122,122,122,270,120,120,120,98,94,134};
   LIFT.height = height[LIFT.avatar];
   LIFT.y = F(P + 64) + LIFT.height;
 }
@@ -72,7 +73,7 @@ static RIDING int shoulderTurn(int slot, u32 ctrl, u32 body) {
   }
   if (B(AVATARS + slot) == 3)
     S.valid = 0;
-  if (seated && (LIFT.drop || (H(ctrl + 18) & 0x8000))) {
+  if (seated && !SEAT_GRACE(LIFT.carrier) && (LIFT.drop || (H(ctrl + 18) & 0x8000))) {
     LIFT.passenger = 0;
     H(P + 46) = LIFT.yaw + (LIFT.drop ? 32768 : 0);
     W(P + 12) = LIFT.drop ? FREEFALL : JUMP;
@@ -138,7 +139,7 @@ static RIDING void shoulderSync(int slot) {
   }
   // Keep the rider's pelvis behind the neck and knees beside the face.
   static const short setback[] = {44, 34, 34, 36, 39, 35, 34,
-                                  32, 31, 16, 0,  36, 38, 36, 34,34,34,34,34,34,34,34,34,34,34,34};
+                                  32, 31, 16, 0,  36, 38, 36, 34,34,34,34,34,34,34,34,34,34,34,34,38};
   float back = setback[LIFT.avatar]*.38f;
   u32 angle = (LIFT.yaw >> 4) * 4;
   u32 gear=0x80763f00u+64*LIFT.carrier;

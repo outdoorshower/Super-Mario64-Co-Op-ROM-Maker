@@ -67,7 +67,7 @@ static void fire(int i){
  float s=sn(YAW),c=cs(YAW);
  int end=0;
  for(int j=0;j<5;j++){
-  u32 o=S.flames[j];float d=145+65*j,x=F(P+60)+s*d,z=F(P+68)+c*d,y=F(P+64)+264-34*j+sn(FRAME*4500+j*3000)*12;
+  u32 o=S.flames[j];float d=145+86*j,x=F(P+60)+s*d,z=F(P+68)+c*d,y=F(P+64)+264-34*j+sn(FRAME*4500+j*3000)*12;
   if(!S.breath||end||j>14-S.breath||wall(x,y,z)){
    if(own(o))retire(o);
    S.flames[j]=0;end=1;continue;
@@ -77,7 +77,8 @@ static void fire(int i){
    W(o+0x114)=0x44524147;H(o+2)&=~4;
   }
   W(o+20)=W(0x80596300)==0x001b0501?0x80596300+128*((FRAME+j)&7):0x807b61c0;
-  scale(o,3.8f+j*.36f);position(o,x,y,z);hit(x,y,z,156,1);
+  // Grow the cone toward the far end without allocating extra objects.
+  scale(o,4.9f+j*.82f);position(o,x,y,z);hit(x,y,z,164+20*j,1);
  }
  if(S.breath)S.breath--;
 }
@@ -127,6 +128,11 @@ static void jetMotion(int i,u32 ctrl,int tap){
  if(S.airborne){
    SPEED=S.speed;F(P+72)=F(P+88)=S.px;F(P+80)=F(P+92)=S.pz;
  }
+}
+// Attack uses the render yaw only. Steering and board speed stay live.
+#define BOARD_SPIN 5
+void boardSpin(int i){
+ if(S.trick!=BOARD_SPIN){S.trick=BOARD_SPIN;S.age=0;}
 }
 int winterInput(int i,u32 ctrl,int wet){
  if(S.body!=BODY||S.area!=AREA||FRAME-S.tick>2){
@@ -225,6 +231,7 @@ static void boss(int i,u32 body){
 }
 void winterPose(int i,u32 body){
  if(!body||S.body!=body)return;
+ extern void squadPose(int,u32);squadPose(i,body);
  if(ID==20)boss(i,body);
  if(T.owner==i+1&&T.player==body&&ID!=3&&ID!=9&&ID<20){
   u32 v=W(body+60)==AVATAR+256?AVATAR+768:frame(body,AVATAR);
@@ -250,17 +257,40 @@ void winterPose(int i,u32 body){
     ROT(2,0)=1600;ROT(4,0)=-1300;ROT(5,0)=ROT(6,0)=-6700;
     ROT(5,2)=2200;ROT(6,2)=-2200;
    }
-  }else if(ID<20){
+  }else if(ID<20||ID==26){
+   int rig=ID==26?12:ID;
    u32 v=W(body+60)==AVATAR+256?AVATAR+768:frame(body,AVATAR);
    if(!v)return;
+   if(ID==15){
+    extern void silkRide(u32,int);
+    silkRide(v,BIKE);H(v+2)=375;H(v+4)=-35;return;
+   }
+   if(ID==3){
+    for(int j=0;j<63;j++)H(v+2*j)=0;
+    H(v+2)=365;ROT(0,1)=ROT(1,2)=16384;ROT(2,2)=2300;
+    ROT(7,2)=ROT(11,2)=-9300;ROT(14,2)=ROT(20,2)=-7600;
+    ROT(15,2)=ROT(21,2)=8500;return;
+   }
+   static const short hip[]={278,321,388,0,410,287,410,291,299,0,295,300,428,356,312,0,350,350,350,350};
    for(int j=0;j<63;j++)H(v+2*j)=0;
-   H(v+2)=378;ROT(0,1)=16384;ROT(1,2)=16384;ROT(2,2)=2300;
+   H(v+2)=hip[rig];H(v+4)=rig==12?0:-95;
+   ROT(0,1)=16384;ROT(1,2)=16384;ROT(2,2)=3400;ROT(3,2)=-3200;
    for(int j=4;j<=8;j+=4){
-    ROT(j,2)=-16384;ROT(j+1,2)=23200;ROT(j+2,2)=8400;
-    ROT(j+8,2)=-16384;ROT(j+9,1)=j==4?-5100:5100;ROT(j+9,2)=9800;ROT(j+10,2)=-13800;
+    int sign=j==4?1:-1;
+    ROT(j,2)=-16384;ROT(j+1,1)=sign*2300;ROT(j+1,2)=rig==12?25300:29000;ROT(j+2,2)=7000;
+    ROT(j+8,2)=-16384;ROT(j+9,1)=-sign*5500;
+    int fold=(ID==5||ID==7||ID==8||ID==10||ID==11||ID==14)?5000:1200;
+    ROT(j+9,2)=-28000-fold;ROT(j+10,2)=12200+fold+((ID==5||ID==7)?7000:0);ROT(j+11,2)=15800;
    }
   }
  }else if(ID>=21&&ID<=25&&!vehicle(i,body)){
+  if(S.trick==BOARD_SPIN){
+   if((ACT&0x21c0)>=0xc0||ON_TOP(i)||H(P+174)<0x100){S.trick=0;return;}
+   H(body+28)+=++S.age*4096;
+   hit(F(P+60),F(P+64)+42,F(P+68),142,0);
+   if(S.age>=16)S.trick=0;
+   return;
+  }
   if(!(ACT&0x800)){S.trick=0;H(body+30)=(int)(S.bank*1300);}
   if(S.trick&&ID>=24)hit(F(P+60),F(P+64)+42,F(P+68),142,0);
   if(S.trick&&ID<24){
@@ -277,14 +307,14 @@ void winterPose(int i,u32 body){
 void winterDraw(int i,u32 body){
  if(S.body!=body||FRAME-S.tick>1||S.id!=ID)return;
  void(*append)(u32,int)=(void*)0x8027b904;
- if(S.jet&&ID<26){
-  int color=ID==25?9:ID==24?21:ID;
+ if(S.jet&&ID<27){
+  int color=ID==26?12:ID==25?9:ID==24?21:ID;
   append(W(ART+4*color),1);append(W(ART+96),1);
   if(!S.airborne&&S.speed>12)append(W(ART+100+4*((FRAME>>1)&3)),1);
  }
  if(ID==20&&S.shock&&!S.ring)append(W(ART+120),1);
  if(ID>=21&&ID<=23){
-  int k=S.trick?(S.age<5?1:2+(S.trick-1)%3):S.bank>.35f?1:S.bank<-.35f?2:0;
+  int k=S.trick==BOARD_SPIN?1:S.trick?(S.age<5?1:2+(S.trick-1)%3):S.bank>.35f?1:S.bank<-.35f?2:0;
   append(W(ART+128+20*(ID-21)+4*k),1);
  }
 }
