@@ -319,14 +319,26 @@ static void append(u32 dl, int layer) {
   ((void (*)(u32, int))0x8027b904)(dl, layer);
 }
 void material(u32 dl, int layer) {
+  // Shared basketball display list, whether gripped or in flight.
+  if (dl && (dl | 0x80000000u) == W(0x805e5000u + 32 * 7 + 20)) {
+    append(dl, layer);
+    return;
+  }
   if (MAGIC == READY && CURRENT && CURRENT <= 4 && layer > 0) {
     volatile View *v = &V(CURRENT - 1);
+    if(v->id==6 && B(0x8071f486u) && dl==W(0x805a6410))dl=W(0x80602190);
     if (v->id==4 && B(0x80763f00u+64*(CURRENT-1)+31)) {
       if(dl==W(0x805a509c)) dl=W(0x80764020);
       else if(dl==W(0x805a50ac)) dl=W(0x80764024);
     }
     if (v->id == SWIMMER && FIN(CURRENT - 1).age && dl == W(ART + 0x440) && dl)
       dl = W(ART + 0x444);
+    if(v->id>=16&&v->id<=19&&v->body==OBJECT){
+      // The wrist matrix is active only during this joint's display list.
+      extern u32 squadWeapon(int,u32,u32);
+      u32 held=squadWeapon(CURRENT-1,OBJECT,dl);
+      if(held)append(held,1);
+    }
     volatile Contact *c=&CONTACT(CURRENT-1);
     if(c->active && v->body==OBJECT) sampleJoint(c,dl);
     u32 flags=v->flags;
@@ -440,7 +452,7 @@ void character(u32 graph) {
   winterDraw(i,body);
   extern void itemDraw(int);itemDraw(i);
   static const u8 height[] = {140, 150, 132, 142, 130, 165, 128,
-                              165, 145, 116, 142, 134, 91,  135, 156,130,132,132,132,132,245,140,140,140,114,98};
+                              165, 145, 116, 142, 134, 91,  135, 156,130,132,132,132,132,245,140,140,140,114,98,91};
   if (v->id >= sizeof(height))
     return;
   if (v->id == SWIMMER)
@@ -461,7 +473,7 @@ void character(u32 graph) {
     // chest level instead of covering the face.
     int y = height[v->id] * 7 / 20;
     node[8] = y * 4;
-    node[9] = (v->id == 12 ? 54 : 78) << 18;
+    node[9] = (v->id == 12 || v->id == 26 ? 54 : 78) << 18;
     ((void (*)(u32))0x8027da84)((u32)node);
     v->grip = 2;
   }

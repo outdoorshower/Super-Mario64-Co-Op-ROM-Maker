@@ -2,7 +2,7 @@
 from test_water import clear, turn, call, read, write, ctrl, P, g
 jump=0x01000889
 idle=0x380022c0
-for id in range(26):
+for id in range(27):
     i=id%4
     jet=0x8071f010+i*128
     clear()
@@ -33,4 +33,4 @@ for id in range(26):
     assert read(P+12)==idle
     tick(213,0x800)
     assert not read(jet)
-print("All 26 riders passed B taps, repeat, simultaneous jump and fire, landing, throttle and dismount")
+print("All 27 riders passed B taps, repeat, simultaneous jump and fire, landing, throttle and dismount")
