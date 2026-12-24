@@ -27,6 +27,8 @@ typedef struct {
  u32 tick,area,body,mode,time,heading,shot,cool,combo;
  u32 enemy,behavior,pc,flags,interact,stage,life,updated;
  float dx,dz,dy,reach;
+ float ax,ay,az;
+ u32 riding,stuckUntil,victim,room;
 } Web;
 #define S (*(volatile Web*)(0x807bf000u+i*128))
 _Static_assert(sizeof(Web)<=128,"web state");
@@ -64,9 +66,26 @@ void silkTick(void){
   }
  }
 }
-static void shoot(int i){
+extern void aimShot(int,u32,volatile float*);
+#include "shoulders.h"
+__attribute__((section(".net"),noinline))
+void webSlow(int i,u32 ctrl){
+ if((int)(S.stuckUntil-FRAME)<=0 || S.room!=W(P+144) || S.victim!=W(P+136))return;
+ H(ctrl)=H(ctrl+2)=0;
+ F(ctrl+4)=F(ctrl+8)=F(ctrl+12)=0;
+ H(ctrl+18)&=0x1000;
+ if(!(ACT&0x1000))SPEED=F(P+72)=F(P+80)=0;
+}
+static void shoot(int i,u32 ctrl){
  float sx=sn(YAW),sz=cs(YAW);
  S.shot=9;S.reach=460;
+ float aim[3]={sx,0,sz};
+ if(ctrl){
+   if(S.enemy)freeEnemy(i,0);
+   aimShot(4,ctrl,aim);
+   S.ax=aim[0];S.ay=aim[1];S.az=aim[2];
+   S.reach=1400;
+ }
  if(S.stage==LIFT){
    S.stage=THROW;S.life=22;S.dx=64*sx;S.dz=64*sz;S.dy=26;S.shot=0;return;
  }
@@ -80,15 +99,33 @@ static void shoot(int i){
  }
  if(S.enemy)return;
  u32 best=0;
- for(u32 o=0x8033d488u;o<0x8033d488u+240*0x260;o+=0x260){
-   if(!target(o)||W(o+0x134))continue;
+ int friend=-1;
+ for(int j=-240;j<(ctrl?4:0);j++){
+   u32 o=0x8033d488u+(j+240)*0x260;
+   if(j<0){
+     if(!target(o)||W(o+0x134))continue;
+   }else{
+     if(j==i||(j&&!B(0x80580000u+j))||(ON_TOP(i)&&SEATED(i).carrier==j)||
+        (W(0x80594108)==i+1&&W(0x80594104)==j))continue;
+     o=0x805e4020u+60*j;
+     if(!W(o)||W(o+4)!=S.area)continue;
+     o-=112;
+   }
    float x=F(o+160)-X,y=F(o+164)-Y,z=F(o+168)-Z,d=x*sx+z*sz,l=x*sz-z*sx;
-   if(d<0||d>=S.reach||l*l>10000||y*y>16900)continue;
+   if(ctrl){
+     y-=j<0?40:10;
+     d=x*aim[0]+y*aim[1]+z*aim[2];
+     if(d<24||d>=S.reach||x*x+y*y+z*z-d*d>14400)continue;
+   }else if(d<0||d>=S.reach||l*l>10000||y*y>16900)continue;
    int blocked=0;
-   for(float k=40;k<d;k+=56)if(wall(X+sx*k,Y+65,Z+sz*k)){blocked=1;break;}
-   if(!blocked){best=o;S.reach=d;}
+   for(float k=40;k<d;k+=56)if(wall(X+aim[0]*k,Y+65+aim[1]*k,Z+aim[2]*k)){blocked=1;break;}
+   if(!blocked){best=o;friend=j;S.reach=d;}
  }
  if(!best)return;
+ if(friend>=0){
+   u32 room=S.area;
+   i=friend;S.stuckUntil=FRAME+42;S.room=room;S.victim=W(best+112);return;
+ }
  S.enemy=best;S.pc=W(best+0x1cc);S.behavior=W(best+0x20c);
  S.flags=W(best+0x8c);S.interact=W(best+0x130);
  W(best+0x1cc)=STOP;W(best+0x8c)=1;W(best+0x130)=0;W(best+0x9c)=~0u;
@@ -139,7 +176,21 @@ static void crawl(int i,u32 ctrl,int roof){
    YAW=side;SPEED=(x<0?-x:x)*scale;
  }
 }
+#include "vehicle.h"
+extern int jetTrigger(int);
+int webDispatch(int i,u32 ctrl,int seat,int tap){
+ int jet=jetTrigger(i);if(jet>=0)tap=jet;
+ if(!seat&&jet<0&&!vehicle(i,W(P+136)))return 0;
+ if(FRAME-S.tick>1||S.body!=W(P+136)||S.area!=W(P+144)||!S.riding){
+   freeEnemy(i,0);S.shot=0;
+ }
+ S.body=W(P+136);S.area=W(P+144);S.tick=FRAME;S.mode=FREE;S.riding=1;
+ if(S.shot)S.shot--;
+ if(tap&&S.body&&H(P+174)>=0x100){shoot(i,ctrl);W(0x805e4000u)++;H(ctrl+18)&=~0x4000;}
+ return 1;
+}
 int silkInput(int i,u32 ctrl){
+ S.riding=0;
  int tap=H(ctrl+18),held=H(ctrl+16),air=ACT&0x800;
  u32 body=W(P+136);
  if(FRAME-S.tick>1||S.body!=body||S.area!=W(P+144)){
@@ -171,7 +222,7 @@ int silkInput(int i,u32 ctrl){
  }else if(air&&(tap&0x2000)){
    S.mode=KICK;S.time=0;
  }else if(tap&0x4000){
-   shoot(i);
+   shoot(i,0);
    if(!air)return 0;
    S.mode=STRIKE;S.time=0;S.combo^=1;
  }else if(!S.mode)return 0;
@@ -302,10 +353,16 @@ void silkDraw(int i,u32 body){
  int up=S.mode==SWING||S.mode==ZIP;
  float y=up?S.mode==ZIP?F(P+108)-Y:425:80,z=up?S.mode==ZIP?0:306-20*(int)S.time:S.reach;
  float x=0;
+ if(S.riding){
+   int yaw=H(body+28);
+   x=(S.ax*cs(yaw)-S.az*sn(yaw))*S.reach;
+   z=(S.ax*sn(yaw)+S.az*cs(yaw))*S.reach;
+   y=91+S.ay*S.reach;
+ }
  if(!up&&S.stage==BOUND&&valid(i)){
     u32 o=S.enemy;
-    float dx=F(o+160)-X,dz=F(o+168)-Z;
-    x=dx*cs(YAW)-dz*sn(YAW);z=dx*sn(YAW)+dz*cs(YAW);y=F(o+164)+44-Y;
+    float dx=F(o+160)-F(body+32),dz=F(o+168)-F(body+40);
+    int a=H(body+28);x=dx*cs(a)-dz*sn(a);z=dx*sn(a)+dz*cs(a);y=F(o+164)+44-F(body+36);
  }
  if(x*x+y*y+z*z>6000000)return;
  for(int k=0;k<8;k++){

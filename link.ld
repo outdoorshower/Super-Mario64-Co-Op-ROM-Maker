@@ -1,6 +1,6 @@
 SECTIONS {
  . = 0x80571400;
- .ice : { bros.o(.ice) }
+ .ice : { bros.o(.ice) silk.o(.net) live.o(.net) bros.o(.yard .sites) }
  . = 0x8058b000;
  .items : { items.o(.text* .rodata*) ride.o(.track) winter.o(.tail) }
  . = 0x80590000;
@@ -12,7 +12,7 @@ SECTIONS {
  . = 0x805e0000;
  .hoop : { hoop.o(.text* .rodata*) }
  . = 0x80640000;
- .tide : { live.o(.selector) tide.o(.text* .rodata*) }
+ .tide : { bros.o(.yardload) live.o(.selector .text.first .text.follow .text.copy .text.sync_body) tide.o(.text* .rodata*) }
  . = 0x80719000;
  .winter : { winter.o(.text* .rodata*) }
  . = 0x80760000;
@@ -22,7 +22,7 @@ SECTIONS {
  . = 0x807b0000;
  .silk : { silk.o(.text* .rodata*) }
  . = 0x807b3000;
- .army : { army.o(.text* .rodata*) }
+ .army : { bros.o(.glide) ride.o(.glide) army.o(.text* .rodata*) }
  . = 0x807e4000;
  .text : {
    live.o(.text .text.poll)

@@ -2,7 +2,7 @@
 from test_army import *
 for j in range(1,4):write(slot-4+j,0,'B')
 reset(21)
-for n in [22,23,24,25,21]:choose(1024,n)
+for n in [22,23,24,25,10,21]:choose(1024,n)
 write(slot-3,4,'B');write(slot+1,24,'B')
 choose(1024,22);choose(1024,23);choose(1024,25)
 base=0x8058f800

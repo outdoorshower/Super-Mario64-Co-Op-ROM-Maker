@@ -146,6 +146,15 @@ int itemInput(int i,u32 ctrl,int kart,int enabled){
  int kid=KIDS(id);
  int pound=ACT==LAND&&s->action!=LAND;
  s->action=ACT;
+ if(enabled && id>=21 && id<=25 && (H(ctrl+18)&0x4000) &&
+    !ON_TOP(i) && !vehicle(i,BODY) && (ACT&0x1c0)<0xc0){
+   extern void boardSpin(int);
+   boardSpin(i);
+   s->spin=0;
+   H(ctrl+18)&=~0x4000;
+   if(kid){roll(i,1);s->boost=!!(ACT&0x800);}
+   return 1;
+ }
  if(!enabled||(!kid&&!kart))return 0;
  if(!(ACT&0x800))s->boost=0;
  int tap=H(ctrl+18);

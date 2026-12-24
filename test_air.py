@@ -21,10 +21,14 @@ def launch(id,enemy,friend):
  sim.barrier=10000
  write(ctrl+16,0x4000,'H');write(ctrl+18,0x4000,'H')
  call('playHoop',0,ctrl,0,0)
+ if id==15:
+  assert read(0x807bf018)==9 and not read(beam)
+  return
  assert read(beam)==ray,id
  call('itemTick')
-for id in range(26):
+for id in range(27):
  launch(id,True,True)
+ if id==15:continue
  assert read(beam+16,'f')>110 and read(beam+20,'f')>85,id
  for _ in range(7):call('itemTick')
  assert read(pool+0x134)==0xc001 and not read(other+40)
@@ -42,7 +46,7 @@ for id in range(26):
   write(gear+12,read(clock))
   call('playHoop',0,ctrl,0,0)
   assert read(ray+20)==read(0x80780008)!=0
-print('All 26 pilots, visible priority, long straight flight and both laser colors passed')
+print('All 27 pilots, visible priority, long straight flight and both laser colors passed')
 def force(kind):
  write(gear+12,read(clock))
  for n in range(1,300):

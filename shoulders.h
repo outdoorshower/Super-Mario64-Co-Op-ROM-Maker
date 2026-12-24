@@ -11,3 +11,7 @@ _Static_assert(sizeof(Shoulders)<=128,"seat stride");
 #define SEATED(i) SEAT((SEAT(1).passenger==(i)+1u))
 #define FAMILY(id) ((unsigned)((id)-10)<2)
 #define CARRYING(i) ((SEAT(0).passenger && SEAT(0).carrier==(i)) || (SEAT(1).passenger && SEAT(1).carrier==(i)))
+
+// Short carry grace across the last frame of a door or cap animation.
+#define SEAT_GRACE(i) B(0x80580810u+(i))
+extern int carryScene(int slot,u32 action);

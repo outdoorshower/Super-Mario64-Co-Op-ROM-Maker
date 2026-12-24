@@ -82,7 +82,8 @@ static u32 state(int i) {
 #include "rally.inc"
 static u32 keys(u8 bit) {
   u32 input=rawKeys(bit);
-  return (input&CHORD)==CHORD?input&~CHORD:input;
+  if((input&CHORD)==CHORD)return input&~CHORD;
+  return (LOOK_HELD&bit)&&YOK==VALID&&B(0x805a45ff)?input&~0x04000000u:input;
 }
 // Cache the castle actor on first arrival. Relocate graphics and animation
 // references so the next area's segment 5 can be loaded independently.
@@ -127,14 +128,14 @@ static void getYoshi(void) {
 }
 // Snapshot every outgoing player before moving survivors to lower HUD slots.
 extern void resetPickup(void);
-static void __attribute__((section(".selector"),noinline)) layout(u8 mask) {
-  GUIDE=0;
+static void __attribute__((section(".selector"),noinline,minsize)) layout(u8 mask) {
+  GUIDE=0; W(SLOTS+0x810)=0;
   for(int k=0;k<4;k++) W(0x80763f00u+64*k)=0;
   resetPickup(); // Ignore an in-flight tongue when ports change.
   W(0x80594100) = 0; // Drop the passenger before controller slots move.
   W(0x8071f42c)=0; // Free the rooftop saddle when ports move.
   W(0x8071f500)=0; // Release the tail before slot migration.
-  u8 bits[4], ids[4], rest = mask;
+  u8 bits[4], ids[4], looks[4]={0}, rest = mask;
   u32 used=0;
   for (u32 p=0x8064e600;p<0x8064e700;p+=4) W(p)=0;
   for (int i = 0; i < 4; i++) {
@@ -153,6 +154,7 @@ static void __attribute__((section(".selector"),noinline)) layout(u8 mask) {
       if ((bits[i] && B(SLOTS + j) == bits[i]) ||
           (!i && (!mask || !B(SLOTS)) && !j)) {
         ids[i] = B(SLOTS + 4 + j);
+        looks[i]=B(SLOTS+0x814+j);
         used |= 1 << ids[i];
         if (i != j && W(P + 0x88) && W(state(i) + 0x88)) {
           follow(state(i), SLOTS + 0x100 + j * 256);
@@ -161,6 +163,8 @@ static void __attribute__((section(".selector"),noinline)) layout(u8 mask) {
         break;
       }
   }
+  if(!(used&(1u<<12)))B(0x8071f48c)=0;
+  if(!(used&(1u<<26)))B(0x8071f49a)=0;
   for (int i = 0; i < 4; i++) {
     if (ids[i] == 255) {
       int id = 0;
@@ -178,6 +182,7 @@ static void __attribute__((section(".selector"),noinline)) layout(u8 mask) {
         sync_body(state(i));
       }
     }
+    B(SLOTS+0x814+i)=looks[i];
     B(SLOTS + i) = bits[i];
     B(SLOTS + i + 4) = ids[i];
   }
@@ -187,31 +192,58 @@ static void __attribute__((section(".selector"),noinline)) layout(u8 mask) {
   PARTNER = bits[1];
   DUAL = bits[1] != 0;
 }
-static void __attribute__((section(".selector"),noinline)) choose(int i, u32 buttons) {
+static int __attribute__((section(".net"),noinline)) roster(int i){
+  int id=B(SLOTS+4+i),k=B(SLOTS+0x814+i);
+  return id==12&&k>=2&&k<=5?(k==5?27:k+26):id;
+}
+static void __attribute__((section(".selector"),noinline,minsize)) choose(int i, u32 buttons) {
   if (W(0x8064e614u+64*i) || ON_TOP(i) || (W(0x80594100) && W(0x80594108) == i + 1))
     return; // A dismounts before a passenger can change character.
 
-  static const unsigned char order[]={0,1,2,3,6,7,8,9,13,14,10,11,12,15,16,20,21};
+  // The four shared rigs use Lia physics, with a separate identity per port.
+  static const u8 order[]={0,2,3,6,7,9,13,10,11,12,26,27,28,29,30,15,16,20};
+  static const u8 bros[]={2,1,4,5};
   int old=B(SLOTS+4+i),full=YOK==VALID && B(0x805a45ff);
-  int down=full&&(buttons&0x400);
-  if(!down && !(buttons&0x300))return;
-  int root=old==4?2:old==5?1:old>=21?21:old>=16&&old<20?16:old;
+  int down=full&&((buttons&0x400)||(LOOK_TAP&B(SLOTS+i)));
+  B(SLOTS+0x80c+i)=down&&old==6;
+  if(down && old==6)B(0x8071f486u)^=1;
+  if((down&&old==6)||(!down&&!(buttons&0x300)))return;
+  int root=full?roster(i):old;
+  if(full){
+    if(root==1||root==4||root==5)root=2;
+    if(root==14)root=13;
+    if(root==8)root=15;
+    if(root>=21&&root<=25)root=10;
+    if(root>=16&&root<20)root=16;
+  }
   int n=full?sizeof(order):YOK==VALID?6:3;
   int k=0;
   while(k<n && (full?order[k]:k)!=root)k++;
-  if(!full)k=old;
+  if(k==n)return;
   unsigned used=0;
-  for(int j=0;j<4;j++)if(j!=i&&(!j||B(SLOTS+j)))used|=1u<<B(SLOTS+4+j);
+  for(int j=0;j<4;j++)if(j!=i&&(!j||B(SLOTS+j)))used|=1u<<roster(j);
   for(int step=0;step<n;step++){
     if(!down)k=(k+(buttons&0x100?1:n-1))%n;
     int a=full?order[k]:k;
-    int size=!full?1:a==1||a==2?2:a==16?4:a==21?5:1;
-    if(down&&size==1){extern void changeLook(int);changeLook(old);return;}
+    int size=!full?1:a==2||a==16?4:a==10?6:a==13||a==15?2:1;
+    if(down&&size==1){
+      if(a<27){extern void changeLook(int);changeLook(old);}
+      return;
+    }
+    int start=down?(a==2?(old==2?1:old==1?2:old==4?3:0):a==10?(old==10?1:old-19):a==15?old==15:old-a+1):0;
     for(int j=0;j<size;j++){
-      int off=(j+(down?(size==2?old==a?1:0:old-a+1):0))%size;
-      int id=off&&size==2?6-a:a+off;
+      int off=(start+j)%size;
+      int id=full&&a==2?bros[off]:a==10&&off?20+off:a==15&&off?8:a+off;
       if(used&(1u<<id))continue;
+      B(SLOTS+0x814+i)=id>=27?(id==27?5:id-26):0;
+      if(id>=27)id=12;
       if(down&&W(0x80763f10u+i*64)==old)W(0x80763f10u+i*64)=id;
+      if(old!=id && old<27)B(0x8071f480u+old)=0;
+      if(old!=id && id>=16 && id<=19){
+        static const unsigned char greeting[]={46,47,62,48};
+        u32 obj=W(state(i)+136);
+        if(obj)((void(*)(u32,u32))0x8025b4cc)(0x24008081u|(greeting[id-16]<<16),obj+84);
+      }
       B(SLOTS+4+i)=id;
       if(i<2)B(AV+i)=id;
       return;
@@ -330,7 +362,7 @@ extern void yoshiInput(u32 ctrl, u32 body, int slot);
 void poll(void) {
   // Expansion memory is not guaranteed to be cleared on a soft reset.
   if (!B(0x802ac597u)) {
-    for (u32 a = SLOTS; a < SLOTS + 0x810; a += 4)
+    for (u32 a = SLOTS; a < SLOTS + 0x818; a += 4)
       W(a) = 0;
     W(state(2) + 0x88) = W(state(3) + 0x88) = 0;
     W(0x8050f000) = W(0x8052f000) = 0;
@@ -338,8 +370,10 @@ void poll(void) {
     SEAT(0).passenger = SEAT(1).passenger = 0;
     for (u32 a = 0x80594000; a < 0x80594200; a += 4)
       W(a) = 0;
+    ((void (*)(u32,u32,u32))0x80278504)(0x80540000,0xd28000,0xd40000);
     ((void (*)(u32, u32, u32))0x80278504)(0x80590000, 0xa00000, 0xa04000);
     ((void (*)(u32, u32, u32))0x80278504)(0x805a0000, 0xa10000, 0xa50000);
+    ((void (*)(u32,u32,u32))0x80278504)(0x80602000,0xce0000,0xcee000);
     ((void (*)(u32, u32, u32))0x80278504)(0x805e0000, 0xa80000, 0xaa0000);
     ((void (*)(u32, u32, u32))0x80278504)(0x80571000, 0xaa0000, 0xaaf000);
     ((void (*)(u32, u32, u32))0x80278504)(0x80610000, 0xab0000, 0xae0000);

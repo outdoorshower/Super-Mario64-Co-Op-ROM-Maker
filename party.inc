@@ -37,7 +37,8 @@ void cannonView(void){
 }
 // Turn a passenger's launch velocity in the carrier's coordinate frame.
 void aimShot(int i,u32 ctrl,volatile float *v){
- if(!ctrl||!ON_TOP(i))return;
+ // The saddle stores its one-based passenger separately from shoulder seats.
+ if(!ctrl || (i<4 && !ON_TOP(i) && !(W(0x80594100u) && W(0x80594108u)==i+1u && W(0x8059412cu)==W(P+136))))return;
  int x=(short)H(ctrl),y=(short)H(ctrl+2);
  if(x<12&&x> -12)x=0;
  if(y<12&&y> -12)y=0;
