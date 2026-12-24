@@ -214,7 +214,7 @@ static int launch(int slot, int id, u16 yaw, int slam) {
       q->y=F(P+64)+98;
     }
     extern void aimShot(int,u32,volatile float*);
-    if(!slam&&G.p[slot].mounted==2)aimShot(slot,W(P+156),&q->dx);
+    if(!slam&&(G.p[slot].mounted==1||G.p[slot].mounted==2))aimShot(slot,W(P+156),&q->dx);
     position(o, q->x, q->y, q->z);
     H(o + 28) = yaw;
     G.launches++;
@@ -486,6 +486,7 @@ void playHoop(int i, u32 ctrl, int seat, int occupied) {
   p->body = BODY;
   p->area = AREA;
   p->id = id;
+  if(id==26)id=FLOWER;
   p->ready = 1;
   p->x = F(P + 60);
   p->y = F(P + 64);
@@ -679,7 +680,7 @@ int nearbyRider(int slot) {
   int found = -1;
   for (int j = 0; j < 4; j++) {
     volatile Player *p = &G.p[j];
-    if (j == slot || ON_TOP(j) || CARRYING(j) || WATER(j).wet || p->id >= 26 || !p->body || p->area != AREA || p->mounted ||
+    if (j == slot || ON_TOP(j) || CARRYING(j) || WATER(j).wet || p->id >= 27 || !p->body || p->area != AREA || p->mounted ||
         p->id != B(AV + j) || (j && !B(0x80580000 + j)) ||
         (W(0x80594100) && W(0x80594108) && W(0x80594104) == j))
       continue;

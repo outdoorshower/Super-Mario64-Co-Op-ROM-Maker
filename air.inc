@@ -11,6 +11,7 @@ static u32 airModel(int id,int color){
  if(id==9||id==10)return W(0x80780004+color*4);
  if(id>=16&&id<20)return 0x807b61a0;
  if(id==4)return 0x80764040+32*(color&3);
+ if(id==26)return 0x80610e20;
  if(id>=13)return 0x8063d000;
  if(id==12)return 0x80610e20;
  return 0x805e5000+32*((id>=8||id==3||id==6)?0:id);

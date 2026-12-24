@@ -19,6 +19,7 @@ def read(a, fmt="I"):
 
 for name, addr in [
     ("ride", 0x760000),
+    ("tide", 0x640000),
     ("live",0x7e4000),
     ("wintercode",0x719000),
     ("items",0x58b000),
@@ -71,6 +72,7 @@ def hook(m, addr, size, user):
 for addr in (
     0x80252CF4,
     0x8031EB00,
+    0x8025B4CC,
     0x8029EDCC,
     0x8037A9A8,
     symbols["wall"],

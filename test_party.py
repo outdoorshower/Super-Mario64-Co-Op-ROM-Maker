@@ -39,8 +39,8 @@ for j,val in enumerate([1,0,0,0,obj,0,0]):
     write(s+4*j,val)
 board(1,12,rider)
 assert read(s+8)==2 and read(s+44)==rider
-for avatar in (0,3,6,7,8,9,10,11,12,13,14,15,20):
-    for n in (1,2,3,0):
+for avatar in (0,3,6,7,8,9,10,11,12,26,13,14,15,20):
+    for n in ((1,2,3,4,0) if avatar==12 else (1,2,3,4,5,6,7,0) if avatar==26 else (1,2,3,0)):
         call('changeLook',avatar)
         assert read(0x8071f480+avatar,'B')==n
 print("Passenger boarding, diagonal aim, saddle and reversible palettes passed.")

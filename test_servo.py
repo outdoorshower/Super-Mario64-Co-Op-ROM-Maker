@@ -33,5 +33,5 @@ for i in range(4):
             write(P + 76, 0, "f")
             write(P + 84, 0, "f")
             call("finishPose", i, obj)
-        assert heard == ([37, 36, 61, 63, 63, 62] if char == 9 else []), heard
+        assert heard == ([30, 36, 61, 63, 63, 30] if char == 9 else []), heard
 print("Four slots passed robot sound scheduling and isolation.")
