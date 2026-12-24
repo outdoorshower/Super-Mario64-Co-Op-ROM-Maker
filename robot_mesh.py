@@ -18,7 +18,7 @@ def store(b):
     return addr
 
 
-def mesh(pos, tri, col):
+def mesh(pos, tri, col, tags=None):
     dl = bytearray(words(0xE7000000, 0, 0xB6000000, 0x23000, 0xFCFFFFFF, 0xFFFE793C))
     uv = np.zeros((len(pos), 2))
 
@@ -43,7 +43,7 @@ def mesh(pos, tri, col):
                     struct.pack(
                         ">hhhHhhBBBB",
                         *np.rint(pos[k]).astype(int),
-                        0,
+                        0 if tags is None else tags[k],
                         *np.rint(uv[k] * [992, 2016]).astype(int),
                         *col[k].astype(int),
                         255

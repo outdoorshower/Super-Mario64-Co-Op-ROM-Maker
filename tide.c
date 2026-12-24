@@ -147,7 +147,8 @@ void swimStep(u32 out, u32 velocity) {
 }
 // The native voice hook remaps character reactions. Explicit motor cues
 // enter after that translation so their event numbers survive unchanged.
-static void servoSound(int i, u32 body, u32 last) {
+#include "vehicle.h"
+static void servoSound(int i, u32 body, u32 last, int bot) {
   u32 a = 0x805a8000u + 0x1000 * i;
   u32 s = 0x8064e300u + 32 * i;
   u32 now = FRAME, act = ACT & 511, cue = 0;
@@ -159,7 +160,17 @@ static void servoSound(int i, u32 body, u32 last) {
   W(s + 4) = now;
   int fly = B(a + 46) && ACT == 0x0100088c;
   int laser = B(a + 49);
-  if (fly) {
+  u32 gear=GEAR(i);
+  if (W(gear)==body && B(gear+28)==PLANE && now-W(gear+12)<=1) {
+    // One boost at takeoff and on manoeuvres, then a quieter cruising sound.
+    int boost=B(gear+35)==7 || B(gear+42)==71 || B(gear+43)==17;
+    fly=2;
+    if(W(s+12)!=2 || (boost && now-W(s+8)>6))cue=38;
+    else if(now-W(s+8)>=24)cue=F(P+84)>35?61:63;
+  } else if(!bot) {
+    W(s+12)=0;
+    return;
+  } else if (fly) {
     int thrust = B(a + 47) || F(P + 76) > 3 || F(P + 76) < -3 ||
                  F(P + 84) > 6;
     if (!W(s + 12) || now - W(s + 8) >= (thrust ? 12u : 24u))
@@ -169,9 +180,9 @@ static void servoSound(int i, u32 body, u32 last) {
       cue = 36;
   } else if (ACT != last && (act == 0x83 || act == 0x87 || act == 0x82 ||
                               act == 0xa9 || act == 0xa6 || act == 0xad)) {
-    cue = 62;
+    cue = 30;
   } else if ((ACT == 0x04000440 && B(a+56)==11) || (ACT == 0x00800380 && ACT != last)) {
-    cue = 37;
+    cue = 30;
   } else if (ACT != last && (ACT == 0x00800457 ||
                              ACT == 0x0080023c || act == 0x21 || act == 0x22)) {
     cue = 30;
@@ -194,8 +205,7 @@ void finishPose(int i, u32 body) {
   shockFrame(i,body,v);
   v->flags = W(P + 4) & 14;
   unsigned act = ACT & 511;
-  if (v->id == 9)
-    servoSound(i, body, v->last);
+  servoSound(i, body, v->last, v->id==9);
   if (v->last != ACT)
     v->timer = 0;
   if (v->timer < 255)
@@ -283,6 +293,15 @@ static int geometry(List *l, u32 src, int depth) {
         W(d + 4) = W(q + 4);
         W(d + 8) = 0;
         int y = (short)H(q + 2), x = (short)H(q);
+        // Scale around the joint, leaving animation and hitboxes intact.
+        if(l->flags&0x40000){
+          int head=l->flags&0x80000;
+          int width=head?30:19;
+          H(d)=x*(head?28:16)/16;
+          H(d+2)=y*width/16;
+          H(d+4)=(short)H(q+4)*width/16;
+          if(!(l->flags&6)){W(d+12)=W(q+12);continue;}
+        }
         if(l->flags&0x20000){
           H(d+2)=y+89;
           if(!(l->flags&6)){W(d+12)=W(q+12);continue;}
@@ -319,14 +338,26 @@ static void append(u32 dl, int layer) {
   ((void (*)(u32, int))0x8027b904)(dl, layer);
 }
 void material(u32 dl, int layer) {
+  // Shared basketball display list, whether gripped or in flight.
+  if (dl && (dl | 0x80000000u) == W(0x805e5000u + 32 * 7 + 20)) {
+    append(dl, layer);
+    return;
+  }
   if (MAGIC == READY && CURRENT && CURRENT <= 4 && layer > 0) {
     volatile View *v = &V(CURRENT - 1);
+    if(v->id==6 && B(0x8071f486u) && dl==W(0x805a6410))dl=W(0x80602190);
     if (v->id==4 && B(0x80763f00u+64*(CURRENT-1)+31)) {
       if(dl==W(0x805a509c)) dl=W(0x80764020);
       else if(dl==W(0x805a50ac)) dl=W(0x80764024);
     }
     if (v->id == SWIMMER && FIN(CURRENT - 1).age && dl == W(ART + 0x440) && dl)
       dl = W(ART + 0x444);
+    if(v->id>=16&&v->id<=19&&v->body==OBJECT){
+      // The wrist matrix is active only during this joint's display list.
+      extern u32 squadWeapon(int,u32,u32);
+      u32 held=squadWeapon(CURRENT-1,OBJECT,dl);
+      if(held)append(held,1);
+    }
     volatile Contact *c=&CONTACT(CURRENT-1);
     if(c->active && v->body==OBJECT) sampleJoint(c,dl);
     u32 flags=v->flags;
@@ -336,9 +367,11 @@ void material(u32 dl, int layer) {
     }
     if((v->id==24||v->id==25)&&W(0x8071f010u+(CURRENT-1)*128)&&
        dl==W(0x80581000u+4*(v->id-24)))flags|=0x20000;
+    if(v->id==12 && B(0x8071f48c)==1 && dl>=0x80610000 && dl<0x8062d000)
+      flags|=dl==W(0x80610c44)?0xc0000:0x40000;
     extern u32 outfit(int,u32);
-    if(!(flags&0x2ff06)&&v->body==OBJECT)dl=outfit(v->id,dl);
-    if ((flags & 0x2ff06) && v->body == OBJECT) {
+    if(!(flags&0x6ff06)&&v->body==OBJECT)dl=outfit(v->id,dl);
+    if ((flags & 0x6ff06) && v->body == OBJECT) {
       List l = {CURSOR, END, 2048, 0, flags};
       if (l.lo + 80 < l.hi) {
         cmd(&l, 0xe7000000, 0);
@@ -440,7 +473,7 @@ void character(u32 graph) {
   winterDraw(i,body);
   extern void itemDraw(int);itemDraw(i);
   static const u8 height[] = {140, 150, 132, 142, 130, 165, 128,
-                              165, 145, 116, 142, 134, 91,  135, 156,130,132,132,132,132,245,140,140,140,114,98};
+                              165, 145, 116, 142, 134, 91,  135, 156,130,132,132,132,132,245,140,140,140,114,98,91};
   if (v->id >= sizeof(height))
     return;
   if (v->id == SWIMMER)
@@ -461,7 +494,7 @@ void character(u32 graph) {
     // chest level instead of covering the face.
     int y = height[v->id] * 7 / 20;
     node[8] = y * 4;
-    node[9] = (v->id == 12 ? 54 : 78) << 18;
+    node[9] = (v->id == 12 || v->id == 26 ? 54 : 78) << 18;
     ((void (*)(u32))0x8027da84)((u32)node);
     v->grip = 2;
   }
