@@ -21,7 +21,7 @@ def board(i,id,body):
     write(P+12,0x0c400201)
     write(ctrl+16,0x4000,'H');write(ctrl+18,0x4000,'H')
     call('winterInput',i,ctrl,0)
-for id in range(26):
+for id in range(27):
     start()
     d=id%4
     i=(d+1)%4
@@ -32,7 +32,7 @@ for id in range(26):
     call('alignSeat',i)
     assert 0<read(rider+40,'f')<100 or id==20
     assert turn(i,rider,0x8000,0x8000)==2 and not read(l)
-for id in range(26):
+for id in range(27):
     start();driver(0,id,obj);board(1,2,rider)
     assert bool(read(l))==(id in [6,7,8,9,13,15,20,21,22,23,24,25]),id
 start();driver(0,8,obj,240);board(1,1,rider);assert not read(l)

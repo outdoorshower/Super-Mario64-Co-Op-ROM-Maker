@@ -22,7 +22,7 @@ SECTIONS {
  . = 0x807b0000;
  .silk : { silk.o(.text* .rodata*) }
  . = 0x807b3000;
- .army : { army.o(.text* .rodata*) }
+ .army : { bros.o(.glide) ride.o(.glide) army.o(.text* .rodata*) }
  . = 0x807e4000;
  .text : {
    live.o(.text .text.poll)

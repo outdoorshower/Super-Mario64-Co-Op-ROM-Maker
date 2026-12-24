@@ -84,7 +84,7 @@ def roundpart(center, radius, col, axis="body", n=6):
 
 def model(i, folder, colors):
     skin = [(253, 194, 151), (164, 94, 60), (255, 202, 162)][i]
-    hair = [gold, (22, 16, 23), (202, 78, 32)][i]
+    hair = [gold, (22, 16, 23), (224, 135, 57)][i]
     top = [(27, 30, 40), blue, red][i]
     cloth = [(49, 87, 145), skin, skin][i]
     base, hip, knee, ankle, neck, shoulder, elbow, wrist, ax, lx, scale, headscale = [

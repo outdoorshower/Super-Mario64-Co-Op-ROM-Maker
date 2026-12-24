@@ -1,11 +1,13 @@
 // Four reversible looks per avatar. Keep the source display lists immutable.
 #define LOOK(id) B(0x8071f480u+(id))
 void changeLook(int id){
- if(id<26)LOOK(id)=(LOOK(id)+1)&3;
+ if(id<27)LOOK(id)=(LOOK(id)+1)&(id==12?1:3);
 }
 static u32 dye(int id,u32 color,int look){
  int r=color>>24,g=color>>16&255,b=color>>8&255;
  int red=r>2*g&&r>2*b,blue=b>r*2&&b>g,green=g>r*2&&g>b;
+ // Only the crimson uniform is dyed. Preserve the ball even in nested lists.
+ if(id==7 && g*4>=r) return color;
  int power=r>g?r:g; if(b>power)power=b;
  int cloth=id==0?r>g+14&&b>g-12:
            id==3?green:id==9?r>74&&b>74&&g>74&&r-b<32&&b-r<32:
@@ -76,6 +78,17 @@ static int paintList(Paint *l,u32 dl,int depth,int lit){
      for(int k=0;k<size;k+=16){
        u32 color=W(s+k+(light?0:12));
        u32 out=dye(l->id,color,l->look);
+       // Only the tagged accessory vertices in the baby bank are dyeable.
+       if(l->id==26){
+         if(light || H(s+k+6)!=1)continue;
+         static const u32 shades[]={0xff468d,0x9362ff,0x339aff};
+         u32 rgb=shades[l->look-1];
+         int level=color>>24;
+         if((color>>16&255)>level)level=color>>16&255;
+         if((color>>8&255)>level)level=color>>8&255;
+         out=((level*(rgb>>16)>>8)<<24)|((level*(rgb>>8&255)>>8)<<16)|
+             ((level*(rgb&255)>>8)<<8)|(color&255);
+       }
        if(color!=out){
          if(!changed){
            l->hi-=size;
@@ -97,7 +110,7 @@ static int paintList(Paint *l,u32 dl,int depth,int lit){
 typedef struct {u32 key,lo,hi,count,src[60],dst[60];} Cache;
 void dressFrame(int id,u32 start,u32 flags){
  volatile Cache *c=(volatile Cache*)start;
- u32 key=id<26&&LOOK(id)&&!(flags&6)&&id!=9?0xdc000000u|(id<<8)|LOOK(id):0;
+ u32 key=id<27&&LOOK(id)&&!(flags&6)&&id!=9?0xdc000000u|(id<<8)|LOOK(id):0;
  if(!key){c->key=0;return;}
  if(c->key!=key){
    c->key=key;c->lo=start+512;c->hi=start+65536;c->count=0;
@@ -105,7 +118,9 @@ void dressFrame(int id,u32 start,u32 flags){
  W(0x8064e118)=c->lo;W(0x8064e11c)=c->hi;
 }
 u32 outfit(int id,u32 dl){
- if(id>=26||!LOOK(id))return dl;
+ // Keep skin and hair on the head mesh independent of the suit palette.
+ if(id==14 && (dl|0x80000000u)==W(0x8062d044u))return dl;
+ if(id==12||id==6||id>=27||!LOOK(id))return dl;
  u32 lo=W(0x8064e118),hi=W(0x8064e11c);
  volatile Cache *c=(volatile Cache*)(lo&~65535u);
  int cache=id!=9&&c->key==(0xdc000000u|(id<<8)|LOOK(id))&&c->count<=60;
